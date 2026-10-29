@@ -130,6 +130,14 @@ ignore = [
 "__init__.py" = ["F403"]  # public modules are re-exported via star imports
 "test/**" = ["S101"]  # pytest tests are written using assert statements
 
+# PTH (use pathlib instead of os.path): the build scripts below are shared with sklearndf
+# and facet, which download sphinx/base at build time and reuse make.py through a sibling
+# checkout; their paths flow into environment variables, sys.path and subprocess
+# arguments as strings, so converting them to pathlib needs to be coordinated across
+# all three projects
+"make.py" = ["PTH"]
+"sphinx/**" = ["PTH"]
+
 [tool.ruff.lint.isort]
 known-local-folder = ["pytools", "test"]
 case-sensitive = true

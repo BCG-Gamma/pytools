@@ -315,7 +315,7 @@ ColorScheme._SUPPORTED_COLORS = {
 }
 
 # noinspection PyProtectedMember
-ColorScheme.__init__.__doc__ = ColorScheme.__init__.__doc__.replace(  # type: ignore
+ColorScheme.__init__.__doc__ = ColorScheme.__init__.__doc__.replace(  # type: ignore[union-attr]
     "%COLORS%",
     ", ".join(sorted(f"``{code}``" for code in ColorScheme._SUPPORTED_COLORS)),
 )

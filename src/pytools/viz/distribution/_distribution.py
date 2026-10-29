@@ -16,7 +16,7 @@ from .base import ECDF, ECDFStyle, XYSeries
 try:
     from numpy.typing import ArrayLike
 except ImportError:
-    ArrayLike = Any  # type: ignore
+    ArrayLike = Any  # type: ignore[assignment,misc]
 
 log = logging.getLogger(__name__)
 

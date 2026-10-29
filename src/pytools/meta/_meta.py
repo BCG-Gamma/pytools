@@ -44,7 +44,7 @@ class SingletonMeta(type):
     Singleton classes must not accept any parameters upon instantiation.
     """
 
-    __instance_ref: ReferenceType | None  # type: ignore
+    __instance_ref: ReferenceType | None  # type: ignore[type-arg]
 
     def __init__(cls: SingletonMeta, *args: Any, **kwargs: Any) -> None:
         """

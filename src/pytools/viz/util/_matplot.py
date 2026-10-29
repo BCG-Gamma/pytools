@@ -38,7 +38,7 @@ __tracker = AllTracker(globals())
 
 
 class PercentageFormatter(
-    Formatter,  # type: ignore
+    Formatter,  # type: ignore[misc]
     metaclass=SingletonMeta,
 ):
     """
@@ -67,7 +67,7 @@ class PercentageFormatter(
 
 
 class FittedText(
-    Text,  # type: ignore
+    Text,  # type: ignore[misc]
 ):
     """
     Handle storing and drawing of text in window or data coordinates.

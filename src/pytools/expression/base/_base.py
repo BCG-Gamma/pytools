@@ -95,7 +95,7 @@ class AtomicExpression(Expression, Generic[T], metaclass=ABCMeta):
 
     def _eq_same_type(self, other: AtomicExpression[Any]) -> bool:
         # mypy considers the type of this expression Any, not bool
-        return self.value_ == other.value_  # type: ignore
+        return self.value_ == other.value_  # type: ignore[no-any-return]
 
     def hash_(self) -> int:
         """See superclass."""

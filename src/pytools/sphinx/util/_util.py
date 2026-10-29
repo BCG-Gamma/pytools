@@ -59,7 +59,7 @@ except ImportError:
         rawsource: str
 
         # noinspection SpellCheckingInspection
-        def astext(self) -> str:  # type: ignore
+        def astext(self) -> str:  # type: ignore[empty-body]
             ...
 
     Sphinx = type("Sphinx", (object,), {})
@@ -1276,7 +1276,7 @@ def _copy_generic_type_with_arguments(
                 ]
             ],
             type[Any] | TypeVar,
-        ] = type_expression.copy_with  # type: ignore
+        ] = type_expression.copy_with  # type: ignore[union-attr]
     except AttributeError:
         # this is a generic type that does not support copying
         return cast("type[Any]", origin[new_arguments])

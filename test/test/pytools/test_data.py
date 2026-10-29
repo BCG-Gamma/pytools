@@ -20,13 +20,13 @@ def test_matrix_validation() -> None:
 
     with pytest.raises(TypeError, match=MSG_GOT_A_STR):
         # noinspection PyTypeChecker
-        Matrix(np.arange(20).reshape((4, 5)), names="invalid")  # type: ignore
+        Matrix(np.arange(20).reshape((4, 5)), names="invalid")  # type: ignore[arg-type]
 
     with pytest.raises(ValueError, match=MSG_GOT_A_3_TUPLE):
         # noinspection PyTypeChecker
         Matrix(
             np.arange(20).reshape((4, 5)),
-            names=("invalid", "invalid", "invalid"),  # type: ignore
+            names=("invalid", "invalid", "invalid"),  # type: ignore[arg-type]
         )
 
     with pytest.raises(
@@ -37,13 +37,13 @@ def test_matrix_validation() -> None:
 
     with pytest.raises(ValueError, match=MSG_GOT_A_3_TUPLE):
         # noinspection PyTypeChecker
-        Matrix(np.arange(20).reshape((4, 5)), weights=(1, 2, 3))  # type: ignore
+        Matrix(np.arange(20).reshape((4, 5)), weights=(1, 2, 3))  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError, match=r"arg weights\[0\] must be a 1d array, but has shape \(\)"
     ):
         # noinspection PyTypeChecker
-        Matrix(np.arange(20).reshape((4, 5)), weights=(1, [2, 4]))  # type: ignore
+        Matrix(np.arange(20).reshape((4, 5)), weights=(1, [2, 4]))  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError,
@@ -67,7 +67,7 @@ def test_matrix_validation() -> None:
         match=MSG_GOT_A_3_TUPLE,
     ):
         # noinspection PyTypeChecker
-        Matrix(np.arange(20).reshape((4, 5)), name_labels=(1, 2, 3))  # type: ignore
+        Matrix(np.arange(20).reshape((4, 5)), name_labels=(1, 2, 3))  # type: ignore[arg-type]
 
     with pytest.raises(
         TypeError,
@@ -77,7 +77,7 @@ def test_matrix_validation() -> None:
         ),
     ):
         # noinspection PyTypeChecker
-        Matrix(np.arange(20).reshape((4, 5)), value_label=1.0)  # type: ignore
+        Matrix(np.arange(20).reshape((4, 5)), value_label=1.0)  # type: ignore[arg-type]
 
     with pytest.raises(
         TypeError,
@@ -87,7 +87,7 @@ def test_matrix_validation() -> None:
         ),
     ):
         # noinspection PyTypeChecker
-        Matrix(np.arange(20).reshape((4, 5)), weight_label=1)  # type: ignore
+        Matrix(np.arange(20).reshape((4, 5)), weight_label=1)  # type: ignore[arg-type]
 
 
 def test_matrix_from_frame() -> None:
@@ -178,21 +178,21 @@ def test_matrix_resize() -> None:
         match=r"arg size=\(1, 2, 3\) must be a number or a pair of numbers",
     ):
         # noinspection PyTypeChecker
-        m.resize((1, 2, 3))  # type: ignore
+        m.resize((1, 2, 3))  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError,
         match=r"arg size=\(1, '5'\) must be a number or a pair of numbers",
     ):
         # noinspection PyTypeChecker
-        m.resize((1, "5"))  # type: ignore
+        m.resize((1, "5"))  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError,
         match=r"arg size='5' must be a number or a pair of numbers",
     ):
         # noinspection PyTypeChecker
-        m.resize("5")  # type: ignore
+        m.resize("5")  # type: ignore[arg-type]
 
     with pytest.raises(
         ValueError,

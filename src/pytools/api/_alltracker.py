@@ -400,7 +400,7 @@ def update_forward_references(
         # unwrap the object to get the underlying function, if applicable
         while isinstance(_obj, FunctionType):
             try:
-                _obj = _obj.__wrapped__  # type: ignore
+                _obj = _obj.__wrapped__  # type: ignore[attr-defined]
             except AttributeError:
                 break
         annotations = get_type_hints(

@@ -48,7 +48,7 @@ __tracker = AllTracker(globals())
 #
 
 
-class _RgbBase(tuple):  # type: ignore
+class _RgbBase(tuple):  # type: ignore[type-arg]
     @property
     def r(self: tuple[float, ...]) -> float:
         """

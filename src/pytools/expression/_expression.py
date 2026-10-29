@@ -357,13 +357,13 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         return UnaryOperation(UnaryOperator.INVERT, self)
 
     # we are returning an expression, not a bool so we need to disable type checks
-    def __eq__(self, other: object) -> Expression:  # type: ignore
+    def __eq__(self, other: object) -> Expression:  # type: ignore[override]
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.EQ, self, other)
 
     # we are returning an expression, not a bool so we need to disable type checks
-    def __ne__(self, other: object) -> Expression:  # type: ignore
+    def __ne__(self, other: object) -> Expression:  # type: ignore[override]
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.NEQ, self, other)
@@ -445,7 +445,7 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
     # mypy rejects this assignment as incompatible with object.__hash__,
     # but setting __hash__ to None is a documented way to disable hashing
-    __hash__ = None  # type: ignore
+    __hash__ = None  # type: ignore[assignment]
 
 
 class FrozenExpression(HasExpressionRepr):

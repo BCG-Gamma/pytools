@@ -4,10 +4,9 @@ Core implementation of :class:`pytools.api.DocValidator`.
 
 import importlib
 import logging
-import os
 import re
 from collections.abc import Collection, Iterable
-from glob import glob
+from pathlib import Path
 from re import Pattern
 from types import FunctionType, ModuleType
 from typing import Any, TypeVar
@@ -134,7 +133,7 @@ class DocValidator:
             else self.DEFAULT_VALIDATION_TESTS
         )
 
-    __init__.__doc__ = __init__.__doc__.replace(  # type: ignore
+    __init__.__doc__ = __init__.__doc__.replace(  # type: ignore[union-attr]
         "%VALIDATE_PROTECTED%", repr(DEFAULT_VALIDATE_PROTECTED)
     )
 
@@ -244,20 +243,15 @@ class DocValidator:
 
     def _load_modules(self) -> list[ModuleType]:
         # list paths to all python files
-        suffix = ".py"
-        root_dir = self.root_dir
-        prefix_len = len(root_dir) + len(os.sep)
-        suffix_len = len(suffix)
+        root_dir = Path(self.root_dir)
 
         return [
             importlib.import_module(module_path)
             for module_path in (
-                path[prefix_len:-suffix_len]
-                .replace(os.sep, ".")
-                .replace(".__init__", "")
-                for path in glob(
-                    os.path.join(root_dir, "**", f"*{suffix}"), recursive=True
+                ".".join(path.relative_to(root_dir).with_suffix("").parts).replace(
+                    ".__init__", ""
                 )
+                for path in root_dir.rglob("*.py")
             )
             if not module_path[module_path.rfind(".") + 1 :].startswith("_")
         ]
