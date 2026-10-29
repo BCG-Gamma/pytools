@@ -85,9 +85,8 @@ class Builder(metaclass=ABCMeta):
         self.dependency_type = dependency_type
 
         if dependency_type not in KNOWN_DEPENDENCY_TYPES:
-            raise ValueError(
-                f"arg dependency_type must be one of {KNOWN_DEPENDENCY_TYPES}"
-            )
+            msg = f"arg dependency_type must be one of {KNOWN_DEPENDENCY_TYPES}"
+            raise ValueError(msg)
 
         # determine the projects root path containing the project working directories
 
@@ -121,7 +120,8 @@ class Builder(metaclass=ABCMeta):
             return CondaBuilder(project=project, dependency_type=dependency_type)
         if build_system == B_TOX:
             return ToxBuilder(project=project, dependency_type=dependency_type)
-        raise ValueError(f"Unknown build system: {build_system}")
+        msg = f"Unknown build system: {build_system}"
+        raise ValueError(msg)
 
     @property
     @abstractmethod
@@ -187,9 +187,8 @@ class Builder(metaclass=ABCMeta):
         released_versions: list[Version] = self._get_existing_releases(package)
 
         if new_version in released_versions:
-            raise AssertionError(
-                f"{package} {new_version} has already been released on PyPi"
-            )
+            msg = f"{package} {new_version} has already been released on PyPi"
+            raise AssertionError(msg)
 
         if new_version.micro == 0 and not new_version.is_prerelease:
             # we have a major or minor release: need a release candidate
@@ -204,11 +203,12 @@ class Builder(metaclass=ABCMeta):
             ]
 
             if not pre_releases:
-                raise AssertionError(
+                msg = (
                     f"Release of major or minor version {new_version} "
                     f"requires at least one release candidate, e.g., "
                     f"{new_version.release[0]}.{new_version.release[1]}rc0"
                 )
+                raise AssertionError(msg)
 
             log(
                 f"Pre-releases {pre_releases} exist; "
@@ -222,9 +222,8 @@ class Builder(metaclass=ABCMeta):
             with request.urlopen(releases_uri) as response:
                 http_response = response.getcode()
                 if http_response != 200:
-                    raise RuntimeError(
-                        f"Error getting releases from PyPi ({http_response})"
-                    )
+                    msg = f"Error getting releases from PyPi ({http_response})"
+                    raise RuntimeError(msg)
                 releases_xml = response.read()
         except HTTPError as e:
             if e.code == 404:
@@ -276,20 +275,22 @@ class Builder(metaclass=ABCMeta):
         )
 
         if not isinstance(build_no_binaries, list):
-            raise TypeError(
+            msg = (
                 f"option {TOML_BUILD}.{TOML_NO_BINARY}.{self.dependency_type} "
                 f"expected to be a list of package names but got: {build_no_binaries!r}"
             )
+            raise TypeError(msg)
 
         # check all no-binaries packages are required packages
         build_no_binaries_unknown = (
             set(build_no_binaries) - requirements_to_expose.keys()
         )
         if build_no_binaries_unknown:
-            raise ValueError(
+            msg = (
                 f"unknown packages stated in no-binaries option: "
                 f"{build_no_binaries_unknown!r}"
             )
+            raise ValueError(msg)
 
         export_environment_variable(
             name=FACET_NO_BINARY_ENV, value=",".join(build_no_binaries)
@@ -313,10 +314,11 @@ class Builder(metaclass=ABCMeta):
         }
 
         if PKG_PYTHON in run_dependencies:
-            raise ValueError(
+            msg = (
                 f"do not include '{PKG_PYTHON}' in flit 'requires' property; "
                 "use dedicated 'requires-python' property instead"
             )
+            raise ValueError(msg)
         run_dependencies[PKG_PYTHON] = python_version
 
         return run_dependencies
@@ -367,10 +369,11 @@ class Builder(metaclass=ABCMeta):
             return min_dependencies
         if self.dependency_type == DEP_MAX:
             return max_dependencies
-        raise ValueError(
+        msg = (
             f"unknown dependency type: {self.dependency_type!r}; "
             f"expected one of: {DEP_DEFAULT}, {DEP_MIN}, {DEP_MAX}"
         )
+        raise ValueError(msg)
 
     @abstractmethod
     def clean(self) -> None:
@@ -406,9 +409,8 @@ class Builder(metaclass=ABCMeta):
 def validate_pip_version_spec(dependency_type: str, package: str, spec: str) -> str:
     if re.fullmatch(RE_VERSION, spec):
         return spec
-    raise ValueError(
-        f"invalid version spec in {dependency_type} dependency {package}{spec}"
-    )
+    msg = f"invalid version spec in {dependency_type} dependency {package}{spec}"
+    raise ValueError(msg)
 
 
 class CondaBuilder(Builder):

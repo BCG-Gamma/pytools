@@ -124,7 +124,8 @@ class DocValidator:
         )
 
         if not all(name.startswith("_") for name in self.validate_protected):
-            raise ValueError("all names in arg validate_protected must start with'_'")
+            msg = "all names in arg validate_protected must start with'_'"
+            raise ValueError(msg)
 
         self.validation_errors = {}
         self.validation_tests = (
@@ -147,7 +148,8 @@ class DocValidator:
         modules = self._load_modules()
 
         if not modules:
-            raise ValueError("no Python modules found")
+            msg = "no Python modules found"
+            raise ValueError(msg)
 
         self._run_tests(definitions=map(ModuleDefinition, modules))
 

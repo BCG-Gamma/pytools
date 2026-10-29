@@ -53,9 +53,8 @@ class TextStyle(DrawingStyle, metaclass=ABCMeta):
         super().__init__()
 
         if width <= 0:
-            raise ValueError(
-                f"arg width expected to be positive integer but is {width}"
-            )
+            msg = f"arg width expected to be positive integer but is {width}"
+            raise ValueError(msg)
         self.out = sys.stdout if out is None else out
         self.width = width
 

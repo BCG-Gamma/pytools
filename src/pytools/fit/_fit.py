@@ -156,7 +156,8 @@ def fitted_only(
     @functools.wraps(method)
     def _wrapper(self: FittableMixin[Any], *args: Any, **kwargs: Any) -> Any:
         if not self.is_fitted:
-            raise not_fitted_error(f"{type(self).__name__} is not fitted")
+            msg = f"{type(self).__name__} is not fitted"
+            raise not_fitted_error(msg)
         return method(self, *args, **kwargs)
 
     return cast("T_Callable", _wrapper)

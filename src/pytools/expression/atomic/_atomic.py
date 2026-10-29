@@ -117,9 +117,8 @@ class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
         if not isinstance(name, str):
             name = getattr(name, "__name__", None)
             if not name:
-                raise TypeError(
-                    "arg name must be a string, or must have attribute __name__"
-                )
+                msg = "arg name must be a string, or must have attribute __name__"
+                raise TypeError(msg)
         self._name = name
 
     @property

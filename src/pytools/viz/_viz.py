@@ -229,10 +229,11 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
         elif isinstance(style, DrawingStyle):
             self.style = style
         else:
-            raise TypeError(
+            msg = (
                 "arg style expected to be a string, or an instance of class "
                 f"{DrawingStyle.__name__}"
             )
+            raise TypeError(msg)
 
     @classmethod
     def _get_named_style_lookup(cls) -> dict[str, Callable[[], T_Style]]:
@@ -324,18 +325,18 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
             style.start_drawing(title=title, **style_attributes)
             # noinspection PyProtectedMember
             if style._status != DrawingStyle._STATUS_STARTED:
-                raise AssertionError(
-                    "DrawingStyle.start_drawing() not called from overloaded method"
-                )
+                msg = "DrawingStyle.start_drawing() not called from overloaded method"
+                raise AssertionError(msg)
 
             self._draw(data)
 
             style.finalize_drawing(**style_attributes)
             # noinspection PyProtectedMember
             if style._status != DrawingStyle._STATUS_FINALIZED:
-                raise AssertionError(
+                msg = (
                     "DrawingStyle.finalize_drawing() not called from overloaded method"
                 )
+                raise AssertionError(msg)
 
     def get_style_kwargs(self, data: T_Model) -> dict[str, Any]:
         """

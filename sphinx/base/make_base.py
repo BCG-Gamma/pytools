@@ -23,7 +23,8 @@ from packaging import version as pkg_version
 
 DIR_SPHINX_ROOT = os.path.dirname(os.path.dirname(__file__))
 if os.path.basename(DIR_SPHINX_ROOT) != "sphinx":
-    raise RuntimeError(f"Sphinx root dir {DIR_SPHINX_ROOT!r} must be named 'sphinx'")
+    msg = f"Sphinx root dir {DIR_SPHINX_ROOT!r} must be named 'sphinx'"
+    raise RuntimeError(msg)
 
 # Sphinx commands
 CMD_SPHINX_BUILD = "sphinx-build"
@@ -41,9 +42,8 @@ PACKAGE_NAMES = [
     if os.path.isdir(os.path.join(DIR_PACKAGE_SRC, package))
 ]
 if len(PACKAGE_NAMES) != 1:
-    raise RuntimeError(
-        f"only one package per Sphinx build is supported, but found: {PACKAGE_NAMES}"
-    )
+    msg = f"only one package per Sphinx build is supported, but found: {PACKAGE_NAMES}"
+    raise RuntimeError(msg)
 PROJECT_NAME = PACKAGE_NAMES[0]
 DIR_DOCS = os.path.join(DIR_REPO_ROOT, "docs")
 DIR_DOCS_VERSION = os.path.join(DIR_DOCS, "docs-version")
@@ -89,7 +89,8 @@ class CommandMeta(ABCMeta):
         :return: the command instance
         """
         if args or kwargs:
-            raise ValueError("command classes may not take any arguments")
+            msg = "command classes may not take any arguments"
+            raise ValueError(msg)
 
         if cls.__instance_ref:
             obj = cls.__instance_ref()
@@ -123,9 +124,8 @@ class Command(metaclass=CommandMeta):
         for dependency in self.get_dependencies():
             dependencies_inherited = dependency.get_dependencies()
             if self in dependencies_inherited:
-                raise ValueError(
-                    f"circular dependency: {dependency.name} depends on {self.name}"
-                )
+                msg = f"circular dependency: {dependency.name} depends on {self.name}"
+                raise ValueError(msg)
             dependencies_extended.extend(
                 dependency
                 for dependency in dependencies_inherited
@@ -292,7 +292,8 @@ class PrepareDocsDeployment(Command):
         # we expect to find all previous documentation in docs/
         # and the newly built documentation in sphinx/build/
         if not is_azure_build():
-            raise RuntimeError("only implemented for Azure Pipelines")
+            msg = "only implemented for Azure Pipelines"
+            raise RuntimeError(msg)
 
         # copy the new docs version to the deployment path
         self._copy_new_documentation()
@@ -550,7 +551,8 @@ def check_sphinx_version() -> None:
 
     sphinx_version = pkg_version.parse(sphinx.__version__)  # type: ignore[attr-defined]
     if sphinx_version < pkg_version.parse("4.5"):
-        raise RuntimeError("please upgrade sphinx to version 4.5 or newer")
+        msg = "please upgrade sphinx to version 4.5 or newer"
+        raise RuntimeError(msg)
 
 
 def print_usage() -> None:

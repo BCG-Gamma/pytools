@@ -52,13 +52,14 @@ def get_init_params(
         if value is _missing:
             if ignore_missing:
                 continue
-            raise AttributeError(
-                # We use the native __repr__ method to avoid infinite recursion
-                # in case the object has overridden __repr__ and it calls
-                # get_init_params
+            # We use the native __repr__ method to avoid infinite recursion
+            # in case the object has overridden __repr__ and it calls
+            # get_init_params
+            msg = (
                 f"Object {object.__repr__(obj)} has no attribute matching "
                 f"parameter {p.name}"
             )
+            raise AttributeError(msg)
         # we skip the parameter if ignore_default is True and its attribute value is
         # equal to the default value
         if not (ignore_default and p.default == value):

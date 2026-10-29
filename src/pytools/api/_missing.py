@@ -24,9 +24,8 @@ def missing_function(name: str, module: str) -> Callable[..., NoReturn]:
     """
 
     def _missing(*_args: Any, **_kwargs: Any) -> NoReturn:
-        raise ImportError(
-            f"Module {module!r} needs to be installed to use the {name!r} function"
-        )
+        msg = f"Module {module!r} needs to be installed to use the {name!r} function"
+        raise ImportError(msg)
 
     return _missing
 
@@ -78,7 +77,8 @@ class MissingClassMeta(type):
         return super().__new__(cls, name, (), {})
 
     def __call__(cls, *args: Any, **kwargs: Any) -> None:
-        raise ImportError(
+        msg = (
             f"Module {cls.__module__!r} needs to be installed to use the "
             f"{cls.__name__!r} class"
         )
+        raise ImportError(msg)

@@ -69,10 +69,11 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
 
     def _inheritdoc_inner(_cls: T_Type) -> T_Type:
         if not type(_cls):
-            raise TypeError(
+            msg = (
                 f"@{inheritdoc.__name__} can only decorate classes, "
                 f"not a {type(_cls).__name__}"
             )
+            raise TypeError(msg)
 
         match_found = False
 
@@ -122,23 +123,25 @@ def subsdoc(
         origin = _obj if using is None else using
         docstring_original = _get_docstring(origin)
         if not isinstance(docstring_original, str):
-            raise ValueError(
-                f"docstring of {origin!r} is not a string: {docstring_original!r}"
-            )
+            msg = f"docstring of {origin!r} is not a string: {docstring_original!r}"
+            raise ValueError(msg)
         docstring_dedented = textwrap.dedent(docstring_original)
         docstring_substituted, n = re.subn(pattern, replacement, docstring_dedented)
         if not n:
-            raise ValueError(
+            msg = (
                 f"subsdoc: pattern {pattern!r} "
                 f"not found in docstring {docstring_dedented!r}"
             )
+            raise ValueError(msg)
         _set_docstring(_obj, docstring_substituted)
         return _obj
 
     if not (isinstance(pattern, str)):
-        raise ValueError("arg pattern must be a string")
+        msg = "arg pattern must be a string"
+        raise ValueError(msg)
     if not (isinstance(replacement, str)):
-        raise ValueError("arg replacement must be a string")
+        msg = "arg replacement must be a string"
+        raise ValueError(msg)
     return _decorate
 
 

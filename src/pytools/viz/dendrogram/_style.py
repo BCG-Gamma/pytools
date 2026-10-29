@@ -73,7 +73,8 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         :param padding: vertical padding to apply between branches (in weight units)
         """  # noqa: D205
         if min_weight >= 1.0 or min_weight <= 0.0:
-            raise ValueError("arg min_weight must be > 0.0 and < 1.0")
+            msg = "arg min_weight must be > 0.0 and < 1.0"
+            raise ValueError(msg)
 
         percentage_formatter = PercentageFormatter()
         super().__init__(
@@ -86,7 +87,8 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         )
 
         if not 0.0 <= padding <= 1.0:
-            raise ValueError("arg padding must be in the range from 0.0 to 1.0")
+            msg = "arg padding must be in the range from 0.0 to 1.0"
+            raise ValueError(msg)
 
         self.padding = padding
 
@@ -124,7 +126,8 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
 
         colorbar = self.colorbar
         if colorbar is None:
-            raise RuntimeError("the color bar was not created by start_drawing()")
+            msg = "the color bar was not created by start_drawing()"
+            raise RuntimeError(msg)
 
         ax = self.ax
 
@@ -357,15 +360,17 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         """  # noqa: D205
         super().__init__(out=out, width=width)
         if max_height <= 0:
-            raise ValueError(
+            msg = (
                 f"arg max_height={max_height} expected to be a positive integer"
                 f" {max_height}"
             )
+            raise ValueError(msg)
         if max_label_width is not None and max_label_width > width // 2:
-            raise ValueError(
+            msg = (
                 f"arg max_label_width={max_label_width} must be half or less of arg "
                 f"width={width}"
             )
+            raise ValueError(msg)
         self.max_height = max_height
         self.max_label_width = self._label_width = (
             min(DendrogramReportStyle.DEFAULT_MAX_LABEL_WIDTH, width // 2)
@@ -491,7 +496,8 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
 
         n_labels = self._n_labels
         if n_labels is None:
-            raise RuntimeError("draw_leaf_labels() has not been called")
+            msg = "draw_leaf_labels() has not been called"
+            raise RuntimeError(msg)
 
         try:
             print(
@@ -506,7 +512,8 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
     def _get_char_matrix(self) -> CharacterMatrix:
         matrix = self._char_matrix
         if matrix is None:
-            raise RuntimeError("start_drawing() has not been called")
+            msg = "start_drawing() has not been called"
+            raise RuntimeError(msg)
         return matrix
 
     def _x_pos(self, h: float, h_max: float) -> int:

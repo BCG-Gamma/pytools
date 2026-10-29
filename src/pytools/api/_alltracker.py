@@ -120,7 +120,8 @@ class AllTracker:
         try:
             self._module = module = globals_["__name__"]
         except KeyError:
-            raise ValueError("arg globals_ does not define module name in __name__")
+            msg = "arg globals_ does not define module name in __name__"
+            raise ValueError(msg)
 
         if not public_module:
             public_module = public_module_prefix(module)
@@ -149,10 +150,11 @@ class AllTracker:
         globals_ = self._globals
 
         if set(globals_.get("__all__", [])) != set(all_expected):
-            raise AssertionError(
+            msg = (
                 "missing or unexpected all declaration, "
                 f"expected:\n__all__ = {all_expected}"
             )
+            raise AssertionError(msg)
 
         module = self._module
         public_module = self.public_module
@@ -183,9 +185,8 @@ class AllTracker:
                 if allow_global_constants:
                     obj_module = None
                 else:
-                    raise AssertionError(
-                        f"exporting a global constant is not permitted: {obj!r}"
-                    )
+                    msg = f"exporting a global constant is not permitted: {obj!r}"
+                    raise AssertionError(msg)
 
             if (
                 forbid_imported_definitions
@@ -197,12 +198,13 @@ class AllTracker:
                 # Python 3.13
                 and obj_module not in ("typing", "types")
             ):
-                raise AssertionError(
+                msg = (
                     f"{_qualname(obj)} is exported by module {module} "
                     f"but defined in module {obj_module}; "
                     "remove it from __all__, or create the AllTracker with parameter "
                     "allow_imported_definitions=True"
                 )
+                raise AssertionError(msg)
 
             # set public module field
             try:
@@ -342,7 +344,8 @@ def public_module_prefix(module_name: str) -> str:
     """
     match = __RE_PUBLIC_MODULE.fullmatch(module_name)
     if not match:
-        raise ValueError(f"cannot infer public module path from module {module_name}")
+        msg = f"cannot infer public module path from module {module_name}"
+        raise ValueError(msg)
     return match[1]
 
 

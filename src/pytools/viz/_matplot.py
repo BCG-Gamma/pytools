@@ -148,10 +148,11 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
             # noinspection PyUnresolvedReferences
             canvas_get_renderer: Callable[[], RendererBase] = canvas.get_renderer
         except AttributeError:
-            raise TypeError(
+            msg = (
                 "get_renderer() is not supported "
                 f"for canvas type {type(canvas).__name__}"
             )
+            raise TypeError(msg)
         return canvas_get_renderer()
 
     def start_drawing(self, *, title: str, **kwargs: Any) -> None:
@@ -283,10 +284,11 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
             Normalize() if colormap_normalize is None else colormap_normalize
         )
         if colorbar_minor_formatter is not None and colorbar_major_formatter is None:
-            raise ValueError(
+            msg = (
                 "arg colorbar_minor_formatter passed without passing "
                 "arg colorbar_major_formatter"
             )
+            raise ValueError(msg)
         self.colorbar_major_formatter = colorbar_major_formatter
         self.colorbar_minor_formatter = colorbar_minor_formatter
 

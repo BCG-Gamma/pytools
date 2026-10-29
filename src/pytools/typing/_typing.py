@@ -178,18 +178,18 @@ def get_common_generic_subclass(classes: Iterable[type[T]]) -> type[T]:
     try:
         common_class = next(iter_classes)
     except StopIteration:
-        raise TypeError(
-            "get_common_generic_subclass() requires at least one class, but got none"
-        )
+        msg = "get_common_generic_subclass() requires at least one class, but got none"
+        raise TypeError(msg)
 
     for cls in iter_classes:
         if issubclass_generic(cls, common_class):
             common_class = cls
         elif not issubclass_generic(common_class, cls):
-            raise TypeError(
+            msg = (
                 f"Classes {common_class.__name__} and {cls.__name__} have no common "
                 "subclass"
             )
+            raise TypeError(msg)
     return common_class
 
 
@@ -292,12 +292,12 @@ def get_generic_instance(subclass: type, base: type) -> list[type]:
                 )
 
     if typing.get_origin(base) is not None and get_args(base):
-        raise TypeError(f"arg base must not be a generic instance, but got {base}")
+        msg = f"arg base must not be a generic instance, but got {base}"
+        raise TypeError(msg)
 
     if not issubclass(get_origin(subclass) or subclass, base):
-        raise TypeError(
-            f"Class {subclass.__name__} is not a subclass of {base.__name__}"
-        )
+        msg = f"Class {subclass.__name__} is not a subclass of {base.__name__}"
+        raise TypeError(msg)
 
     base = _replace_deprecated_type(base)
 
@@ -406,10 +406,11 @@ def issubclass_generic(subclass: Any, base: Any) -> bool:
         try:
             return any(issubclass_generic(subclass, arg) for arg in base)
         except TypeError as e:
-            raise TypeError(
+            msg = (
                 f"isinstance_generic() arg 2 must be a type, type-like, or tuple of "
                 f"types or type-likes, but got {base!r}"
-            ) from e
+            )
+            raise TypeError(msg) from e
 
     # Typehints can contain `None` as a shorthand for `NoneType`; replace it with the
     # actual type
@@ -426,26 +427,29 @@ def issubclass_generic(subclass: Any, base: Any) -> bool:
     # Get the non-generic origin of the base class
     base_origin = get_origin(base) or base
     if not isinstance(base_origin, type):
-        raise TypeError(
+        msg = (
             f"isinstance_generic() arg 2 must be a type, type-like, or tuple of types "
             f"or type-likes, but got {base!r}"
         )
+        raise TypeError(msg)
 
     # If the non-generic origin of the subclass is not a subclass of the non-generic
     # origin of the base class, the subclass cannot be a subclass of the base class
     subclass_origin = get_origin(subclass) or subclass
     if not isinstance(subclass_origin, type):
-        raise TypeError(
+        msg = (
             f"isinstance_generic() arg 1 must be a type or type-like, but got "
             f"{subclass!r}"
         )
+        raise TypeError(msg)
     if not issubclass(subclass_origin, base_origin):
         return False
 
     # If the base class is not a generic class, there are no type arguments to check
     if not ti.is_generic_type(base):
         if isinstance(base, GenericAlias):
-            raise TypeError(f"Unsupported type construct: {base!r}")
+            msg = f"Unsupported type construct: {base!r}"
+            raise TypeError(msg)
         return True
 
     subclass = _infer_generic_types(subclass)
@@ -461,20 +465,20 @@ def issubclass_generic(subclass: Any, base: Any) -> bool:
         # For each parameter and argument, check compatibility depending on the
         # variance of the parameter
         if not len(args) == len(base_params) == len(base_args):
-            raise TypeError(
+            msg = (
                 f"Expected the number of type arguments of {base_generic.__name__} to "
                 f"match the number of type parameters of {base.__name__} and the "
                 f"number of type arguments of {base_origin.__name__} itself, but got "
                 f"{args}, {base_params} and {base_args}, respectively"
             )
+            raise TypeError(msg)
         arg: type
         base_param: TypeVar | EllipsisType
         base_arg: type
         for arg, base_param, base_arg in zip(args, base_params, base_args):
             if isinstance(base_param, EllipsisType):  # pragma: no cover
-                raise TypeError(
-                    f"Unexpected Ellipsis type parameter in base class: {base}"
-                )
+                msg = f"Unexpected Ellipsis type parameter in base class: {base}"
+                raise TypeError(msg)
             if base_param.__covariant__:
                 if not issubclass_generic(arg, base_arg):
                     return False
@@ -517,10 +521,11 @@ def _infer_type_var(tp: TypeVar) -> type:
     # Alternatively, try to get the constraints
     constraints = ti.get_constraints(tp)
     if len(constraints) > 1:
-        raise TypeError(
+        msg = (
             f"Type variable {tp} has multiple constraints "
             f"{constraints}; cannot determine unique type argument"
         )
+        raise TypeError(msg)
     if len(constraints) == 1:
         return constraints[0]
 
@@ -559,7 +564,8 @@ def _get_origin_parameters(
     # We do not support union types
     origin = get_origin(generic_instance)
     if origin in {Union, Optional}:
-        raise TypeError(f"Union types are not supported: {generic_instance}")
+        msg = f"Union types are not supported: {generic_instance}"
+        raise TypeError(msg)
 
     parameters: tuple[TypeVar | EllipsisType, ...] = ti.get_parameters(origin)
 
@@ -579,9 +585,8 @@ def _get_origin_parameters(
         or arg is Ellipsis
         for arg in args
     ):
-        raise TypeError(
-            f"Generic alias {generic_instance} has unsupported arguments: {args}"
-        )
+        msg = f"Generic alias {generic_instance} has unsupported arguments: {args}"
+        raise TypeError(msg)
 
     # Derive type variables from the arguments
 

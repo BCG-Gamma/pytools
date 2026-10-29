@@ -261,10 +261,11 @@ class JobRunner(ParallelizableMixin):
             results = self.run_jobs(queue.jobs())
 
             if len(results) != len(queue):
-                raise AssertionError(
+                msg = (
                     f"Number of results ({len(results)}) does not match length of "
                     f"queue ({len(queue)}): check method {type(queue).__name__}.__len__"
                 )
+                raise AssertionError(msg)
 
             return queue.aggregate(job_results=results)
 
@@ -303,10 +304,11 @@ class JobRunner(ParallelizableMixin):
 
         queues_len = sum(len(queue) for queue in queues_seq)
         if len(results) != queues_len:
-            raise AssertionError(
+            msg = (
                 f"Number of results ({len(results)}) does not match length of "
                 f"queues ({queues_len}): check method __len__() of the queue class(es)"
             )
+            raise AssertionError(msg)
 
         # split the results into a list for each queue
         queue_ends = list(itertools.accumulate(len(queue) for queue in queues_seq))

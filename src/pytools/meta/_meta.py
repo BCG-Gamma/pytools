@@ -68,7 +68,8 @@ class SingletonMeta(type):
         :raises ValueError: if called with parameters
         """
         if args or kwargs:
-            raise ValueError("singleton classes may not take any arguments")
+            msg = "singleton classes may not take any arguments"
+            raise ValueError(msg)
 
         if cls.__instance_ref:
             obj: Any | None = cls.__instance_ref()

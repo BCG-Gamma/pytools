@@ -106,26 +106,27 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         # the dict should only have the keys we expect
         unexpected_keys: set[str] = data.keys() - [KEY_CLASS, KEY_PARAMS]
         if unexpected_keys:
-            raise ValueError(
-                f"Unexpected keys in object representation: {unexpected_keys}"
-            )
+            msg = f"Unexpected keys in object representation: {unexpected_keys}"
+            raise ValueError(msg)
 
         # get the class name and parameters from the dictionary
         try:
             class_full_name: str = data[KEY_CLASS]
             params: dict[str, Any] = data[KEY_PARAMS]
         except KeyError as e:
-            raise ValueError(
+            msg = (
                 f"Expected keys {KEY_CLASS!r} and {KEY_PARAMS!r} in object "
                 f"representation but got: {data!r}"
-            ) from e
+            )
+            raise ValueError(msg) from e
 
         # get the class from the name
         module_name, _, class_name = class_full_name.rpartition(".")
         cls_target: type[Self] = getattr(import_module(module_name), class_name)
 
         if not issubclass(cls_target, cls):
-            raise TypeError(f"Expected a subclass of {cls}, but got {cls_target}")
+            msg = f"Expected a subclass of {cls}, but got {cls_target}"
+            raise TypeError(msg)
 
         # create an instance of the class with the parameters
         return cls_target(**cls_target._params_from_dict(params, **kwargs))
@@ -171,7 +172,8 @@ def _to_json_like(obj: Any) -> Any:
         return list(map(_to_json_like, iter(obj)))
     if isinstance(obj, HasDictRepr):
         return obj.to_dict()
-    raise ValueError(f"Object does not implement {HasDictRepr.__name__}: {obj!r}")
+    msg = f"Object does not implement {HasDictRepr.__name__}: {obj!r}"
+    raise ValueError(msg)
 
 
 def _from_json_like(obj: Any, **kwargs: Any) -> Any:
@@ -184,14 +186,17 @@ def _from_json_like(obj: Any, **kwargs: Any) -> Any:
             try:
                 dict_ = obj[KEY_DICT]
             except KeyError:
-                raise ValueError(
+                msg = (
                     f"Expected key {KEY_DICT!r} in object representation but got: "
                     f"{obj!r}"
                 )
+                raise ValueError(msg)
             return {_from_json_like(k): _from_json_like(v) for k, v in dict_.items()}
         if len(obj) == 2:
             return HasDictRepr.from_dict(obj, **kwargs)
-        raise ValueError(f"Invalid  object representation: {obj}")
+        msg = f"Invalid  object representation: {obj}"
+        raise ValueError(msg)
     if isinstance(obj, Iterable):
         return list(map(_from_json_like, iter(obj)))
-    raise ValueError(f"Invalid object representation: {obj}")
+    msg = f"Invalid object representation: {obj}"
+    raise ValueError(msg)

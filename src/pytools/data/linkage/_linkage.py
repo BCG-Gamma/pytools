@@ -108,14 +108,16 @@ class LinkageNode(Node):
         """
         Undefined for inner nodes; raises :class:`TypeError`.
         """
-        raise self._type_error("weight")
+        msg = "weight"
+        raise self._type_error(msg)
 
     @property
     def name(self) -> str:
         """
         Undefined for inner nodes; raises :class:`TypeError`.
         """
-        raise self._type_error("name")
+        msg = "name"
+        raise self._type_error(msg)
 
     @property
     def is_leaf(self) -> bool:
@@ -151,7 +153,8 @@ class LeafNode(Node):
         """
         Undefined for leaf nodes; raises :class:`TypeError`.
         """
-        raise self._type_error("children_distance")
+        msg = "children_distance"
+        raise self._type_error(msg)
 
     @property
     def name(self) -> str:

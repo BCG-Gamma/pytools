@@ -120,10 +120,11 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         elif callable(cell_format):
             cell_formatter = FuncFormatter(func=lambda x, _: cell_format(x))
         else:
-            raise TypeError(
+            msg = (
                 "arg cell_format must be a format string, a Formatter, or a callable, "
                 f"but a {type(cell_format).__name__} was passed"
             )
+            raise TypeError(msg)
 
         if colorbar_major_formatter is None:
             colorbar_major_formatter = cell_formatter

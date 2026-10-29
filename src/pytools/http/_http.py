@@ -32,7 +32,8 @@ def fetch_url(url: str) -> bytes:
     elif parsed_url.scheme == "https":
         conn = http.client.HTTPSConnection(parsed_url.netloc)
     else:
-        raise ValueError("Unsupported URL scheme")
+        msg = "Unsupported URL scheme"
+        raise ValueError(msg)
 
     # Send a GET request
     path = parsed_url.path or "/"
@@ -49,9 +50,8 @@ def fetch_url(url: str) -> bytes:
 
     # If the response code is not OK, raise an error
     if status_code != http.client.OK:
-        raise http.client.HTTPException(
-            f"Request failed with status code {status_code}: {url}"
-        )
+        msg = f"Request failed with status code {status_code}: {url}"
+        raise http.client.HTTPException(msg)
 
     # Close the connection
     conn.close()

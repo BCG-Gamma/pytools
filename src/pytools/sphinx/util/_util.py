@@ -49,7 +49,8 @@ except ImportError:
         attributes: dict[str, Any]
 
         def __init__(self, *args: Any, **kwargs: Any) -> None:
-            raise TypeError("docutils package is not installed")
+            msg = "docutils package is not installed"
+            raise TypeError(msg)
 
         def replace(self, old: Element, new: Element) -> None: ...
 
@@ -704,9 +705,8 @@ def _class_attr(cls: Any, attr: list[str]) -> Any:
         if cls_origin is not None and cls_origin != _cls:
             return _get_attr(cls_origin)
         # as a last resort, we create the default value
-        raise AttributeError(
-            f"none of the attributes not found in class {cls}: {', '.join(attr)}"
-        )
+        msg = f"none of the attributes not found in class {cls}: {', '.join(attr)}"
+        raise AttributeError(msg)
 
     return _get_attr(_cls=typing.get_origin(cls) or cls)
 
@@ -836,10 +836,11 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
     def connect(self, app: Sphinx, priority: int | None = None) -> int:
         """See superclass."""
         if TrackCurrentClass().app is not app:
-            raise RuntimeError(
+            msg = (
                 f"connect {TrackCurrentClass.__name__}() to the same app "
                 f"before connecting {ResolveTypeVariables.__name__}()"
             )
+            raise RuntimeError(msg)
 
         return super().connect(app, priority)
 
@@ -1017,7 +1018,8 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
             defining_class = self._get_defining_class(obj)
             if defining_class is None:
-                raise RuntimeError(f"function {obj.__qualname__} has no defining class")
+                msg = f"function {obj.__qualname__} has no defining class"
+                raise RuntimeError(msg)
 
             if obj.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
                 obj.__name__ == "__call__" and issubclass(defining_class, type)
@@ -1030,11 +1032,12 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 bindings = self._get_current_class_bindings()
 
             if not issubclass(bindings.current_class, defining_class):
-                raise RuntimeError(
+                msg = (
                     f"current class {bindings.current_class.__name__} "
                     f"is not a subclass of the class of unbound method "
                     f"{obj.__qualname__}, class={defining_class}"
                 )
+                raise RuntimeError(msg)
 
             self._resolve_function_signature(bindings=bindings, func=obj)
 
@@ -1042,17 +1045,19 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
             # class method definitions are bound, so we can infer the current class
             cls = obj.__self__
             if not isinstance(cls, type):
-                raise TypeError(
+                msg = (
                     f"expected a class method, but {obj.__qualname__} is bound to "
                     f"an instance of {type(cls).__name__}"
                 )
+                raise TypeError(msg)
 
             bindings = self._get_current_class_bindings()
             if bindings.current_class is not cls:
-                raise RuntimeError(
+                msg = (
                     f"bindings are for class {bindings.current_class.__name__}, "
                     f"but bound method {obj.__qualname__} belongs to {cls.__name__}"
                 )
+                raise RuntimeError(msg)
 
             self._resolve_function_signature(
                 bindings=bindings, func=cast("FunctionType", obj.__func__)
@@ -1062,7 +1067,8 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         # get the type variable bindings for the class currently being processed
         bindings = self._current_class_bindings
         if bindings is None:
-            raise RuntimeError("no class is currently being processed")
+            msg = "no class is currently being processed"
+            raise RuntimeError(msg)
         return bindings
 
     def _update_current_class(self, cls: type[Any]) -> _TypeVarBindings:
@@ -1258,7 +1264,8 @@ def _copy_generic_type_with_arguments(
 
     origin = typing.get_origin(type_expression)
     if origin is None:
-        raise TypeError(f"expected a generic type expression, got {type_expression!r}")
+        msg = f"expected a generic type expression, got {type_expression!r}"
+        raise TypeError(msg)
 
     try:
         copy_with: Callable[

@@ -145,9 +145,8 @@ def sim_data(
             vc = toeplitz(vc_values)
 
         else:
-            raise ValueError(
-                f'arg corr_type must be "exch" or "AR1", but got {corr_type!r}'
-            )
+            msg = f'arg corr_type must be "exch" or "AR1", but got {corr_type!r}'
+            raise ValueError(msg)
 
         corr_cols = ["Corr" + str(x) for x in range(1, corr_vars + 1)]
         tmp_data = pd.concat(
@@ -195,10 +194,11 @@ def sim_data(
 
         elif linear_var_coef is not None:
             if linear_vars != len(linear_var_coef):
-                raise ValueError(
+                msg = (
                     "User defined linear feature coefficient list must be of length "
                     f"{linear_vars}"
                 )
+                raise ValueError(msg)
             lp += tmp_data[lin_cols].dot(linear_var_coef)
 
     # add binary feature to the linear predictor if required

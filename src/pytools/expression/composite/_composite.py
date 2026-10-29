@@ -102,7 +102,8 @@ class SetLiteral(CollectionLiteral):
         :param elements: the set elements
         """
         if not elements:
-            raise TypeError("set literals must have at least one element")
+            msg = "set literals must have at least one element"
+            raise TypeError(msg)
         super().__init__(brackets=BracketPair.CURLY, elements=elements)
 
 
@@ -178,10 +179,12 @@ class BinaryOperation(InfixExpression, Operation):
         """  # noqa: D205
         super().__init__()
         if not isinstance(operator, BinaryOperator):
-            raise TypeError(f"arg operator={operator} must be an BinaryOperator")
+            msg = f"arg operator={operator} must be an BinaryOperator"
+            raise TypeError(msg)
 
         if len(operands) < 2:
-            raise ValueError("operation requires at least two operands")
+            msg = "operation requires at least two operands"
+            raise ValueError(msg)
 
         operands_expr: tuple[Expression, ...] = tuple(
             make_expression(operand) for operand in operands
@@ -351,7 +354,8 @@ class Attr(BinaryOperation):
         if isinstance(attribute, str):
             attribute = Id(attribute)
         elif not isinstance(attribute, cast("type", Id)):
-            raise TypeError("arg attribute must be a string or an Identifier")
+            msg = "arg attribute must be a string or an Identifier"
+            raise TypeError(msg)
 
         if isinstance(obj, Attr):
             sub = obj.subexpressions_

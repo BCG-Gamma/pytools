@@ -81,10 +81,11 @@ class _RgbBase(tuple):  # type: ignore
                     *(f"{name}={value!r}" for name, value in kwargs.items()),
                 )
             )
-            raise ValueError(
+            msg = (
                 f"{cls.__name__} expects at most {max_allowed} arguments but got: "
                 f"{args_list}"
             )
+            raise ValueError(msg)
 
     @property
     def hex(self) -> str:
@@ -121,9 +122,8 @@ class RgbColor(_RgbBase):
         rgb, alpha = _to_rgba(*args, **kwargs)
 
         if alpha is not None:
-            raise ValueError(
-                "alpha channel is not supported by RgbColor, use RgbaColor instead"
-            )
+            msg = "alpha channel is not supported by RgbColor, use RgbaColor instead"
+            raise ValueError(msg)
 
         return cast("_RgbBase", super()).__new__(cls, rgb)
 
@@ -191,19 +191,18 @@ def _to_rgba(
 ) -> tuple[TupleRgb, float | None]:
     n_rgb_kwargs = (r is not None) + (g is not None) + (b is not None)
     if n_rgb_kwargs in (1, 2):
-        raise ValueError(
-            "incomplete RGB keyword arguments: need to provide r, g, and b"
-        )
+        msg = "incomplete RGB keyword arguments: need to provide r, g, and b"
+        raise ValueError(msg)
 
     has_rgb_kwargs = n_rgb_kwargs > 0
     has_c = c is not None
 
     if args and (has_rgb_kwargs or has_c):
-        raise ValueError(
-            "mixed use of positional and keyword arguments for color arguments"
-        )
+        msg = "mixed use of positional and keyword arguments for color arguments"
+        raise ValueError(msg)
     if has_rgb_kwargs and has_c:
-        raise ValueError("mixed use of named color and color channels")
+        msg = "mixed use of named color and color channels"
+        raise ValueError(msg)
 
     # case 1: named color
 
@@ -214,12 +213,14 @@ def _to_rgba(
             c, alpha = args
 
     if not (alpha is None or isinstance(alpha, (float, int))):
-        raise ValueError(f"alpha must be numeric but is: {alpha!r}")
+        msg = f"alpha must be numeric but is: {alpha!r}"
+        raise ValueError(msg)
 
     if isinstance(c, str):
         return to_rgb(c), alpha
     if c is not None:
-        raise ValueError(f"single color argument must be a string but is: {c!r}")
+        msg = f"single color argument must be a string but is: {c!r}"
+        raise ValueError(msg)
 
     # case 2: color channels
 
@@ -229,7 +230,8 @@ def _to_rgba(
         rgb = (r, g, b)
     else:
         if not all(isinstance(x, (float, int)) for x in args):
-            raise ValueError(f"all color arguments must be numeric, but are: {args}")
+            msg = f"all color arguments must be numeric, but are: {args}"
+            raise ValueError(msg)
 
         if len(args) == 3:
             rgb = cast("TupleRgb", args)
@@ -238,15 +240,19 @@ def _to_rgba(
             if alpha is None:
                 alpha = args[3]
             else:
-                raise ValueError(f"need 3 RGB values but got {args}")
+                msg = f"need 3 RGB values but got {args}"
+                raise ValueError(msg)
         else:
-            raise ValueError(f"need 3 RGB values or 4 RGBA values but got: {args}")
+            msg = f"need 3 RGB values or 4 RGBA values but got: {args}"
+            raise ValueError(msg)
 
     if not all(isinstance(x, (float, int)) and 0.0 <= x <= 1.0 for x in rgb):
-        raise ValueError(f"invalid RGB values: {rgb}")
+        msg = f"invalid RGB values: {rgb}"
+        raise ValueError(msg)
 
     if not (alpha is None or 0.0 <= alpha <= 1.0):
-        raise ValueError(f"invalid alpha value: {alpha}")
+        msg = f"invalid alpha value: {alpha}"
+        raise ValueError(msg)
 
     return rgb, alpha
 

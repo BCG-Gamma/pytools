@@ -65,9 +65,11 @@ class CharacterMatrix:
         :param n_columns: the matrix width
         """  # noqa: D205
         if n_columns <= 0:
-            raise ValueError(f"arg width must be positive but is {n_columns}")
+            msg = f"arg width must be positive but is {n_columns}"
+            raise ValueError(msg)
         if n_rows <= 0:
-            raise ValueError(f"arg height must be positive but is {n_rows}")
+            msg = f"arg height must be positive but is {n_rows}"
+            raise ValueError(msg)
         self._n_columns = n_columns
         self._matrix = [[" " for _ in range(n_columns)] for _ in range(n_rows)]
 
@@ -110,7 +112,8 @@ class CharacterMatrix:
             return index
 
         if not isinstance(key, tuple) or len(key) != 2:
-            raise ValueError(f"expected (row, column) tuple but got {key}")
+            msg = f"expected (row, column) tuple but got {key}"
+            raise ValueError(msg)
 
         row, column = key
         return _to_slice(row), _to_slice(column)
@@ -166,7 +169,8 @@ def format_table(
     if formats is None:
         formats_seq = [None] * n_columns
     elif len(formats) != n_columns:
-        raise ValueError("arg formats must have the same length as arg headings")
+        msg = "arg formats must have the same length as arg headings"
+        raise ValueError(msg)
     else:
         formats_seq = formats
 
@@ -175,12 +179,14 @@ def format_table(
     if alignment is None:
         alignment_seq = ["<"] * n_columns
     elif len(alignment) != n_columns:
-        raise ValueError("arg alignment must have the same length as arg headings")
+        msg = "arg alignment must have the same length as arg headings"
+        raise ValueError(msg)
     elif not all(align in _ALIGNMENT_OPTIONS for align in alignment):
-        raise ValueError(
+        msg = (
             f"arg alignment must only contain alignment options "
             f"{', '.join(_ALIGNMENT_OPTIONS)}"
         )
+        raise ValueError(msg)
     else:
         alignment_seq = alignment
 
@@ -196,9 +202,8 @@ def format_table(
 
     def _make_row(items: Sequence[Any] | pd.Series) -> list[str]:
         if len(items) != n_columns:
-            raise ValueError(
-                "rows in data matrix must have the same length as arg headings"
-            )
+            msg = "rows in data matrix must have the same length as arg headings"
+            raise ValueError(msg)
         return [
             _formatted(item, format_string)
             for item, format_string in zip(items, formats_seq)

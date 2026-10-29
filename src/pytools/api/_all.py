@@ -27,7 +27,8 @@ def validate__all__declarations(root_module: ModuleType) -> None:  # pragma: no 
     # get the path to the root module in the file system; check that it is not None
     root_file = root_module.__file__
     if root_file is None:
-        raise ValueError(f"root module {root_module} does not have a file path")
+        msg = f"root module {root_module} does not have a file path"
+        raise ValueError(msg)
 
     # get the path to the root module in the file system
     root_dir = os.path.dirname(root_file)

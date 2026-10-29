@@ -43,10 +43,11 @@ class XYSeries:
         :param y: series of all `y` coordinate values
         """  # noqa: D205
         if len(x) != len(y):
-            raise ValueError(
+            msg = (
                 f"args x and y must have the same length, but have lengths "
                 f"{len(x)} and {len(y)}"
             )
+            raise ValueError(msg)
         self.x = x
         self.y = y
 

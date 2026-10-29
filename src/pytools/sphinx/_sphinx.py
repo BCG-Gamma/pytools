@@ -107,7 +107,8 @@ class SphinxCallback(metaclass=ABCMeta):
             :meth:`~sphinx.application.Sphinx.disconnect`.
         """
         if self._app is not None:
-            raise RuntimeError("already connected to a Sphinx application")
+            msg = "already connected to a Sphinx application"
+            raise RuntimeError(msg)
 
         listener_id: int
 
@@ -128,7 +129,8 @@ class SphinxCallback(metaclass=ABCMeta):
         Disconnect this callback from its Sphinx application.
         """
         if self._app is None:
-            raise RuntimeError("not connected to a Sphinx application")
+            msg = "not connected to a Sphinx application"
+            raise RuntimeError(msg)
 
         self._app.disconnect(self._listener_id)
         self._app = None

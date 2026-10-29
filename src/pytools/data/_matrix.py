@@ -91,15 +91,17 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
         :param weight_label: the label for the weight axis
         """  # noqa: D205
         if not isinstance(values, np.ndarray):
-            raise TypeError(
+            msg = (
                 "arg values expected to be a numpy array, "
                 f"but got a {type(values).__name__}"
             )
+            raise TypeError(msg)
         if values.ndim != 2:
-            raise ValueError(
+            msg = (
                 "arg values expected to be a 2d numpy array, "
                 f"but got a {values.ndim}d array"
             )
+            raise ValueError(msg)
         self.values = values
 
         args: list[tuple[Any, str]] = [
@@ -112,15 +114,17 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
             if arg is None:
                 continue
             if not isinstance(arg, tuple):
-                raise TypeError(
+                msg = (
                     f"arg {arg_name} expected to be tuple, but got a "
                     f"{type(arg).__name__}"
                 )
+                raise TypeError(msg)
             if len(arg) != 2:
-                raise ValueError(
+                msg = (
                     f"optional arg {arg_name} expected to be 2-tuple, "
                     f"but got a {len(arg)}-tuple"
                 )
+                raise ValueError(msg)
 
         def _arg_to_array(
             axis: int, axis_arg: Iterable[Any] | None, arg_name_: str
@@ -129,16 +133,18 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
                 return None
             arr = np.asarray(axis_arg)
             if arr.ndim != 1:
-                raise ValueError(
+                msg = (
                     f"arg {arg_name_}[{axis}] must be a 1d array, but has "
                     f"shape {arr.shape}"
                 )
+                raise ValueError(msg)
             if arr.shape != (values.shape[axis],):
-                raise ValueError(
+                msg = (
                     f"arg {arg_name_}[{axis}] must have same length as arg "
                     f"values.shape[{axis}]={values.shape[axis]}, "
                     f"but has length {len(arr)}"
                 )
+                raise ValueError(msg)
             return arr
 
         if names is None:
@@ -157,10 +163,11 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
                 w: npt.NDArray[np.float64] | None, axis: int
             ) -> npt.NDArray[np.float64] | None:
                 if w is not None and (w < 0).any():
-                    raise ValueError(
+                    msg = (
                         f"arg weights[{axis}] should be all positive, "
                         "but contains negative weights"
                     )
+                    raise ValueError(msg)
                 return w
 
             self.weights = (
@@ -259,7 +266,8 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
         elif isinstance(size, (int, float)):
             rows = columns = size
         else:
-            raise ValueError(f"arg size={size!r} must be a number or a pair of numbers")
+            msg = f"arg size={size!r} must be a number or a pair of numbers"
+            raise ValueError(msg)
 
         n_rows_current, n_columns_current = self.values.shape
         weights_rows, weights_columns = self.weights
@@ -363,12 +371,14 @@ def _top_items_mask(
 
     if target_ratio:
         if weights is None:
-            raise ValueError("weights are required to resize by a ratio of weights")
+            msg = "weights are required to resize by a ratio of weights"
+            raise ValueError(msg)
         return _top_ratio_items_mask(
             weights=weights, current_size=current_size, target_ratio=target_ratio
         )
 
-    raise ValueError("one of target size or target ratio must be defined")
+    msg = "one of target size or target ratio must be defined"
+    raise ValueError(msg)
 
 
 def _weights_descending_index(

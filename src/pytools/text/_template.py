@@ -111,10 +111,11 @@ class TextTemplate(HasExpressionRepr):
             # We run in strict mode: ensure that the attribute keys match the formatting
             # keys
             if set(attributes) != self.formatting_keys:
-                raise ValueError(
+                msg = (
                     f"Provided attributes must have the same keys as formatting keys "
                     f"{self.formatting_keys!r}, but got {attributes!r}"
                 )
+                raise ValueError(msg)
 
         else:
             # We run in non-strict mode: ignore attributes not present in the formatting
@@ -151,7 +152,8 @@ def _validate_format_string(
     :raises TypeError: if the given format string is not a string
     """
     if not isinstance(format_string, str):
-        raise TypeError(f"Format string must be a string, but got: {format_string!r}")
+        msg = f"Format string must be a string, but got: {format_string!r}"
+        raise TypeError(msg)
 
     # ensure arg expected_keys is a set
     required_keys = as_set(required_keys, element_type=str, arg_name="required_keys")

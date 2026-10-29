@@ -140,7 +140,8 @@ class ColorScheme(HasExpressionRepr):
         validate_type(background, expected_type=tuple, name="arg background")
         unsupported_colors = colors.keys() - ColorScheme._SUPPORTED_COLORS
         if unsupported_colors:
-            raise ValueError(f"unsupported color arguments: {unsupported_colors}")
+            msg = f"unsupported color arguments: {unsupported_colors}"
+            raise ValueError(msg)
         validate_element_types(colors.values(), expected_type=tuple, name="**colors")
         self._colors = {
             ColorScheme._COLOR_FOREGROUND: foreground,
@@ -259,7 +260,8 @@ class ColorScheme(HasExpressionRepr):
         :return: the matching contrast color
         """
         if not 3 <= len(fill_color) <= 4:
-            raise ValueError(f"arg fill_color={fill_color!r} must be an RGB(A) color")
+            msg = f"arg fill_color={fill_color!r} must be an RGB(A) color"
+            raise ValueError(msg)
 
         def _luminance(c: RgbColor | RgbaColor) -> float:
             return cast("float", sum(c[:3]))
@@ -351,7 +353,8 @@ class MatplotColorScheme(ColorScheme):
         elif isinstance(colormap, str):
             self._colormap = cm.get_cmap(name=colormap)
         else:
-            raise ValueError("arg colormap must be a Colormap or a string")
+            msg = "arg colormap must be a Colormap or a string"
+            raise ValueError(msg)
 
     __doc_lines = cast("str", ColorScheme.__init__.__doc__).split("\n")
     __doc_lines.insert(-2, cast("str", __init__.__doc__)[1:])

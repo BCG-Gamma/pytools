@@ -31,13 +31,15 @@ def get_package_version(package_path: str) -> pkg_version.Version:
     }
 
     if len(matches) == 0:
-        raise RuntimeError(f"No valid __version__ declaration found in {init_path}")
+        msg = f"No valid __version__ declaration found in {init_path}"
+        raise RuntimeError(msg)
 
     if len(matches) > 1:
-        raise RuntimeError(
+        msg = (
             f"Multiple conflicting __version__ declarations found in {init_path}: "
             f"{matches}"
         )
+        raise RuntimeError(msg)
 
     package_version = next(iter(matches))
 

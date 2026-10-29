@@ -145,15 +145,17 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
 
         if iqr_multiple_far:
             if not iqr_multiple:
-                raise ValueError(
+                msg = (
                     "arg iqr_multiple must be defined if arg iqr_multiple_far is "
                     "defined"
                 )
+                raise ValueError(msg)
             if iqr_multiple_far <= iqr_multiple:
-                raise ValueError(
+                msg = (
                     f"arg iqr_multiple={iqr_multiple} must be smaller than "
                     f"arg iqr_multiple_far={iqr_multiple_far}"
                 )
+                raise ValueError(msg)
 
         self.iqr_multiple = iqr_multiple
         self.iqr_multiple_far = iqr_multiple_far

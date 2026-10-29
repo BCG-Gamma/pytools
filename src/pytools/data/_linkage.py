@@ -118,7 +118,8 @@ class LinkageTree(HasExpressionRepr):
 
         def _validate_leaves(var: Sequence[Any], var_name: str) -> None:
             if len(var) != n_leaves:
-                raise ValueError(f"expected {n_leaves} values for arg {var_name}")
+                msg = f"expected {n_leaves} values for arg {var_name}"
+                raise ValueError(msg)
 
         self.scipy_linkage_matrix = scipy_linkage_matrix
 
@@ -129,10 +130,11 @@ class LinkageTree(HasExpressionRepr):
         _validate_leaves(leaf_weights, "leaf_weights")
 
         if any(not (0.0 <= weight <= 1.0) for weight in leaf_weights):
-            raise ValueError(
+            msg = (
                 "all values in arg leaf_weights are required to be in the range "
                 "from 0.0 to 1.0"
             )
+            raise ValueError(msg)
 
         self._nodes: list[Node] = [
             *[
@@ -154,10 +156,11 @@ class LinkageTree(HasExpressionRepr):
         if max_distance is None:
             max_distance = root_children_distance
         elif max_distance < root_children_distance:
-            raise ValueError(
+            msg = (
                 f"arg max_distance={max_distance} must be equal to or greater than "
                 f"the maximum distance (= {root_children_distance}) in the linkage tree"
             )
+            raise ValueError(msg)
 
         self.max_distance = max_distance
         self.leaf_label = leaf_label
@@ -183,7 +186,8 @@ class LinkageTree(HasExpressionRepr):
 
         # check that the node is included in this tree
         if node_index >= len(nodes) or node is not nodes[node_index]:
-            raise ValueError("arg node is not a node in this linkage tree")
+            msg = "arg node is not a node in this linkage tree"
+            raise ValueError(msg)
 
         if node.is_leaf:
             return None

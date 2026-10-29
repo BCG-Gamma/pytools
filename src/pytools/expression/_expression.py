@@ -404,10 +404,12 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         return Index(self, key)
 
     def __setitem__(self, key: Any, value: Any) -> None:
-        raise TypeError(f"cannot set indexed item of Expression: {as_list(key)}")
+        msg = f"cannot set indexed item of Expression: {as_list(key)}"
+        raise TypeError(msg)
 
     def __delitem__(self, key: Any) -> None:
-        raise TypeError(f"cannot delete indexed item of Expression: {as_list(key)}")
+        msg = f"cannot delete indexed item of Expression: {as_list(key)}"
+        raise TypeError(msg)
 
     def __getattr__(self, key: str) -> Expression:
         if key.startswith("_") or key.endswith("_"):
@@ -420,15 +422,18 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         if key.startswith("_") or key.endswith("_"):
             super().__setattr__(key, value)
         else:
-            raise TypeError(f"cannot set public field of Expression: {key}")
+            msg = f"cannot set public field of Expression: {key}"
+            raise TypeError(msg)
 
     def __iter__(self) -> None:
         # we need to rule iteration out explicitly, otherwise we'd get infinite 'for'
         # loops through iterating via __getitem__
-        raise TypeError(f"'{type(self).__name__}' object is not iterable: {self!r}")
+        msg = f"'{type(self).__name__}' object is not iterable: {self!r}"
+        raise TypeError(msg)
 
     def __bool__(self) -> bool:
-        raise TypeError(f"{Expression.__name__} does not permit casting to bool type")
+        msg = f"{Expression.__name__} does not permit casting to bool type"
+        raise TypeError(msg)
 
     def __repr__(self) -> str:
         # get a textual representation of the expression using the default formatter

@@ -112,7 +112,8 @@ class TextualForm:
             return PrefixForm.from_prefix_expression(expression)
         if isinstance(expression, ExpressionAlias):
             return TextualForm.from_expression(expression.expression_)
-        raise TypeError(f"unknown expression type: {type(expression)}")
+        msg = f"unknown expression type: {type(expression)}"
+        raise TypeError(msg)
 
     @property
     def needs_multi_line_encapsulation(self) -> bool:
@@ -494,11 +495,12 @@ class InfixForm(ComplexForm):
         :param subforms: the subforms
         """  # noqa: D205
         if infix_padding not in InfixForm.__PADDING_SPACES:
-            raise ValueError(
+            msg = (
                 f"arg infix_padding must be one of "
                 f"{', '.join(map(repr, InfixForm.__PADDING_SPACES))}, "
                 f"but is {infix_padding!r}"
             )
+            raise ValueError(msg)
 
         if infix_padding is InfixForm.PADDING_RIGHT:
             subforms = tuple(
