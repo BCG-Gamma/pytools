@@ -44,8 +44,9 @@ T_Type = TypeVar("T_Type", bound=type)
 
 class AllTracker:
     """
-    Track global, public items defined in a module and validate that all eligible items
-    have been included in the ``__all__`` variable.
+    Track the global, public items defined in a module.
+
+    Validates that all eligible items have been included in the ``__all__`` variable.
 
     Items will be tracked if:
 
@@ -112,7 +113,7 @@ class AllTracker:
         :param allow_imported_definitions: if ``True``, allow exporting definitions in
             ``__all__`` even if they have been imported from another module
             (default: ``False``)
-        """
+        """  # noqa: D205
         self._globals = globals_
         self._imported = set(globals_.keys())
 
@@ -136,8 +137,9 @@ class AllTracker:
 
     def validate(self) -> None:
         """
-        Validate that all eligible items that were defined since the creation of this
-        tracker are listed in the ``__all__`` variable.
+        Validate that eligible items are listed in the ``__all__`` variable.
+
+        Only items defined since the creation of this tracker are considered.
 
         :raise AssertionError: if ``__all__`` is not as expected, or if one or more
             definitions do not meet the required criteria to be exported (
@@ -296,8 +298,7 @@ class AllTracker:
         item = self._globals[name]
         if self._is_eligible(name=name):
             return item
-        else:
-            raise KeyError(name)
+        raise KeyError(name)
 
 
 # regular expression to extract the public prefix of a private module
@@ -367,7 +368,6 @@ def update_forward_references(
     :param obj: a function or class
     :param globals_: a global namespace to search the referenced classes in (optional)
     """
-
     try:
         my_module = obj.__module__
     except AttributeError:

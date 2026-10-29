@@ -1,5 +1,5 @@
 """
-Tests for the pytools.meta package
+Tests for the pytools.meta package.
 """
 
 from pytools.meta import SingletonABCMeta, SingletonMeta
@@ -7,19 +7,19 @@ from pytools.meta import SingletonABCMeta, SingletonMeta
 
 def test_singleton_meta() -> None:
     """
-    Test the singleton metaclasses
+    Test the singleton metaclasses.
     """
 
     class TestSingleton(metaclass=SingletonMeta):
         """
-        Test class for the singleton metaclass
+        Test class for the singleton metaclass.
         """
 
     assert TestSingleton() is TestSingleton()
 
     class TestSingletonABC(metaclass=SingletonABCMeta):
         """
-        Test class for the singleton ABC metaclass
+        Test class for the singleton ABC metaclass.
         """
 
     assert TestSingletonABC() is TestSingletonABC()

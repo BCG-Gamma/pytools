@@ -13,8 +13,8 @@ from pytools.api import AllTracker
 log = logging.getLogger(__name__)
 
 __all__ = [
-    "Operator",
     "BinaryOperator",
+    "Operator",
     "UnaryOperator",
 ]
 
@@ -42,7 +42,7 @@ class Operator(metaclass=ABCMeta):
         :param precedence: the precedence of this operator; defaults to Python's
             standard precedence for symbols representing Python operators, and to
             :attr:`MIN_PRECEDENCE` for all other operators
-        """
+        """  # noqa: D205
         self.symbol = symbol
         self._precedence = precedence
 
@@ -52,7 +52,6 @@ class Operator(metaclass=ABCMeta):
         """
         ``True`` if this is a unary operator.
         """
-        pass
 
     @property
     def precedence(self) -> int:

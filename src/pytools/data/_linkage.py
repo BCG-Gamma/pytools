@@ -36,13 +36,6 @@ LinkageMatrix = npt.NDArray[np.float64]
 
 
 #
-# Constants
-#
-
-ASSERTION_CURRENT_NODE_NOT_A_LEAF = "current node must not be a leaf"
-
-
-#
 # Ensure all symbols introduced below are included in __all__
 #
 
@@ -54,7 +47,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class LinkageTree(HasExpressionRepr):
     """
     A traversable tree derived from a SciPy linkage matrix.
@@ -119,8 +112,7 @@ class LinkageTree(HasExpressionRepr):
             passed in arg `leaf_names` (optional)
         :param weight_label: a label describing the type and/or unit of weights
             passed in arg `leaf_weights` (optional)
-        """
-
+        """  # noqa: D205
         n_branches = len(scipy_linkage_matrix)
         n_leaves = n_branches + 1
 
@@ -186,7 +178,6 @@ class LinkageTree(HasExpressionRepr):
         :param node: the node for which to get the children
         :return: ``None`` if the node is a leaf, otherwise the pair of children
         """
-
         node_index = node.index
         nodes = self._nodes
 
@@ -196,13 +187,12 @@ class LinkageTree(HasExpressionRepr):
 
         if node.is_leaf:
             return None
-        else:
-            # noinspection PyProtectedMember
-            node_linkage = self.scipy_linkage_matrix[node_index - self.n_leaves]
-            ix_c1, ix_c2 = node_linkage[
-                [LinkageTree.__F_CHILD_LEFT, LinkageTree.__F_CHILD_RIGHT]
-            ].astype(int)
-            return nodes[ix_c1], nodes[ix_c2]
+        # noinspection PyProtectedMember
+        node_linkage = self.scipy_linkage_matrix[node_index - self.n_leaves]
+        ix_c1, ix_c2 = node_linkage[
+            [LinkageTree.__F_CHILD_LEFT, LinkageTree.__F_CHILD_RIGHT]
+        ].astype(int)
+        return nodes[ix_c1], nodes[ix_c2]
 
     @property
     def n_leaves(self) -> int:
@@ -213,23 +203,23 @@ class LinkageTree(HasExpressionRepr):
 
     def sort_by_weight(self) -> LinkageTree:
         """
-        Create a copy of this linkage trees, switching the left and right nodes of
-        branches such that the mean leaf weight or any left node is always greater
-        than the mean leaf weight in the right node.
+        Create a copy of this linkage tree with sorted branches.
+
+        Switches the left and right nodes of branches such that the mean leaf weight of
+        any left node is always greater than the mean leaf weight in the right node.
 
         :return: a copy of this linkage tree with sorting applied
         """
-
         linkage: LinkageMatrix = self.scipy_linkage_matrix.copy()
 
         def _sort_node(n: Node) -> tuple[float, int]:
             # sort a linkage node and return its total weight and leaf count
 
-            if n.is_leaf:
+            children = self.children(n)
+            if children is None:
+                # n is a leaf
                 return n.weight, 1
 
-            children = self.children(n)
-            assert children is not None, ASSERTION_CURRENT_NODE_NOT_A_LEAF
             l, r = children
 
             weight_left, leaves_left = _sort_node(l)
@@ -260,13 +250,13 @@ class LinkageTree(HasExpressionRepr):
         """
 
         def _iter(n: Node) -> Iterator[Node]:
-            if n.is_leaf:
+            children = self.children(n)
+            if children is None:
+                # n is a leaf
                 yield n
             else:
                 if inner:
                     yield n
-                children = self.children(n)
-                assert children is not None, ASSERTION_CURRENT_NODE_NOT_A_LEAF
                 l, r = children
                 yield from _iter(l)
                 yield from _iter(r)
@@ -280,16 +270,15 @@ class LinkageTree(HasExpressionRepr):
         return self._nodes[item]
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
 
         def _expr(n: Node) -> Expression:
-            if n.is_leaf:
+            children = self.children(n)
+            if children is None:
+                # n is a leaf
                 return n.to_expression()
-            else:
-                children = self.children(n)
-                assert children is not None, ASSERTION_CURRENT_NODE_NOT_A_LEAF
-                l, r = children
-                return n.to_expression()[_expr(l), _expr(r)]
+            l, r = children
+            return n.to_expression()[_expr(l), _expr(r)]
 
         return Id(type(self))(
             _expr(self.root),

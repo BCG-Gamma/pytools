@@ -27,6 +27,7 @@ def expression_from_init_params(
 ) -> Expression:
     """
     Create an expression from the ``__init__`` parameters of the given object.
+
     Requires the object to have attributes with the same name as the parameters of its
     ``__init__`` method.
 

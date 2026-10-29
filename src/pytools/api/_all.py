@@ -18,12 +18,12 @@ __all__ = [
 
 def validate__all__declarations(root_module: ModuleType) -> None:  # pragma: no cover
     """
-    Validate that the ``__all__`` declarations include all publicly defined functions
-    and classes in the given module and its submodules.
+    Validate the ``__all__`` declarations of a module and its submodules.
+
+    Verifies that ``__all__`` includes all publicly defined functions and classes.
 
     :param root_module: the root module to validate
     """
-
     # get the path to the root module in the file system; check that it is not None
     root_file = root_module.__file__
     if root_file is None:

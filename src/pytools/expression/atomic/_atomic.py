@@ -22,9 +22,9 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "Lit",
-    "Id",
     "Epsilon",
+    "Id",
+    "Lit",
 ]
 
 #
@@ -46,7 +46,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Lit(AtomicExpression[T_Literal], Generic[T_Literal]):
     """
     A literal value (usually a number or string).
@@ -61,12 +61,12 @@ class Lit(AtomicExpression[T_Literal], Generic[T_Literal]):
 
     @property
     def value_(self) -> T_Literal:
-        """[see superclass]"""
+        """See superclass."""
         return self._value
 
     @property
     def text_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return repr(self.value_)
 
 
@@ -86,7 +86,7 @@ class _IdentifierMeta(ABCMeta):
         return identifier
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
     """
     An identifier.
@@ -124,12 +124,12 @@ class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
 
     @property
     def value_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self._name
 
     @property
     def text_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self._name
 
 
@@ -137,7 +137,7 @@ class _EpsilonMeta(SingletonMeta, ABCMeta):
     pass
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Epsilon(AtomicExpression[None], metaclass=_EpsilonMeta):
     """
     A singleton class representing the empty expression.
@@ -145,12 +145,12 @@ class Epsilon(AtomicExpression[None], metaclass=_EpsilonMeta):
 
     @property
     def value_(self) -> None:
-        """[see superclass]"""
+        """See superclass."""
         return None
 
     @property
     def text_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return ""
 
 

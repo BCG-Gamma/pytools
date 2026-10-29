@@ -43,11 +43,12 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
     """
-    Draws dendrograms as trees, using line color and thickness to indicate leaf/branch
-    weights.
+    Draws dendrograms as trees.
+
+    Uses line color and thickness to indicate leaf/branch weights.
 
     Supports color maps to indicate feature importance on a logarithmic scale,
     and renders a color bar as a legend.
@@ -70,7 +71,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
             color scale; must be greater than `0` and less than `1`
             (default: `0.01`, i.e., 1%)
         :param padding: vertical padding to apply between branches (in weight units)
-        """
+        """  # noqa: D205
         if min_weight >= 1.0 or min_weight <= 0.0:
             raise ValueError("arg min_weight must be > 0.0 and < 1.0")
 
@@ -89,8 +90,8 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
 
         self.padding = padding
 
-    __init__.__doc__ = cast(str, MatplotStyle.__init__.__doc__) + cast(
-        str, __init__.__doc__
+    __init__.__doc__ = cast("str", MatplotStyle.__init__.__doc__) + cast(
+        "str", __init__.__doc__
     )
 
     def start_drawing(
@@ -104,7 +105,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         leaf_names: Sequence[str] | None = None,
         **kwargs: Any,
     ) -> None:
-        """[see superclass]"""
+        """See superclass."""
         super().start_drawing(
             title=title,
             leaf_label=leaf_label,
@@ -115,15 +116,15 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
             **kwargs,
         )
 
-        # super().start_drawing ensures the following kwargs and attributes are not None
-        assert not (
-            leaf_label is None
-            or distance_label is None
-            or weight_label is None
-            or max_distance is None
-            or leaf_names is None
-            or self.colorbar is None
-        )
+        # super().start_drawing() has verified that these arguments are not None
+        leaf_label = cast("str", leaf_label)
+        distance_label = cast("str", distance_label)
+        max_distance = cast("float", max_distance)
+        leaf_names = cast("Sequence[str]", leaf_names)
+
+        colorbar = self.colorbar
+        if colorbar is None:
+            raise RuntimeError("the color bar was not created by start_drawing()")
 
         ax = self.ax
 
@@ -151,7 +152,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         if leaf_label:
             ax.set_ylabel(leaf_label, color=self.colors.foreground)
 
-        self.colorbar.ax.yaxis.set_ticks([0.01, 0.02, 0.05, 0.10, 0.20, 0.50, 1.00])
+        colorbar.ax.yaxis.set_ticks([0.01, 0.02, 0.05, 0.10, 0.20, 0.50, 1.00])
 
     def draw_link_leg(
         self,
@@ -163,7 +164,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         weight_cumulative: float,
         tree_height: float,
     ) -> None:
-        """[see superclass]"""
+        """See superclass."""
         padding = self.padding
         y = weight_cumulative + leaf * padding
         self._draw_hline(
@@ -182,8 +183,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         weight_cumulative: float,
         tree_height: float,
     ) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         lo = weight_cumulative + first_leaf * self.padding
         hi = lo + weight + (n_leaves_left + n_leaves_right - 1) * self.padding
 
@@ -213,8 +213,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
     def draw_leaf_labels(
         self, *, names: Sequence[str], weights: Sequence[float]
     ) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         # set the tick locations and labels
         y_axis = self.ax.yaxis
         y_axis.set_ticks(list(self._get_ytick_locations(weights=weights)))
@@ -283,7 +282,6 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         :param h: the height of the label area
         :param fill_color: the fill color for the label background
         """
-
         weight_percent = weight * 100
 
         label = (
@@ -313,7 +311,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         )
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class DendrogramReportStyle(DendrogramStyle, TextStyle):
     """
     Renders dendrograms as ASCII graphics for inclusion in plain-text reports.
@@ -356,7 +354,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
             whichever is smaller)
         :param max_height: maximum number of text lines to output including the title;
             additional lines of the dendrogram will be clipped (default: 100)
-        """
+        """  # noqa: D205
         super().__init__(out=out, width=width)
         if max_height <= 0:
             raise ValueError(
@@ -378,19 +376,15 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         self._char_matrix = None
         self._n_labels = None
 
-    __init__.__doc__ = cast(str, TextStyle.__init__.__doc__) + cast(
-        str, __init__.__doc__
+    __init__.__doc__ = cast("str", TextStyle.__init__.__doc__) + cast(
+        "str", __init__.__doc__
     ).replace("%DEFAULT_MAX_LABEL_WIDTH%", str(DEFAULT_MAX_LABEL_WIDTH))
 
     def draw_leaf_labels(
         self, *, names: Sequence[str], weights: Sequence[float]
     ) -> None:
-        """[see superclass]"""
-
-        matrix = self._char_matrix
-        assert (
-            matrix is not None
-        ), "self._char_matrix has been initialised in start_drawing()"
+        """See superclass."""
+        matrix = self._get_char_matrix()
 
         n_labels = len(names)
         if n_labels > self.max_height:
@@ -413,8 +407,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         weight_cumulative: float,
         tree_height: float,
     ) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         # determine the y coordinate in the character matrix
         line_y = int(leaf)
 
@@ -423,18 +416,13 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         is_in_between_line = round(leaf * 2) & 1
 
         # get the character matrix
-        matrix = self._char_matrix
-        assert (
-            matrix is not None
-        ), "self._char_matrix has been initialised in start_drawing()"
+        matrix = self._get_char_matrix()
 
         # draw the link leg in the character matrix
         matrix[
             line_y,
             self._x_pos(bottom, tree_height) : self._x_pos(top, tree_height),
-        ] = (
-            "_" if is_in_between_line else "-"
-        )
+        ] = "_" if is_in_between_line else "-"
 
     def draw_link_connector(
         self,
@@ -448,8 +436,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         weight_cumulative: float,
         tree_height: float,
     ) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         self.draw_link_leg(
             bottom=bottom,
             top=top,
@@ -463,10 +450,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         y0 = first_leaf + n_leaves_left // 2
         y1 = first_leaf + n_leaves_left + (n_leaves_right - 1) // 2
 
-        matrix = self._char_matrix
-        assert (
-            matrix is not None
-        ), "self._char_matrix has been initialised in start_drawing()"
+        matrix = self._get_char_matrix()
 
         if y1 - y0 > 1:
             matrix[(y0 + 1) : y1, x] = "|"
@@ -485,8 +469,8 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         """
         super().start_drawing(title=title, leaf_names=leaf_names, **kwargs)
 
-        # super().start_drawing() ensures that arg leaf_names is not none
-        assert leaf_names is not None, "arg leaf_names is not None"
+        # super().start_drawing() has verified that arg leaf_names is not None
+        leaf_names = cast("Sequence[str]", leaf_names)
 
         self._label_width = min(
             self.max_label_width,
@@ -503,13 +487,11 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
 
         :param kwargs: additional drawer-specific arguments
         """
-        matrix = self._char_matrix
-        assert (
-            matrix is not None
-        ), "self._char_matrix has been initialised in start_drawing()"
+        matrix = self._get_char_matrix()
 
         n_labels = self._n_labels
-        assert n_labels is not None, "self._n_labels has been set in draw_leaf_labels()"
+        if n_labels is None:
+            raise RuntimeError("draw_leaf_labels() has not been called")
 
         try:
             print(
@@ -520,6 +502,12 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
             self._char_matrix = None
             self._n_labels = None
             super().finalize_drawing(**kwargs)
+
+    def _get_char_matrix(self) -> CharacterMatrix:
+        matrix = self._char_matrix
+        if matrix is None:
+            raise RuntimeError("start_drawing() has not been called")
+        return matrix
 
     def _x_pos(self, h: float, h_max: float) -> int:
         # calculate the horizontal position in the character grid,

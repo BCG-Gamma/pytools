@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Facet build script wrapping conda-build, and exposing matrix
-dependency definition of pyproject.toml as environment variables
+Facet build script wrapping conda-build.
+
+It exposes the matrix dependency definitions of pyproject.toml as environment variables.
 """
 
 from __future__ import annotations
@@ -118,10 +119,9 @@ class Builder(metaclass=ABCMeta):
     ) -> Builder:
         if build_system == B_CONDA:
             return CondaBuilder(project=project, dependency_type=dependency_type)
-        elif build_system == B_TOX:
+        if build_system == B_TOX:
             return ToxBuilder(project=project, dependency_type=dependency_type)
-        else:
-            raise ValueError(f"Unknown build system: {build_system}")
+        raise ValueError(f"Unknown build system: {build_system}")
 
     @property
     @abstractmethod
@@ -137,7 +137,6 @@ class Builder(metaclass=ABCMeta):
         """
         Return the target build path for Conda or Tox build.
         """
-
         return os.path.abspath(
             os.path.join(
                 os.environ[FACET_PATH_ENV], self.project, self.build_path_suffix
@@ -146,8 +145,7 @@ class Builder(metaclass=ABCMeta):
 
     def make_local_pypi_index_path(self) -> str:
         """
-        Return the path where the local PyPi index for
-        the given project should be placed.
+        Return the path of the local PyPi index for the given project.
         """
         return os.path.join(self.make_build_path(), "simple")
 
@@ -169,8 +167,9 @@ class Builder(metaclass=ABCMeta):
 
     def get_package_dist_name(self) -> str:
         """
-        Retrieves from pyproject.toml for a project the appropriate
-        dist-name. E.g. "gamma-pytools" for project "pytools".
+        Get the dist-name of a project from its pyproject.toml.
+
+        E.g. "gamma-pytools" for project "pytools".
         """
         return self.get_pyproject_toml()[TOML_TOOL][TOML_FLIT][TOML_METADATA][
             TOML_DIST_NAME
@@ -178,8 +177,7 @@ class Builder(metaclass=ABCMeta):
 
     def validate_release_version(self) -> None:
         """
-        Validate that the given version id can be used for the next release
-        of the given package.
+        Validate the version id for the next release of the given package.
         """
         package: str = self.get_package_dist_name()
         new_version: Version = Version(self.package_version)
@@ -255,7 +253,6 @@ class Builder(metaclass=ABCMeta):
         :return: package/version mapping of dependencies that were exposed
             as environment variables
         """
-
         requirements_to_expose = self._get_requirements_to_expose()
 
         environment_version_variables: dict[str, str] = {
@@ -366,20 +363,19 @@ class Builder(metaclass=ABCMeta):
 
         if self.dependency_type == DEP_DEFAULT:
             return run_dependencies
-        elif self.dependency_type == DEP_MIN:
+        if self.dependency_type == DEP_MIN:
             return min_dependencies
-        elif self.dependency_type == DEP_MAX:
+        if self.dependency_type == DEP_MAX:
             return max_dependencies
-        else:
-            raise ValueError(
-                f"unknown dependency type: {self.dependency_type!r}; "
-                f"expected one of: {DEP_DEFAULT}, {DEP_MIN}, {DEP_MAX}"
-            )
+        raise ValueError(
+            f"unknown dependency type: {self.dependency_type!r}; "
+            f"expected one of: {DEP_DEFAULT}, {DEP_MIN}, {DEP_MAX}"
+        )
 
     @abstractmethod
     def clean(self) -> None:
         """
-        Cleans the dist folder for the given project and build system.
+        Clean the dist folder for the given project and build system.
         """
 
     def print_build_info(self, stage: str) -> None:
@@ -410,10 +406,9 @@ class Builder(metaclass=ABCMeta):
 def validate_pip_version_spec(dependency_type: str, package: str, spec: str) -> str:
     if re.fullmatch(RE_VERSION, spec):
         return spec
-    else:
-        raise ValueError(
-            f"invalid version spec in {dependency_type} dependency {package}{spec}"
-        )
+    raise ValueError(
+        f"invalid version spec in {dependency_type} dependency {package}{spec}"
+    )
 
 
 class CondaBuilder(Builder):
@@ -458,7 +453,6 @@ class CondaBuilder(Builder):
         :param exposed_package_dependencies: package/version mapping of the
             dependencies that have been exposed as environment variables
         """
-
         build_path = self.make_build_path()
         export_environment_variable(name=CONDA_BUILD_PATH_ENV, value=build_path)
 
@@ -594,14 +588,12 @@ class ToxBuilder(Builder):
 
     def _patch_tox_ini(self, exposed_version_variables: Collection[str]) -> str:
         """
-        Remove all lines from the tox.ini file that reference environment variables
-        that we have not exported.
+        Remove all lines from tox.ini that reference unexported environment variables.
 
         :param exposed_version_variables: package names of the dependencies that have
             been exposed as environment variables
         :return: the path to the resulting temporary tox.ini file
         """
-
         tox_ini_dir = os.path.join(os.environ[FACET_PATH_ENV], self.project)
 
         # get the path to tox.ini
@@ -626,7 +618,7 @@ class ToxBuilder(Builder):
 
         removed_lines: list[str] = []
         with open(tox_ini_path) as f_in, open(tox_ini_tmp_path, "w") as f_out:
-            for line in f_in.readlines():
+            for line in f_in:
                 # get all environment variables referenced in the line
                 # these use the tox.ini `{env:` syntax and start with the
                 # FACET_DEPENDENCY_VERSION_ENV_PREFIX
@@ -660,7 +652,7 @@ class ToxBuilder(Builder):
 
 
 def get_projects_root_path() -> str:
-    if (FACET_PATH_ENV in os.environ) and os.environ[FACET_PATH_ENV]:
+    if os.environ.get(FACET_PATH_ENV):
         facet_path = os.environ[FACET_PATH_ENV]
     else:
         facet_path = os.path.abspath(os.path.join(SCRIPT_DIR, os.pardir))
@@ -671,7 +663,7 @@ def get_projects_root_path() -> str:
 
 def get_known_projects() -> set[str]:
     dir_entries: Iterator[os.DirEntry] = cast(
-        Iterator[os.DirEntry], os.scandir(get_projects_root_path())
+        "Iterator[os.DirEntry]", os.scandir(get_projects_root_path())
     )
     return {dir_entry.name for dir_entry in dir_entries if dir_entry.is_dir()}
 

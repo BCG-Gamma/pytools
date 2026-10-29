@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Make sphinx documentation using the makefile in pytools
+Make sphinx documentation using the makefile in pytools.
 """
 
 import os

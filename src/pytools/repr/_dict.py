@@ -8,7 +8,7 @@ import logging
 from abc import ABCMeta
 from collections.abc import Iterable, Mapping
 from importlib import import_module
-from typing import Any, TypeVar, final
+from typing import Any, Self, TypeVar, final
 
 from ..api import get_init_params, inheritdoc
 from ..expression import Expression, HasExpressionRepr
@@ -37,7 +37,7 @@ KEY_PARAMS = "params"
 KEY_DICT = "dict"
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
     """
     A class that can be represented as a JSON-serializable dictionary.
@@ -72,7 +72,6 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
 
         :return: the dictionary representation of the object
         """
-
         # iterate over args of __init__; these must correspond to matching fields
         # in the class
 
@@ -91,9 +90,7 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
 
     @classmethod
     @final
-    def from_dict(
-        cls: type[T_Class], data: Mapping[str, Any], **kwargs: Any
-    ) -> T_Class:
+    def from_dict(cls, data: Mapping[str, Any], **kwargs: Any) -> Self:
         """
         Create a new instance of this class from a dictionary.
 
@@ -106,7 +103,6 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         :raises TypeError: if the class of the object in the dictionary representation
             is not a subclass of this class
         """
-
         # the dict should only have the keys we expect
         unexpected_keys: set[str] = data.keys() - [KEY_CLASS, KEY_PARAMS]
         if unexpected_keys:
@@ -126,7 +122,7 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
 
         # get the class from the name
         module_name, _, class_name = class_full_name.rpartition(".")
-        cls_target: type[T_Class] = getattr(import_module(module_name), class_name)
+        cls_target: type[Self] = getattr(import_module(module_name), class_name)
 
         if not issubclass(cls_target, cls):
             raise TypeError(f"Expected a subclass of {cls}, but got {cls_target}")
@@ -145,8 +141,7 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         cls, params: Mapping[str, Any], **kwargs: Any
     ) -> dict[str, Any]:
         """
-        Process the parameters from a dict representation prior to creating a new
-        object.
+        Process the parameters of a dict representation before creating a new object.
 
         This method is called by :meth:`to_dict`. By default, this method recursively
         de-serializes dictionary representations into instances of their original
@@ -162,7 +157,7 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         }
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return Id(type(self))(**self._get_params())
 
 
@@ -170,14 +165,13 @@ def _to_json_like(obj: Any) -> Any:
     # helper function to convert an object to a JSON-serializable form
     if obj is None or isinstance(obj, (str, bytes, int, float, bool)):
         return obj
-    elif isinstance(obj, Mapping):
+    if isinstance(obj, Mapping):
         return {KEY_DICT: {_to_json_like(k): _to_json_like(v) for k, v in obj.items()}}
-    elif isinstance(obj, Iterable):
+    if isinstance(obj, Iterable):
         return list(map(_to_json_like, iter(obj)))
-    elif isinstance(obj, HasDictRepr):
+    if isinstance(obj, HasDictRepr):
         return obj.to_dict()
-    else:
-        raise ValueError(f"Object does not implement {HasDictRepr.__name__}: {obj!r}")
+    raise ValueError(f"Object does not implement {HasDictRepr.__name__}: {obj!r}")
 
 
 def _from_json_like(obj: Any, **kwargs: Any) -> Any:
@@ -185,7 +179,7 @@ def _from_json_like(obj: Any, **kwargs: Any) -> Any:
     # the original object
     if obj is None or isinstance(obj, (str, bytes, int, float, bool)):
         return obj
-    elif isinstance(obj, Mapping):
+    if isinstance(obj, Mapping):
         if len(obj) == 1:
             try:
                 dict_ = obj[KEY_DICT]
@@ -195,11 +189,9 @@ def _from_json_like(obj: Any, **kwargs: Any) -> Any:
                     f"{obj!r}"
                 )
             return {_from_json_like(k): _from_json_like(v) for k, v in dict_.items()}
-        elif len(obj) == 2:
+        if len(obj) == 2:
             return HasDictRepr.from_dict(obj, **kwargs)
-        else:
-            raise ValueError(f"Invalid  object representation: {obj}")
-    elif isinstance(obj, Iterable):
+        raise ValueError(f"Invalid  object representation: {obj}")
+    if isinstance(obj, Iterable):
         return list(map(_from_json_like, iter(obj)))
-    else:
-        raise ValueError(f"Invalid object representation: {obj}")
+    raise ValueError(f"Invalid object representation: {obj}")

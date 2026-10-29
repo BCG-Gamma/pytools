@@ -5,6 +5,49 @@ Release Notes
 .. |nbsp| unicode:: 0xA0
    :trim:
 
+*pytools* 3.1
+-------------
+
+*pytools* 3.1 drops support for Python 3.10; the minimum supported version is now
+Python |nbsp| 3.11.
+
+*pytools* 3.1.0
+~~~~~~~~~~~~~~~
+
+- API: drop support for Python 3.10; *pytools* now requires Python |nbsp| 3.11 or
+  later
+- BUILD: the minimum dependency build now uses Python |nbsp| 3.11
+- BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
+  import sorting and formatting, and run all pre-commit hooks in the CI code quality
+  stage
+- API: invalid arguments and invalid object states now raise descriptive exceptions
+  instead of failing an ``assert`` statement, so they are also detected when Python
+  runs with optimizations enabled (``-O``):
+
+  - :class:`.XYSeries` raises a :class:`ValueError` if arguments ``x`` and ``y`` have
+    different lengths
+  - :meth:`.Matrix.resize` raises a :class:`ValueError` if rows or columns are
+    selected by a ratio of weights, but the matrix has no weights
+  - :func:`.issubclass_generic` raises a :class:`TypeError` if the type arguments of
+    a generic type do not match the type parameters of its base class
+  - the dendrogram styles raise a :class:`RuntimeError` if drawing methods are called
+    before :meth:`~.DrawingStyle.start_drawing`
+  - constructing an ``InfixForm`` with an unknown ``infix_padding`` now raises a
+    :class:`ValueError` instead of a :class:`KeyError`
+  - the Sphinx utilities in :mod:`pytools.sphinx.util` raise a :class:`RuntimeError`
+    or :class:`TypeError` when they encounter inconsistent states or arguments
+- FIX: :class:`.MatrixMatplotStyle` can now draw matrices that have no row and column
+  names, and no axis labels; previously this failed with an ``AssertionError``
+- FIX: the error message for an invalid foreground color in :class:`.ColorScheme` now
+  reads ``arg foreground`` instead of ``arg p``
+- DOC: fix typos in the documentation of :class:`.ColorScheme`, :class:`.MatplotStyle`
+  and :class:`.LinkageTree`, and rework many docstrings so that they have a one-line
+  summary in the imperative mood, followed by a description
+- DOC: the placeholder docstring ``[see superclass]`` used with :func:`.inheritdoc`
+  inside *pytools* is now ``See superclass.``; code that uses :func:`.inheritdoc` with
+  its own ``match`` argument is not affected
+
+
 *pytools* 3.0
 -------------
 

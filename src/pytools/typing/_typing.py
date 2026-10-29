@@ -30,6 +30,7 @@ from typing import (
     AbstractSet,
     Any,
     Generic,
+    Never,
     TypeAlias,
     TypeVar,
     cast,
@@ -38,7 +39,6 @@ from typing import (
 )
 
 import typing_inspect as ti
-from typing_extensions import Never
 
 from pytools.api import subsdoc
 
@@ -49,7 +49,6 @@ if sys.version_info >= (3, 11):
         Placeholder for the SpecialForm class, which is required up to Python 3.10.
         """
 
-        pass
 
 else:
     from typing import _SpecialForm as SpecialForm
@@ -103,7 +102,7 @@ _IMMUTABLE_GENERIC_ALIASES = {
     Awaitable,
     Collection,
     Container,
-    getattr(typing, "FrozenSet"),
+    frozenset,
     Generator,
     ItemsView,
     Iterable,
@@ -197,8 +196,9 @@ def get_common_generic_subclass(classes: Iterable[type[T]]) -> type[T]:
 def get_generic_instance(subclass: type, base: type) -> list[type]:
     # noinspection GrazieInspection
     """
-    Given a subclass and a generic base class, get the generic instances of the
-    base class, substituting all type arguments along the class hierarchy.
+    Given a subclass and a generic base class, get the generic instances of the base.
+
+    All type arguments are substituted along the class hierarchy.
 
     In most cases this will return a single generic instance, but in the case of
     multiple inheritance with different type arguments, it may return more than one.
@@ -234,29 +234,27 @@ def get_generic_instance(subclass: type, base: type) -> list[type]:
         def _apply_bindings(tp: TypeVar | type) -> type:
             if isinstance(tp, TypeVar):
                 # We have a type variable, apply bindings
-                bound_type = bindings.get(tp, None)
+                bound_type = bindings.get(tp)
                 if bound_type is None:
                     # If the type variable is not bound, try to derive the type from
                     # constraints or bounds
                     return _infer_type_var(tp)
-                else:
-                    return bound_type
-            elif ti.is_generic_type(tp):
+                return bound_type
+            if ti.is_generic_type(tp):
                 # Recursively apply bindings to unbound parameters of the type argument
                 bound_args: tuple[type, ...] = tuple(
                     _apply_bindings(arg_) for arg_ in ti.get_parameters(tp)
                 )
                 return (
                     cast(
-                        type,
+                        "type",
                         tp[bound_args],  # type: ignore[index]
                     )
                     if bound_args
                     else tp
                 )
-            else:
-                # We have a concrete type, no need to apply bindings
-                return tp
+            # We have a concrete type, no need to apply bindings
+            return tp
 
         # infer types for unbound type variables
         for param in ti.get_parameters(subclass_):
@@ -311,8 +309,10 @@ def get_generic_instance(subclass: type, base: type) -> list[type]:
 
 def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
     """
-    Extended version of typing_inspect.get_generic_bases that covers some special cases
-    for generic instances of generic aliases.
+    Get the generic bases of a class, covering some special cases.
+
+    Extends typing_inspect.get_generic_bases to cover special cases for generic
+    instances of generic aliases.
 
     Must be called with a generic instance, rather than a generic alias.
 
@@ -326,7 +326,6 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
         :mod:`typing_inspect`)
     :return: the generic bases of the generic instance
     """
-
     generic_instance = _replace_deprecated_type(generic_instance)
     origin = get_origin(generic_instance) or generic_instance
     generic_bases: tuple[type, ...] = ti.get_generic_bases(origin)
@@ -335,14 +334,9 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
         # The typing_inspect implementation returned generic bases; return these
         return generic_bases
 
-    special_generic_base: type | None = _SPECIAL_GENERIC_BASES.get(origin, None)
+    special_generic_base: type | None = _SPECIAL_GENERIC_BASES.get(origin)
     if special_generic_base is not None:
         # Inherit generic arguments from the generic base for an identified special case
-        assert origin.__bases__ == (special_generic_base,), (
-            f"The base classes {origin.__bases__} of {origin!r} should be "
-            f"{special_generic_base!r}"
-        )
-
         return (
             special_generic_base[  # type: ignore[index]
                 typing.get_args(generic_instance)
@@ -369,31 +363,31 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
     using=get_generic_instance,
 )
 def get_type_arguments(obj: Any, base: type) -> list[tuple[type, ...]]:
-    """[see above]"""
+    """See above."""
     return list(map(get_args, get_generic_instance(ti.get_generic_type(obj), base)))
 
 
 def issubclass_generic(subclass: Any, base: Any) -> bool:
     """
-    Check if a class is a subclass of a generic instance, i.e., it is a subclass of the
-    generic class, and has compatible type arguments.
+    Check if a class is a subclass of a generic instance.
+
+    That is, it is a subclass of the generic class, and has compatible type arguments.
 
     :param subclass: the (potentially generic) subclass to check
     :param base: the (potentially generic) base class to check against
     :return: ``True`` if the class is a subclass of the generic instance, ``False``
         otherwise
     """
-
     # As a special case, type `Any` is a superclass of anything
     if base is Any:
         return True
-    elif subclass is Any:
+    if subclass is Any:
         return False
 
     # As a special case, type `Never` is a subclass of anything
     if subclass is Never:
         return True
-    elif base is Never:
+    if base is Never:
         return False
 
     # Special case: if the subclass is a union type, check if all types in the union are
@@ -445,7 +439,7 @@ def issubclass_generic(subclass: Any, base: Any) -> bool:
             f"isinstance_generic() arg 1 must be a type or type-like, but got "
             f"{subclass!r}"
         )
-    elif not issubclass(subclass_origin, base_origin):
+    if not issubclass(subclass_origin, base_origin):
         return False
 
     # If the base class is not a generic class, there are no type arguments to check
@@ -466,12 +460,13 @@ def issubclass_generic(subclass: Any, base: Any) -> bool:
         base_args: tuple[type, ...] = get_args(base)
         # For each parameter and argument, check compatibility depending on the
         # variance of the parameter
-        assert len(args) == len(base_params) == len(base_args), (
-            f"Expected the number of type arguments of {base_generic.__name__} to "
-            f"match the number of type parameters of {base.__name__} and the number of "
-            f"type arguments of {base_origin.__name__} itself, but got "
-            f"{args}, {base_params} and {base_args}, respectively"
-        )
+        if not len(args) == len(base_params) == len(base_args):
+            raise TypeError(
+                f"Expected the number of type arguments of {base_generic.__name__} to "
+                f"match the number of type parameters of {base.__name__} and the "
+                f"number of type arguments of {base_origin.__name__} itself, but got "
+                f"{args}, {base_params} and {base_args}, respectively"
+            )
         arg: type
         base_param: TypeVar | EllipsisType
         base_arg: type
@@ -493,8 +488,9 @@ def issubclass_generic(subclass: Any, base: Any) -> bool:
 
 def isinstance_generic(obj: Any, base: type) -> bool:
     """
-    Check if an object is an instance of a generic instance, i.e., it is a subclass of
-    the generic class, and has compatible type arguments.
+    Check if an object is an instance of a generic instance.
+
+    That is, it is a subclass of the generic class, and has compatible type arguments.
 
     :param obj: the object to check
     :param base: the generic class to check against
@@ -525,7 +521,7 @@ def _infer_type_var(tp: TypeVar) -> type:
             f"Type variable {tp} has multiple constraints "
             f"{constraints}; cannot determine unique type argument"
         )
-    elif len(constraints) == 1:
+    if len(constraints) == 1:
         return constraints[0]
 
     # If no bound or constraints are available, return Any
@@ -541,24 +537,23 @@ def _infer_generic_types(cls: type) -> type:
     unbound_parameters: tuple[TypeVar, ...] = ti.get_parameters(cls)
     if unbound_parameters:
         return cast(
-            type,
+            "type",
             cls[tuple(map(_infer_type_var, unbound_parameters))],  # type: ignore[index]
         )
-    else:
-        return cls
+    return cls
 
 
 def _get_origin_parameters(
     generic_instance: type,
 ) -> tuple[TypeVar | EllipsisType, ...]:
     """
-    Get the type parameters of a generic instance, handling special cases for generic
-    aliases.
+    Get the type parameters of a generic instance.
+
+    Handles special cases for generic aliases.
 
     :param generic_instance: the class to get the type parameters of
     :return: the type parameters of the class
     """
-
     from typing import Optional, Union
 
     # We do not support union types
@@ -592,31 +587,31 @@ def _get_origin_parameters(
 
     # Type variables are covariant for iteration types, red-only containers,
     # and tuples, unless they contain an Ellipsis
-    if origin in _IMMUTABLE_GENERIC_ALIASES or origin is tuple and Ellipsis not in args:
+    if origin in _IMMUTABLE_GENERIC_ALIASES or (
+        origin is tuple and Ellipsis not in args
+    ):
         # noinspection PyTypeHints
         return tuple(TypeVar(f"T{i}", covariant=True) for i, arg in enumerate(args))
-    elif origin is Mapping:
+    if origin is Mapping:
         # Mapping is only covariant in the value type
         # noinspection PyTypeHints
         return TypeVar("KT"), TypeVar("VT", covariant=True)
-    else:
-        # noinspection PyTypeHints
-        return tuple(
-            Ellipsis if arg is Ellipsis else TypeVar(f"T{i}")
-            for i, arg in enumerate(args)
-        )
+    # noinspection PyTypeHints
+    return tuple(
+        Ellipsis if arg is Ellipsis else TypeVar(f"T{i}") for i, arg in enumerate(args)
+    )
 
 
 def _replace_deprecated_type(tp: T) -> T:
     """
-    Replace deprecated types in :mod:`typing` with their canonical replacements in
-    :mod:`collections.abc`.
+    Replace deprecated types in :mod:`typing` with their canonical replacements.
+
+    The replacements are defined in :mod:`collections.abc`.
 
     :param tp: the type to check and possibly replace
     :return: the original type, or the replacement type if the original type is
         deprecated
     """
-
     origin: type | None = get_origin(tp)
     if (
         # Check if the same type is defined in collections.abc
@@ -633,7 +628,6 @@ def _replace_deprecated_type(tp: T) -> T:
         args: tuple[type, ...] = get_args(tp)
         if args:
             # If the type has arguments, apply the same arguments to the replacement
-            return cast(T, origin[args])  # type: ignore[index]
-        else:
-            return cast(T, origin)
+            return cast("T", origin[args])  # type: ignore[index]
+        return cast("T", origin)
     return tp

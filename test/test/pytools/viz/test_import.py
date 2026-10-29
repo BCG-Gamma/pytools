@@ -1,5 +1,5 @@
 """
-Test the pytools.viz module
+Test the pytools.viz module.
 """
 
 

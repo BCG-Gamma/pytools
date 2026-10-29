@@ -26,8 +26,8 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "ECDFMatplotStyle",
     "ECDFDrawer",
+    "ECDFMatplotStyle",
 ]
 
 
@@ -91,11 +91,12 @@ class ECDFMatplotStyle(ECDFStyle, MatplotStyle):
         ax.legend()
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
     r"""
-    Drawer for empirical cumulative density functions (ECDFs), highlighting
-    outliers using Tukey's outlier test.
+    Drawer for empirical cumulative density functions (ECDFs).
+
+    Highlights outliers using Tukey's outlier test.
 
     The drawer highlights samples as `outliers` or `far outliers`.
 
@@ -139,7 +140,7 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
             `iqr_multiple`.
         :param hide_far_outliers: if ``True``, do not plot far outliers
             (default: ``False``)
-        """
+        """  # noqa: D205
         super().__init__(style=style)
 
         if iqr_multiple_far:
@@ -158,7 +159,9 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
         self.iqr_multiple_far = iqr_multiple_far
         self.hide_far_outliers = hide_far_outliers
 
-    __init__.__doc__ = cast(str, Drawer.__init__.__doc__) + cast(str, __init__.__doc__)
+    __init__.__doc__ = cast("str", Drawer.__init__.__doc__) + cast(
+        "str", __init__.__doc__
+    )
 
     def draw(self, data: ArrayLike, *, title: str | None = None) -> None:
         """
@@ -179,14 +182,14 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
 
     @classmethod
     def get_style_classes(cls) -> Iterable[type[ECDFStyle]]:
-        """[see superclass]"""
+        """See superclass."""
         return [
             ECDFMatplotStyle,
         ]
 
     @classmethod
     def get_default_style(cls) -> ECDFStyle:
-        """[see superclass]"""
+        """See superclass."""
         return ECDFMatplotStyle()
 
     def _draw(self, data: Sequence[float] | ArrayLike) -> None:
@@ -214,7 +217,6 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
             lists of x and y coordinates for the ecdf plot for the inlier, outlier and
             far outlier points.
         """
-
         # x-data for the ECDF: x
         if isinstance(data, pd.Series):
             data = data.values

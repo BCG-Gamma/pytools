@@ -13,8 +13,7 @@ __all__ = ["MissingClassMeta", "missing_function"]
 
 def missing_function(name: str, module: str) -> Callable[..., NoReturn]:
     """
-    Create a placeholder function for a function that could not be imported from an
-    optional dependency.
+    Create a placeholder for a function missing from an optional dependency.
 
     The placeholder function raises an ImportError when called, stating that the given
     function is missing, and the module that defines it needs to be installed.
@@ -34,8 +33,7 @@ def missing_function(name: str, module: str) -> Callable[..., NoReturn]:
 
 class MissingClassMeta(type):
     """
-    A metaclass that creates a placeholder for a class that could not be imported
-    from an optional dependency.
+    A metaclass creating a placeholder for a class missing from an optional dependency.
 
     The placeholder class raises an ImportError when instantiated, stating that the
     given class is missing, and the module that defines it needs to be installed.
@@ -49,7 +47,7 @@ class MissingClassMeta(type):
         except ImportError:
             class SomeClass(metaclass=MissingClassMeta, module="some_module"):
                 \"""Placeholder class for the missing ``SomeClass``.\"""
-    """
+    """  # noqa: D300
 
     def __init__(
         cls,
@@ -64,7 +62,7 @@ class MissingClassMeta(type):
         :param base: the base classes of the missing class
         :param namespace: the namespace of the missing class
         :param module: the name of the package dependency that is missing
-        """
+        """  # noqa: D205
         super().__init__(name, base, namespace)
         # set the module of the missing class to the package name
         cls.__module__ = module

@@ -1,5 +1,5 @@
 """
-Basic test cases for the `pytools.api` module
+Basic test cases for the `pytools.api` module.
 """
 
 from typing import Any, TypeAlias, Union
@@ -50,7 +50,7 @@ def test_subsdoc() -> None:
     class _A:
         @subsdoc(pattern=r"a(\d)c", replacement=r"A\1C")
         def _f(self) -> None:
-            """a5c aac a3c"""
+            """a5c aac a3c"""  # noqa: D415
 
     assert _A._f.__doc__ == "A5C aac A3C"
 

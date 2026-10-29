@@ -48,10 +48,10 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
           \"""Some documentation\"""
           # …
 
-      @inheritdoc(match=\"""[see superclass]\""")
+      @inheritdoc(match=\"""See superclass.\""")
       class B(A):
           def my_function(self) -> None:
-          \"""[see superclass]\"""
+          \"""See superclass.\"""
           # …
 
           def my_other_function(self) -> None:
@@ -65,7 +65,7 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
     :param match: the exact text a docstring has to match in order to be replaced
         by the parent's docstring
     :return: the parameterized decorator
-    """
+    """  # noqa: D300
 
     def _inheritdoc_inner(_cls: T_Type) -> T_Type:
         if not type(_cls):
@@ -89,7 +89,7 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
         if not match_found:
             log.warning(
                 f"{inheritdoc.__name__}:"
-                f"no match found for docstring {repr(match)} in class {_cls.__name__}"
+                f"no match found for docstring {match!r} in class {_cls.__name__}"
             )
 
         return _cls
@@ -101,7 +101,7 @@ def subsdoc(
     *, pattern: str, replacement: str, using: Any | None = None
 ) -> Callable[[T], T]:
     """
-    Decorator for substituting parts of an object's docstring.
+    Substitute parts of an object's docstring.
 
     Matches the given pattern in the docstring, and substitutes it with the given
     replacement string (analogous to :func:`re.sub`).
@@ -146,8 +146,7 @@ def appenddoc(
     *, to: Callable[..., Any], prepend: bool = False
 ) -> Callable[[T_Method], T_Method]:
     """
-    A decorator that appends the docstring of the decorated method to the docstring of
-    another method.
+    Append the docstring of the decorated method to the docstring of another method.
 
     Useful especially if an ``__init__`` method is defined in a base class, and the
     docstring of the derived class's ``__init__`` method defines additional parameters.

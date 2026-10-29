@@ -34,8 +34,10 @@ def sim_data(
     seed_val: int = 4763546,
 ) -> pd.DataFrame:
     """
-    Simulate data for classification or regression that includes an interaction between
-    two linear features, and some non-linear and linear features.
+    Simulate data for classification or regression.
+
+    The data includes an interaction between two linear features, and some non-linear
+    and linear features.
 
     Noise variables, correlated variables that are not predictive and surrogate features
     which are just derived from features that are predictive are also added.
@@ -82,7 +84,6 @@ def sim_data(
     :param seed_val: set a seed for reproducibility
     :return: data frame containing the simulated features and target for classification
     """
-
     # set seed
     np.random.seed(seed=seed_val)
 
@@ -145,7 +146,7 @@ def sim_data(
 
         else:
             raise ValueError(
-                f'arg corr_type must be "exch" or "AR1", but got {repr(corr_type)}'
+                f'arg corr_type must be "exch" or "AR1", but got {corr_type!r}'
             )
 
         corr_cols = ["Corr" + str(x) for x in range(1, corr_vars + 1)]
@@ -207,7 +208,6 @@ def sim_data(
 
     # create classification outcome from linear predictor
     if outcome == "classification":
-
         # convert to a probability
         prob = 1 / (1 + np.exp(-lp))
 
@@ -216,7 +216,6 @@ def sim_data(
 
     # create regression outcome
     elif outcome == "regression":
-
         # continuous outcome based on linear predictor
         tmp_data["target"] = (
             np.random.normal(lp, size=n)

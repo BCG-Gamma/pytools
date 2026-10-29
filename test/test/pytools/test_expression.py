@@ -1,5 +1,5 @@
 """
-Tests for module pytools.expression
+Tests for module pytools.expression.
 """
 
 import logging
@@ -19,7 +19,7 @@ from pytools.expression.composite import (
     UnaryOperation,
 )
 from pytools.expression.formatter import PythonExpressionFormatter
-from pytools.expression.formatter._python import TextualForm
+from pytools.expression.formatter._python import InfixForm, TextualForm
 from pytools.expression.operator import BinaryOperator, UnaryOperator
 
 log = logging.getLogger(__name__)
@@ -36,9 +36,8 @@ def test_base_import() -> None:
 
 def test_expression_formatting() -> None:
     """
-    Basic formatting tests
+    Basic formatting tests.
     """
-
     # expression 1
 
     e = Call(Id.f, (1 | Lit(2)) >> Lit("x") % Id.x, abc=-Lit(5))
@@ -48,7 +47,9 @@ def test_expression_formatting() -> None:
     repr_1 = PythonExpressionFormatter(single_line=True).to_text(expr_1)
     assert len(form_1) == len(repr_1), f"length of {repr_1}"
 
-    assert str(expr_1) == """\
+    assert (
+        str(expr_1)
+        == """\
 (
     f((1 | 2) >> 'x' % x, abc=-5)
     * (
@@ -58,6 +59,7 @@ def test_expression_formatting() -> None:
         - f((1 | 2) >> 'x' % x, abc=-5) * f((1 | 2) >> 'x' % x, abc=-5)
     )
 )"""
+    )
 
     # expression 2, generated with from_value
 
@@ -67,7 +69,9 @@ def test_expression_formatting() -> None:
     # expression 3
 
     expr_3 = Id.g(param=(e, e + e, ~(e * e + e)))
-    assert str(expr_3) == """\
+    assert (
+        str(expr_3)
+        == """\
 g(
     param=(
         f((1 | 2) >> 'x' % x, abc=-5),
@@ -78,6 +82,7 @@ g(
         )
     )
 )"""
+    )
 
     expr_4 = Lambda(body=e)
     assert repr(expr_4) == "lambda : f((1 | 2) >> 'x' % x, abc=-5)"
@@ -257,3 +262,11 @@ def test_operator_precedence() -> None:
     assert str(a + b * c) == "a + b * c"
     assert str((a + b) * c) == "(a + b) * c"
     assert str(a + (b * c)) == "a + b * c"
+
+
+def test_infix_form_padding() -> None:
+    """
+    Test that infix forms reject unknown padding modes.
+    """
+    with pytest.raises(ValueError, match=r"arg infix_padding must be one of"):
+        InfixForm(infix="+", infix_padding="invalid")

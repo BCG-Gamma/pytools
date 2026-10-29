@@ -4,9 +4,9 @@ Tests for dictionary representations of objects.
 
 import logging
 from collections.abc import Iterable
+from typing import Self
 
 import pytest
-from typing_extensions import Self
 
 from pytools.data.taxonomy import Category
 from pytools.repr import HasDictRepr
@@ -56,10 +56,8 @@ class TestCategory(Category):
 
 def test_invalid_dict_repr() -> None:
     """
-    Test that invalid or missing keys in the dictionary representation raise a
-    ValueError.
+    Test that invalid or missing keys in a dict representation raise a ValueError.
     """
-
     # missing key
     with pytest.raises(ValueError):
         HasDictRepr.from_dict({"cls": "unknown_module.UnknownClass"})
@@ -121,9 +119,8 @@ def test_invalid_dict_repr() -> None:
 
 
 def test_invalid_source_object() -> None:
-    """c
-    Test that attempts to convert objects that do not have a dictionary representation
-    raise a ValueError.
+    """
+    Test that converting objects without a dict representation raises a ValueError.
     """
 
     class NoDictRepr:

@@ -1,5 +1,5 @@
 """
-Core implementation of :mod:`pytools.viz.color`
+Core implementation of :mod:`pytools.viz.color`.
 """
 
 from __future__ import annotations
@@ -115,8 +115,7 @@ class RgbColor(_RgbBase):
         :param b: the luminosity value for the *blue* channel
         :param c: a named color (see
             `matplotlib.colors <https://matplotlib.org/stable/api/colors_api.html>`__)
-        """
-
+        """  # noqa: D205
         cls._check_arg_count(args, kwargs, 3)
 
         rgb, alpha = _to_rgba(*args, **kwargs)
@@ -126,7 +125,7 @@ class RgbColor(_RgbBase):
                 "alpha channel is not supported by RgbColor, use RgbaColor instead"
             )
 
-        return cast(_RgbBase, super()).__new__(cls, rgb)
+        return cast("_RgbBase", super()).__new__(cls, rgb)
 
 
 class RgbaColor(_RgbBase):
@@ -152,12 +151,12 @@ class RgbaColor(_RgbBase):
         :param alpha: the opacity value for the *alpha* channel
         :param c: a named color (see
             `matplotlib.colors <https://matplotlib.org/stable/api/colors_api.html>`__)
-        """
+        """  # noqa: D205
         cls._check_arg_count(args, kwargs, 4)
 
         rgb, alpha = _to_rgba(*args, **kwargs)
 
-        return cast(_RgbBase, super()).__new__(
+        return cast("_RgbBase", super()).__new__(
             cls,
             (*rgb, ALPHA_DEFAULT if alpha is None else alpha),
         )
@@ -219,24 +218,23 @@ def _to_rgba(
 
     if isinstance(c, str):
         return to_rgb(c), alpha
-    elif c is not None:
+    if c is not None:
         raise ValueError(f"single color argument must be a string but is: {c!r}")
 
     # case 2: color channels
 
     rgb: TupleRgb
 
-    if has_rgb_kwargs:
-        assert not (r is None or g is None or b is None)
+    if r is not None and g is not None and b is not None:
         rgb = (r, g, b)
     else:
         if not all(isinstance(x, (float, int)) for x in args):
             raise ValueError(f"all color arguments must be numeric, but are: {args}")
 
         if len(args) == 3:
-            rgb = cast(TupleRgb, args)
+            rgb = cast("TupleRgb", args)
         elif len(args) == 4:
-            rgb = cast(TupleRgb, args[:3])
+            rgb = cast("TupleRgb", args[:3])
             if alpha is None:
                 alpha = args[3]
             else:
@@ -249,8 +247,6 @@ def _to_rgba(
 
     if not (alpha is None or 0.0 <= alpha <= 1.0):
         raise ValueError(f"invalid alpha value: {alpha}")
-
-    assert len(rgb) == 3
 
     return rgb, alpha
 

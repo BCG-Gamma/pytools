@@ -54,7 +54,6 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
         :param weight_label: the label for the `weight` axis
         :param kwargs: additional drawer-specific arguments
         """
-
         super().start_drawing(title=title, **kwargs)
 
     @abstractmethod
@@ -78,7 +77,6 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
         :param names: the names of the rows and columns
         :param weights: the weights of the rows and columns
         """
-        pass
 
     def finalize_drawing(
         self,
@@ -93,7 +91,6 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
         :param weight_label: the label for the `weight` axis
         :param kwargs: additional drawer-specific arguments
         """
-
         super().finalize_drawing(**kwargs)
 
 

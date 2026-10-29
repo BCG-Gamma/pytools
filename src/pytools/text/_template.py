@@ -28,11 +28,12 @@ __all__ = [
 #
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class TextTemplate(HasExpressionRepr):
     """
-    A template for generating text by substituting format keys in a format string with
-    actual values.
+    A template for generating text from a format string.
+
+    Substitutes the format keys in the format string with actual values.
 
     The format string must contain the required formatting keys, and no unexpected keys.
 
@@ -80,7 +81,7 @@ class TextTemplate(HasExpressionRepr):
             error is raised if not all attributes have a corresponding key in the format
             string; if ``True``, attributes not present in the format string will be
             ignored (default: ``False``)
-        """
+        """  # noqa: D205
         super().__init__()
         required_keys = as_set(
             required_keys,
@@ -99,13 +100,13 @@ class TextTemplate(HasExpressionRepr):
 
     def format_with_attributes(self, **attributes: Any) -> str:
         """
-        Formats the text using the format string and the given attributes passed as
-        keyword arguments.
+        Format the text using the format string and the given attributes.
+
+        The attributes are passed as keyword arguments.
 
         :param attributes: the keyword arguments to use for formatting
         :return: the formatted text
         """
-
         if not self.ignore_unmatched_attributes:
             # We run in strict mode: ensure that the attribute keys match the formatting
             # keys
@@ -129,7 +130,7 @@ class TextTemplate(HasExpressionRepr):
         return self.format_string.format(**attributes)
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return expression_from_init_params(self)
 
 
@@ -137,8 +138,9 @@ def _validate_format_string(
     format_string: str, *, required_keys: Iterable[str], allow_additional_keys: bool
 ) -> set[str]:
     """
-    Validate that the given format string contains the required keys, and that it does
-    not contain any unexpected keys.
+    Validate that the format string contains the required keys.
+
+    Also validates that it does not contain any unexpected keys.
 
     :param format_string: the format string to validate
     :param required_keys: the required keys
@@ -148,7 +150,6 @@ def _validate_format_string(
     :return: all formatting keys in the format string
     :raises TypeError: if the given format string is not a string
     """
-
     if not isinstance(format_string, str):
         raise TypeError(f"Format string must be a string, but got: {format_string!r}")
 

@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 # exported names
 #
 
-__all__ = ["Node", "LeafNode", "LinkageNode"]
+__all__ = ["LeafNode", "LinkageNode", "Node"]
 
 
 #
@@ -55,7 +55,6 @@ class Node(HasExpressionRepr, metaclass=ABCMeta):
         """
         Distance of this node from its children.
         """
-        pass
 
     @property
     @abstractmethod
@@ -63,7 +62,6 @@ class Node(HasExpressionRepr, metaclass=ABCMeta):
         """
         The weight of this node.
         """
-        pass
 
     @property
     @abstractmethod
@@ -71,7 +69,6 @@ class Node(HasExpressionRepr, metaclass=ABCMeta):
         """
         The name of this node.
         """
-        pass
 
     @property
     @abstractmethod
@@ -79,13 +76,12 @@ class Node(HasExpressionRepr, metaclass=ABCMeta):
         """
         ``True`` if the node is a leaf; ``False`` otherwise.
         """
-        pass
 
     def _type_error(self, property_name: str) -> TypeError:
         return TypeError(f"{property_name} is not defined for a {type(self).__name__}")
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class LinkageNode(Node):
     """
     An inner node in a :class:`.LinkageTree`.
@@ -98,11 +94,13 @@ class LinkageNode(Node):
         super().__init__(index=index)
         self._children_distance = children_distance
 
-    __init__.__doc__ = cast(str, Node.__init__.__doc__) + cast(str, __init__.__doc__)
+    __init__.__doc__ = cast("str", Node.__init__.__doc__) + cast(
+        "str", __init__.__doc__
+    )
 
     @property
     def children_distance(self) -> float:
-        """[see superclass]"""
+        """See superclass."""
         return self._children_distance
 
     @property
@@ -121,15 +119,15 @@ class LinkageNode(Node):
 
     @property
     def is_leaf(self) -> bool:
-        """``False``"""
+        """``False``, as this node is not a leaf."""
         return False
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return Id(type(self))(self.index, children_distance=self.children_distance)
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class LeafNode(Node):
     """
     A leaf in a :class:`.LinkageTree`.
@@ -139,12 +137,14 @@ class LeafNode(Node):
         """
         :param name: the name of the leaf
         :param weight: the weight of the leaf
-        """
+        """  # noqa: D205
         super().__init__(index=index)
         self._name = name
         self._weight = weight
 
-    __init__.__doc__ = cast(str, Node.__init__.__doc__) + cast(str, __init__.__doc__)
+    __init__.__doc__ = cast("str", Node.__init__.__doc__) + cast(
+        "str", __init__.__doc__
+    )
 
     @property
     def children_distance(self) -> float:
@@ -155,21 +155,21 @@ class LeafNode(Node):
 
     @property
     def name(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self._name
 
     @property
     def weight(self) -> float:
-        """[see superclass]"""
+        """See superclass."""
         return self._weight
 
     @property
     def is_leaf(self) -> bool:
-        """``True``"""
+        """``True``, as this node is a leaf."""
         return True
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return Id(type(self))(self.index, name=self.name, weight=self.weight)
 
 

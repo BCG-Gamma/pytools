@@ -35,7 +35,7 @@ def fetch_url(url: str) -> bytes:
         raise ValueError("Unsupported URL scheme")
 
     # Send a GET request
-    path = parsed_url.path if parsed_url.path else "/"
+    path = parsed_url.path or "/"
     conn.request("GET", path)
 
     # Get the response

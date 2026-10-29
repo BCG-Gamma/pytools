@@ -1,14 +1,15 @@
 """
-The GAMMA visualization library, providing `model/view/controller` oriented classes for
-rendering data in different shapes, styles and formats, e.g., as matplot charts or
-plain text.
+The GAMMA visualization library.
+
+Provides `model/view/controller` oriented classes for rendering data in different
+shapes, styles and formats, e.g., as matplot charts or plain text.
 """
 
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Iterable
 from multiprocessing import Lock
-from typing import AbstractSet, Any, Generic, TypeVar, cast
+from typing import AbstractSet, Any, Generic, Self, TypeVar, cast
 
 from ..api import AllTracker, inheritdoc
 from .color import ColorScheme
@@ -19,7 +20,7 @@ log = logging.getLogger(__name__)
 # Exported names
 #
 
-__all__ = ["DrawingStyle", "ColoredStyle", "Drawer"]
+__all__ = ["ColoredStyle", "Drawer", "DrawingStyle"]
 
 #
 # Type variables
@@ -86,7 +87,7 @@ class DrawingStyle(metaclass=ABCMeta):
         self._lock = Lock()
 
     @classmethod
-    def get_named_styles(cls: type[T_Style]) -> dict[str, Callable[..., T_Style]]:
+    def get_named_styles(cls) -> dict[str, Callable[..., Self]]:
         """
         Get a mapping of names to default instances of this style class.
 
@@ -141,7 +142,7 @@ class DrawingStyle(metaclass=ABCMeta):
         self._status = DrawingStyle._STATUS_FINALIZED
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class ColoredStyle(DrawingStyle, Generic[T_ColorScheme], metaclass=ABCMeta):
     """
     A drawing style that supports color output.
@@ -154,28 +155,28 @@ class ColoredStyle(DrawingStyle, Generic[T_ColorScheme], metaclass=ABCMeta):
         """
         :param colors: the color scheme to be used by this drawing style
             (default: :class:`.%%COLORS_DEFAULT%%`)
-        """
+        """  # noqa: D205
         super().__init__()
-        self._colors = colors or cast(T_ColorScheme, ColorScheme.DEFAULT)
+        self._colors = colors or cast("T_ColorScheme", ColorScheme.DEFAULT)
 
-    __init__.__doc__ = cast(str, __init__.__doc__).replace(
+    __init__.__doc__ = cast("str", __init__.__doc__).replace(
         "%%COLORS_DEFAULT%%", type(ColorScheme.DEFAULT).__name__
     )
 
     @classmethod
     def get_named_styles(
-        cls: type[T_Style],
-    ) -> dict[str, Callable[..., T_Style]]:
-        """[see superclass]"""
-        named_styles: dict[str, Callable[..., T_Style]] = cast(
-            type[T_Style], super()
+        cls,
+    ) -> dict[str, Callable[..., Self]]:
+        """See superclass."""
+        named_styles: dict[str, Callable[..., Self]] = cast(
+            "type[Self]", super()
         ).get_named_styles()
 
         return {
             **named_styles,
             **{
                 f"{name}_dark": cast(
-                    Callable[..., T_Style],
+                    "Callable[..., Self]",
                     lambda s=style: s(colors=ColorScheme.DEFAULT_DARK),
                 )
                 for name, style in named_styles.items()
@@ -220,8 +221,7 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
             :class:`.DrawingStyle` instance, or as the name of a named style supported
             by this drawer type; if not specified, the default style will be used
             as returned by :meth:`get_default_style`
-        """
-
+        """  # noqa: D205
         if style is None:
             self.style = self.get_default_style()
         elif isinstance(style, str):
@@ -237,12 +237,12 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
     @classmethod
     def _get_named_style_lookup(cls) -> dict[str, Callable[[], T_Style]]:
         """
-        Get a mapping of names to style factories for all named styles recognized by
-        this drawer's initializer.
+        Get a mapping of names to style factories for all named styles.
+
+        The named styles are those recognized by this drawer's initializer.
 
         A factory is a class or function with no mandatory parameters.
         """
-
         if cls.__named_styles is None:
             # Lazily initialize the named styles lookup table.
             cls.__named_styles = {
@@ -256,12 +256,12 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
     @classmethod
     def get_named_styles(cls) -> AbstractSet[str]:
         """
-        Get a mapping of names to style factories for all named styles recognized by
-        this drawer's initializer.
+        Get a mapping of names to style factories for all named styles.
+
+        The named styles are those recognized by this drawer's initializer.
 
         A factory is a class or function with no mandatory parameters.
         """
-
         return cls._get_named_style_lookup().keys()
 
     @classmethod
@@ -284,7 +284,6 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
 
         :returns: an iterable of style classes
         """
-        pass
 
     @classmethod
     @abstractmethod
@@ -340,8 +339,9 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
 
     def get_style_kwargs(self, data: T_Model) -> dict[str, Any]:
         """
-        Using the given data object, derive keyword arguments to be passed to the
-        style's :meth:`~.DrawingStyle.start_drawing` and
+        Derive keyword arguments for the style from the given data object.
+
+        The arguments are passed to the style's :meth:`~.DrawingStyle.start_drawing` and
         :meth:`~.DrawingStyle.finalize_drawing` methods.
 
         :param data: the data to be rendered
@@ -359,7 +359,6 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
         :meta public:
         :param data: the data to be rendered
         """
-        pass
 
 
 __tracker.validate()

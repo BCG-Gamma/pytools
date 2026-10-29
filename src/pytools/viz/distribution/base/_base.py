@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 # Exported names
 #
 
-__all__ = ["XYSeries", "ECDF", "ECDFStyle"]
+__all__ = ["ECDF", "ECDFStyle", "XYSeries"]
 
 
 #
@@ -32,16 +32,21 @@ __tracker = AllTracker(globals())
 
 class XYSeries:
     """
-    Series of `x` and `y` coordinates for plotting; `x` and `y` values are stored in two
-    separate sequences of the same length.
+    Series of `x` and `y` coordinates for plotting.
+
+    The `x` and `y` values are stored in two separate sequences of the same length.
     """
 
     def __init__(self, x: Sequence[float], y: Sequence[float]) -> None:
         """
         :param x: series of all `x` coordinate values
         :param y: series of all `y` coordinate values
-        """
-        assert len(x) == len(y), "x and y have the same length"
+        """  # noqa: D205
+        if len(x) != len(y):
+            raise ValueError(
+                f"args x and y must have the same length, but have lengths "
+                f"{len(x)} and {len(y)}"
+            )
         self.x = x
         self.y = y
 
@@ -54,8 +59,7 @@ class XYSeries:
 
 class ECDF:
     """
-    Three sets of coordinates for plotting an ECDF: inliers, outliers, and far
-    outliers.
+    Three sets of coordinates for plotting an ECDF: inliers, outliers, and far outliers.
     """
 
     def __init__(
@@ -65,7 +69,7 @@ class ECDF:
         :param inliers: coordinates for inliers in the ECDF
         :param outliers: coordinates for outliers in the ECDF
         :param far_outliers: coordinates for far outliers in the ECDF
-        """
+        """  # noqa: D205
         self._inliers = inliers
         self._outliers = outliers
         self._far_outliers = far_outliers

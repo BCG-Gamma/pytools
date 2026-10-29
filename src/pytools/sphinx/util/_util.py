@@ -51,7 +51,7 @@ except ImportError:
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             raise TypeError("docutils package is not installed")
 
-        def replace(self, old: Element, new: Element) -> None: ...  # noqa: E704
+        def replace(self, old: Element, new: Element) -> None: ...
 
     # noinspection PyMissingOrEmptyDocstring,SpellCheckingInspection
     class _Text(_Element):
@@ -117,7 +117,7 @@ METHOD_TYPE_CLASS = 2
 __tracker = AllTracker(globals())
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class AddInheritance(AutodocProcessDocstring):
     """
     Add list of base classes as the first line of the docstring.
@@ -129,7 +129,7 @@ class AddInheritance(AutodocProcessDocstring):
         """
         :param collapsible_submodules: mapping of submodule paths to shorter
             *(collapsed)* versions they should be replaced with
-        """
+        """  # noqa: D205
         super().__init__()
         self.collapsible_submodules = collapsible_submodules
 
@@ -152,15 +152,14 @@ class AddInheritance(AutodocProcessDocstring):
         options: object,
         lines: list[str],
     ) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         if what != "class":
             return
 
         # add bases and generics documentation to class
 
         # generate the RST for bases and generics
-        class_ = cast(type, obj)
+        class_ = cast("type", obj)
 
         _current_lines = "\n".join(lines)
         try:
@@ -180,16 +179,16 @@ class AddInheritance(AutodocProcessDocstring):
         bases: list[type] = _get_minimal_bases(class_)
         if bases:
             base_names = (self._class_name_with_generics(base) for base in bases)
-            bases_lines.append(f'{AddInheritance.F_BASES} {", ".join(base_names)}')
+            bases_lines.append(f"{AddInheritance.F_BASES} {', '.join(base_names)}")
 
         generics: list[str] = self._get_generics(class_)
         if generics:
-            bases_lines.append(f'{AddInheritance.F_GENERICS} {", ".join(generics)}')
+            bases_lines.append(f"{AddInheritance.F_GENERICS} {', '.join(generics)}")
 
         metaclasses: list[str] = self._get_metaclasses(class_)
         if metaclasses:
             bases_lines.append(
-                f'{AddInheritance.F_METACLASSES} {", ".join(metaclasses)}'
+                f"{AddInheritance.F_METACLASSES} {', '.join(metaclasses)}"
             )
 
         bases_lines.append("")
@@ -237,8 +236,7 @@ class AddInheritance(AutodocProcessDocstring):
                 name = f"~{name}"
             if is_class:
                 return f":class:`{name}`"
-            else:
-                return f":obj:`{name}`"
+            return f":obj:`{name}`"
 
         if isinstance(cls, TypeVar):
             return str(cls)
@@ -264,19 +262,18 @@ class AddInheritance(AutodocProcessDocstring):
         if cls.__module__ in ("__builtin__", "builtins"):
             return _class_tag(cls.__name__)
 
-        else:
-            generic_args = [
-                self._class_name_with_generics(arg) for arg in typing.get_args(cls)
-            ]
+        generic_args = [
+            self._class_name_with_generics(arg) for arg in typing.get_args(cls)
+        ]
 
-            generic_arg_str = f" [{', '.join(generic_args)}]" if generic_args else ""
+        generic_arg_str = f" [{', '.join(generic_args)}]" if generic_args else ""
 
-            return (
-                _class_tag(
-                    self._full_name(cls), is_class=isinstance(cls, type), is_short=True
-                )
-                + generic_arg_str
+        return (
+            _class_tag(
+                self._full_name(cls), is_class=isinstance(cls, type), is_short=True
             )
+            + generic_arg_str
+        )
 
     def _typevar_name(self, cls: TypeVar) -> str:
         if isinstance(cls, TypeVar):
@@ -286,9 +283,8 @@ class AddInheritance(AutodocProcessDocstring):
             ]
             if getattr(cls, "__bound__", None):
                 args.append(f"bound= {self._class_name_with_generics(cls.__bound__)}")
-            return f'{cls}({", ".join(args)})' if args else str(cls)
-        else:
-            return str(cls)
+            return f"{cls}({', '.join(args)})" if args else str(cls)
+        return str(cls)
 
     def _get_generics(self, child_class: type) -> list[str]:
         return list(
@@ -309,8 +305,9 @@ class AddInheritance(AutodocProcessDocstring):
 
 class CollapseModulePaths(metaclass=ABCMeta):
     """
-    Replace private module paths with their public prefix so that object references
-    can be matched by *intersphinx*.
+    Replace private module paths with their public prefix.
+
+    This allows object references to be matched by *intersphinx*.
     """
 
     # matches a full name of an object, including the preceding module path with at
@@ -335,7 +332,7 @@ class CollapseModulePaths(metaclass=ABCMeta):
         :param collapse_private_modules: if ``True``, collapse module sub-paths
             consisting of one or more protected modules (i.e. the module name starts
             with an underscore)
-        """
+        """  # noqa: D205
         super().__init__()
         self._classes_visited: set[type] = set()
 
@@ -399,11 +396,12 @@ class CollapseModulePaths(metaclass=ABCMeta):
         return line
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class CollapseModulePathsInDocstring(CollapseModulePaths, AutodocProcessDocstring):
     """
-    Replace private module paths in docstrings with their public prefix so that object
-    references can be matched by *intersphinx*.
+    Replace private module paths in docstrings with their public prefix.
+
+    This allows object references to be matched by *intersphinx*.
     """
 
     def process(
@@ -415,8 +413,7 @@ class CollapseModulePathsInDocstring(CollapseModulePaths, AutodocProcessDocstrin
         options: object,
         lines: list[str],
     ) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         for i, line in enumerate(lines):
             lines[i] = self.collapse_module_paths(line)
 
@@ -426,11 +423,12 @@ class CollapseModulePathsInDocstring(CollapseModulePaths, AutodocProcessDocstrin
         return re.compile(f"(`~?){old}"), f"\\1{new}"
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class CollapseModulePathsInSignature(CollapseModulePaths, AutodocProcessSignature):
     """
-    Replace private module paths in signatures with their public prefix so that object
-    references can be matched by *intersphinx*.
+    Replace private module paths in signatures with their public prefix.
+
+    This allows object references to be matched by *intersphinx*.
     """
 
     def process(
@@ -443,7 +441,7 @@ class CollapseModulePathsInSignature(CollapseModulePaths, AutodocProcessSignatur
         signature: str | None,
         return_annotation: str | None,
     ) -> tuple[str | None, str | None] | None:
-        """[see superclass]"""
+        """See superclass."""
         if signature or return_annotation:
             return (
                 self.collapse_module_paths(signature) if signature else None,
@@ -462,20 +460,21 @@ class CollapseModulePathsInSignature(CollapseModulePaths, AutodocProcessSignatur
         return re.compile(old), new
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths):
     # noinspection GrazieInspection
     """
-    Replace private module paths in documentation cross-references with their public
-    prefix so that object references can be matched by *intersphinx*, and module
-    paths correspond to what users are expected to use in their code.
+    Replace private module paths in cross-references with their public prefix.
+
+    This allows object references to be matched by *intersphinx*, and makes module paths
+    correspond to what users are expected to use in their code.
     """
 
     # noinspection SpellCheckingInspection
     def process(
         self, app: Sphinx, domain: str, objtype: str, contentnode: Element
     ) -> None:
-        """[see superclass]"""
+        """See superclass."""
         if domain == "py" and objtype == "class":
             self._process_children(contentnode)
 
@@ -493,12 +492,12 @@ class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths)
         if type(content_node).__name__ == "pending_xref" and tuple(
             type(c).__name__ for c in content_node.children
         ) == ("Text",):
-            text_node: Text = cast(Text, content_node.children[0])
+            text_node: Text = cast("Text", content_node.children[0])
             text = text_node.astext()
             text_collapsed: str = self.collapse_module_paths(text)
             if text_collapsed != text:
                 text_collapsed = text_collapsed.replace(
-                    f'{content_node.attributes["py:module"]}.', ""
+                    f"{content_node.attributes['py:module']}.", ""
                 )
                 content_node.replace(
                     old=text_node,
@@ -513,7 +512,7 @@ class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths)
         return re.compile(old), new
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
     """
     Skip members imported by a private package.
@@ -528,7 +527,7 @@ class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
         skip: bool,
         options: object,
     ) -> bool | None:
-        """[see superclass]"""
+        """See superclass."""
         if not skip and what == "module" and name.startswith("_"):
             log.info(f"skipping: {what}: {name}")
             return False
@@ -536,7 +535,7 @@ class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
         return None
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     """
     Replace 3rd party docstrings with a reference to the 3rd party documentation.
@@ -566,8 +565,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
         options: object,
         lines: list[str],
     ) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         if what == "attribute":
             # we cannot determine docstrings for attributes, as the object represents
             # the value of the attribute, and not the attribute itself
@@ -580,7 +578,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
                 return
 
         elif what == "property":
-            obj = cast(property, obj).fget
+            obj = cast("property", obj).fget
 
         try:
             # if the object has an __objclass__ attribute, use that to determine the
@@ -688,7 +686,7 @@ def _get_minimal_bases(class_: type) -> list[type]:
 
 
 def _class_name(cls: Any) -> str:
-    return cast(str, _class_attr(cls=cls, attr=["__qualname__", "__name__", "_name"]))
+    return cast("str", _class_attr(cls=cls, attr=["__qualname__", "__name__", "_name"]))
 
 
 def _class_attr(cls: Any, attr: list[str]) -> Any:
@@ -705,11 +703,10 @@ def _class_attr(cls: Any, attr: list[str]) -> Any:
         cls_origin = typing.get_origin(_cls)
         if cls_origin is not None and cls_origin != _cls:
             return _get_attr(cls_origin)
-        else:
-            # as a last resort, we create the default value
-            raise AttributeError(
-                f"none of the attributes not found in class {cls}: {', '.join(attr)}"
-            )
+        # as a last resort, we create the default value
+        raise AttributeError(
+            f"none of the attributes not found in class {cls}: {', '.join(attr)}"
+        )
 
     return _get_attr(_cls=typing.get_origin(cls) or cls)
 
@@ -736,9 +733,10 @@ class _TypeVarBindings:
         self, defining_class: type[Any], parameter: TypeVar
     ) -> type[Any] | TypeVar:
         """
-        Resolve a type parameter, substituting it with an actual type if the parameter
-        is bound to a type argument in the context of the current class;
-        otherwise return the parameter unchanged.
+        Resolve a type parameter, substituting it with an actual type if possible.
+
+        The parameter is substituted if it is bound to a type argument in the context of
+        the current class; otherwise it is returned unchanged.
 
         :param defining_class: the class that introduced the type parameter; this is
             the current class itself, or a base class of the current class
@@ -792,17 +790,18 @@ class _TypeVarBindings:
             # we have generic type parameters in this class, so we remember the
             # associated bindings
             return {cls_origin: class_bindings, **superclass_bindings}
-        else:
-            # we have no generic type parameters in this class, so we return the
-            # parameter bindings of the superclasses
-            return superclass_bindings
+        # we have no generic type parameters in this class, so we return the
+        # parameter bindings of the superclasses
+        return superclass_bindings
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABCMeta):
     """
-    Resolve type variables that can be inferred through generic class parameters or
-    ``self``/``cls`` special arguments.
+    Resolve type variables that can be inferred from the context.
+
+    Type variables can be inferred through generic class parameters or ``self``/``cls``
+    special arguments.
 
     For example, the Sphinx documentation for the inherited method ``B.f`` in the
     following example will be rendered with the signature ``(int) -> int``:
@@ -835,8 +834,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         self._track_current_class = TrackCurrentClass()
 
     def connect(self, app: Sphinx, priority: int | None = None) -> int:
-        """[see superclass]"""
-
+        """See superclass."""
         if TrackCurrentClass().app is not app:
             raise RuntimeError(
                 f"connect {TrackCurrentClass.__name__}() to the same app "
@@ -869,7 +867,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                     # when assigned to the 'self' or 'cls' parameters of methods
                     _, arg_0_type = signature_original_items[0]
                     if typing_inspect.is_typevar(arg_0_type):
-                        return cast(TypeVar, arg_0_type), bindings.current_class
+                        return cast("TypeVar", arg_0_type), bindings.current_class
 
                 elif method_type is METHOD_TYPE_CLASS:
                     # special case: we substitute type vars bound to the class
@@ -897,21 +895,18 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         ) -> type[Any] | TypeVar:
             # recursively substitute type vars with their resolutions
             if isinstance(type_expression, TypeVar):
-                if type_expression == arg_0_type_var:
+                if arg_0_substitute is not None and type_expression == arg_0_type_var:
                     # special case: substitute a type variable introduced by the
                     # initial self/cls argument of a dynamic or class method
-                    assert arg_0_substitute is not None
                     return arg_0_substitute
-                else:
-                    # resolve type variables defined by Generic[] in the
-                    # class hierarchy
-                    return bindings.resolve_parameter(defining_class, type_expression)
-            else:
-                # dynamically resolve type variables inside nested type expressions
-                return _substitute_generic_type_arguments(
-                    type_expression=type_expression,
-                    fn_substitute_type_vars=_substitute_type_vars_in_type_expression,
-                )
+                # resolve type variables defined by Generic[] in the
+                # class hierarchy
+                return bindings.resolve_parameter(defining_class, type_expression)
+            # dynamically resolve type variables inside nested type expressions
+            return _substitute_generic_type_arguments(
+                type_expression=type_expression,
+                fn_substitute_type_vars=_substitute_type_vars_in_type_expression,
+            )
 
         # get the actual signature object that we will modify
         signature = func.__annotations__
@@ -922,8 +917,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
             signature[name] = _substitute_type_vars_in_type_expression(tp)
 
     def _resolve_attribute_signatures(self, cls: type[Any]) -> None:
-        assert self._current_class_bindings is not None
-        bindings: _TypeVarBindings = self._current_class_bindings
+        bindings: _TypeVarBindings = self._get_current_class_bindings()
 
         def _substitute_type_vars_in_type_expression(
             type_expression: type[Any] | TypeVar,
@@ -933,11 +927,10 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 # resolve type variables defined by Generic[] in the
                 # class hierarchy
                 return bindings.resolve_parameter(cls, type_expression)
-            else:
-                return _substitute_generic_type_arguments(
-                    type_expression=type_expression,
-                    fn_substitute_type_vars=_substitute_type_vars_in_type_expression,
-                )
+            return _substitute_generic_type_arguments(
+                type_expression=type_expression,
+                fn_substitute_type_vars=_substitute_type_vars_in_type_expression,
+            )
 
         annotations = getattr(cls, "__annotations__", None)
         if annotations:
@@ -962,7 +955,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
         try:
             return cast(
-                type[Any],
+                "type[Any]",
                 eval(
                     method_container,
                     importlib.import_module(method.__module__).__dict__,
@@ -985,7 +978,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
             raw_func = getattr_static(defining_class, func.__name__)
             if isinstance(raw_func, staticmethod):
                 return METHOD_TYPE_STATIC
-            elif isinstance(raw_func, classmethod):
+            if isinstance(raw_func, classmethod):
                 return METHOD_TYPE_CLASS
         except AttributeError:
             # this should not happen, but we try to handle this gracefully
@@ -1008,23 +1001,23 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         return signature_original
 
     def process(self, app: Sphinx, obj: Any, bound_method: bool) -> None:
-        """[see superclass]"""
-
-        self._update_current_class(self._track_current_class.current_class)
+        """See superclass."""
+        current_class = self._track_current_class.current_class
+        if current_class is not None:
+            self._update_current_class(current_class)
 
         if isinstance(obj, FunctionType):
             # instance method definitions are unbound, so we need to determine
             # the class we are currently in from context
 
-            bindings: _TypeVarBindings | None
+            bindings: _TypeVarBindings
             if obj.__name__ == obj.__qualname__:
                 # this is a function, not a method
                 return
 
             defining_class = self._get_defining_class(obj)
-            assert (
-                defining_class is not None
-            ), f"function {obj.__qualname__} has a defining class"
+            if defining_class is None:
+                raise RuntimeError(f"function {obj.__qualname__} has no defining class")
 
             if obj.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
                 obj.__name__ == "__call__" and issubclass(defining_class, type)
@@ -1034,40 +1027,45 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 # of a metaclass
                 bindings = self._update_current_class(defining_class)
             else:
-                bindings = self._current_class_bindings
+                bindings = self._get_current_class_bindings()
 
-            assert (
-                bindings is not None
-            ), f"bindings are in place for function {obj.__qualname__}"
-            assert issubclass(bindings.current_class, defining_class), (
-                f"current class {bindings.current_class.__name__} "
-                f"is a subclass of the class of unbound method {obj.__qualname__}, "
-                f"class={defining_class}"
-            )
+            if not issubclass(bindings.current_class, defining_class):
+                raise RuntimeError(
+                    f"current class {bindings.current_class.__name__} "
+                    f"is not a subclass of the class of unbound method "
+                    f"{obj.__qualname__}, class={defining_class}"
+                )
 
             self._resolve_function_signature(bindings=bindings, func=obj)
 
         elif isinstance(obj, MethodType):
             # class method definitions are bound, so we can infer the current class
             cls = obj.__self__
-            assert isinstance(cls, type), "methods are class methods"
+            if not isinstance(cls, type):
+                raise TypeError(
+                    f"expected a class method, but {obj.__qualname__} is bound to "
+                    f"an instance of {type(cls).__name__}"
+                )
 
-            bindings = self._current_class_bindings
-            assert (
-                bindings is not None
-            ), "bindings expected to be in place when processing a bound method"
-            assert (
-                bindings.current_class is cls
-            ), "bindings expected to be for the correct class"
+            bindings = self._get_current_class_bindings()
+            if bindings.current_class is not cls:
+                raise RuntimeError(
+                    f"bindings are for class {bindings.current_class.__name__}, "
+                    f"but bound method {obj.__qualname__} belongs to {cls.__name__}"
+                )
 
             self._resolve_function_signature(
-                bindings=bindings, func=cast(FunctionType, obj.__func__)
+                bindings=bindings, func=cast("FunctionType", obj.__func__)
             )
 
-    def _update_current_class(self, cls: type[Any] | None) -> _TypeVarBindings | None:
-        if cls is None:
-            return None
+    def _get_current_class_bindings(self) -> _TypeVarBindings:
+        # get the type variable bindings for the class currently being processed
+        bindings = self._current_class_bindings
+        if bindings is None:
+            raise RuntimeError("no class is currently being processed")
+        return bindings
 
+    def _update_current_class(self, cls: type[Any]) -> _TypeVarBindings:
         bindings: _TypeVarBindings | None = self._current_class_bindings
 
         if bindings is None or bindings.current_class is not cls:
@@ -1083,7 +1081,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         return bindings
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class TrackCurrentClass(AutodocProcessSignature, metaclass=SingletonABCMeta):
     """
     Keep track of the class currently being processed by autodoc.
@@ -1110,16 +1108,15 @@ class TrackCurrentClass(AutodocProcessSignature, metaclass=SingletonABCMeta):
         signature: str | None,
         return_annotation: str | None,
     ) -> tuple[str | None, str | None] | None:
-        """[see superclass]"""
-
+        """See superclass."""
         if what == "class":
-            cls = cast(type, obj)
+            cls = cast("type", obj)
             self.current_class = cls
 
         return None
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonABCMeta):
     """
     Rename private argument names to their original names given in the source code.
@@ -1136,8 +1133,7 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
     """
 
     def process(self, app: Sphinx, obj: Any, bound_method: bool) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         if not (bound_method or isinstance(obj, FunctionType)):
             return
 
@@ -1155,8 +1151,7 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
         def get_public_name(name: str) -> str:
             if name.startswith(private_prefix):
                 return name[len(private_prefix) - 2 :]
-            else:
-                return name
+            return name
 
         # get the original signature
         try:
@@ -1186,8 +1181,7 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
 
 class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMeta):
     """
-    A Sphinx autodoc process signature that updates forward references in the
-    docstring of a class.
+    A Sphinx autodoc process signature updating forward references in class docstrings.
     """
 
     @subsdoc(
@@ -1209,7 +1203,7 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
     ) -> None:
         if what == "class":
             try:
-                update_forward_references(cast(type, obj))
+                update_forward_references(cast("type", obj))
             except Exception as e:
                 log.error(f"failed to update forward references for {name}: {e}")
                 # print the traceback to the console
@@ -1218,8 +1212,6 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
                 traceback.print_exc()
 
                 raise
-
-        return None
 
 
 #
@@ -1241,7 +1233,6 @@ def _substitute_generic_type_arguments(
     )
 
     if type_args:
-
         if isinstance(type_expression, UnionType):
             type_expression = Union[type_args[0], type_args[1]]
         return _copy_generic_type_with_arguments(
@@ -1255,8 +1246,7 @@ def _substitute_generic_type_arguments(
                 for arg in type_args
             ),
         )
-    else:
-        return type_expression
+    return type_expression
 
 
 def _copy_generic_type_with_arguments(
@@ -1267,9 +1257,8 @@ def _copy_generic_type_with_arguments(
     # the given new arguments
 
     origin = typing.get_origin(type_expression)
-    assert (
-        origin is not None
-    ), f"expected a generic type expression, got {type_expression!r}"
+    if origin is None:
+        raise TypeError(f"expected a generic type expression, got {type_expression!r}")
 
     try:
         copy_with: Callable[
@@ -1283,7 +1272,7 @@ def _copy_generic_type_with_arguments(
         ] = type_expression.copy_with  # type: ignore
     except AttributeError:
         # this is a generic type that does not support copying
-        return cast(type[Any], origin[new_arguments])
+        return cast("type[Any]", origin[new_arguments])
 
     # unpack callable args, since copy_with() expects a flat tuple
     # (arg_1, arg_2, ..., arg_n, return)
@@ -1309,5 +1298,4 @@ def _get_generic_bases(class_: type) -> tuple[type, ...]:
         class_, GenericAlias
     ) and bases is typing_inspect.get_generic_bases(super(class_, class_)):
         return ()
-    else:
-        return bases
+    return bases

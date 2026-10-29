@@ -8,7 +8,7 @@ import re
 from abc import ABCMeta, abstractmethod
 from inspect import Signature
 from types import FunctionType, ModuleType
-from typing import Generic, TypeVar, Union
+from typing import Generic, TypeVar
 
 from pytools.api import AllTracker, inheritdoc
 
@@ -19,22 +19,22 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
+    "APIDefinition",
     "DocTest",
-    "NamedElementDefinition",
     "FunctionDefinition",
     "HasDocstring",
     "HasMatchingParameterDoc",
     "HasTypeHints",
     "HasWellFormedDocstring",
     "ModuleDefinition",
-    "APIDefinition",
+    "NamedElementDefinition",
 ]
 
 #
 # Type variables
 #
 
-T_Type = TypeVar("T_Type", bound=Union[type, FunctionType])
+T_Type = TypeVar("T_Type", bound=type | FunctionType)
 
 
 #
@@ -72,16 +72,18 @@ class APIDefinition(metaclass=ABCMeta):
     def public_module(self) -> str:
         """
         The public module that exposes the API definition.
-        This may not necessarily be the same as the module in which the element
-        is actually defined.
+
+        This may not necessarily be the same as the module in which the element is
+        actually defined.
         """
 
     @property
     @abstractmethod
     def full_name(self) -> str:
         """
-        The full name of this API element, including the full module name and containing
-        element names.
+        The full name of this API element.
+
+        Includes the full module name and the names of all containing elements.
         """
 
     @property
@@ -93,12 +95,12 @@ class APIDefinition(metaclass=ABCMeta):
 
     def list_documented_parameters(self) -> list[str] | None:
         """
-        Extract all documented parameter names from the docstring, including
-        ``"return"`` if the return parameter is documented.
+        Extract all documented parameter names from the docstring.
+
+        Includes ``"return"`` if the return parameter is documented.
 
         :return: list of parameter names
         """
-
         docstring = self.docstring
 
         if docstring is None:
@@ -116,7 +118,7 @@ class APIDefinition(metaclass=ABCMeta):
         return self.full_name
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class ModuleDefinition(APIDefinition):
     """
     A reference to a Python module definition.
@@ -133,30 +135,30 @@ class ModuleDefinition(APIDefinition):
 
     @property
     def name(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self.module.__name__
 
     @property
     def public_module(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self.name
 
     @property
     def full_name(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self.name
 
     @property
     def docstring(self) -> str | None:
-        """[see superclass]"""
+        """See superclass."""
         return self.module.__doc__
 
     def __repr__(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return f"{type(self).__name__}({self.module!r})"
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class NamedElementDefinition(APIDefinition, Generic[T_Type]):
     """
     A reference to a Python class or function definition.
@@ -171,29 +173,29 @@ class NamedElementDefinition(APIDefinition, Generic[T_Type]):
         :param public_module: the public module exposing the element; this can be
             different from a private module containing the actual definition of the
             element
-        """
+        """  # noqa: D205
         self.element = element
         self._public_module = public_module or element.__module__
 
     @property
     def name(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self.element.__name__
 
     @property
     def public_module(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self._public_module
 
     @property
     def full_name(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         element = self.element
         return f"{self._public_module}.{element.__qualname__}"
 
     @property
     def docstring(self) -> str | None:
-        """[see superclass]"""
+        """See superclass."""
         return self.element.__doc__
 
     def __repr__(self) -> str:
@@ -218,7 +220,7 @@ class FunctionDefinition(NamedElementDefinition[FunctionType]):
         self, include_return: bool, convert_private: bool
     ) -> list[str]:
         """
-        Extract all parameter names from the function signature
+        Extract all parameter names from the function signature.
 
         :param include_return: if ``True``, include ``return`` as final parameter
             if there is a type hint for a return parameter
@@ -227,12 +229,11 @@ class FunctionDefinition(NamedElementDefinition[FunctionType]):
             the source code
         :return: list of parameter names
         """
-
         signature: Signature = inspect.signature(self.element)
 
         if convert_private:
             element_prefix = (
-                f"_{self.element.__qualname__.rsplit('.',1)[0].replace('.','__')}__"
+                f"_{self.element.__qualname__.rsplit('.', 1)[0].replace('.', '__')}__"
             )
         else:
             element_prefix = None
@@ -263,8 +264,9 @@ class FunctionDefinition(NamedElementDefinition[FunctionType]):
 
 class DocTest(metaclass=ABCMeta):
     """
-    A test to be run on the documentation of all API elements, including docstrings and
-    type hints.
+    A test to be run on the documentation of all API elements.
+
+    This includes docstrings and type hints.
     """
 
     @abstractmethod
@@ -276,37 +278,33 @@ class DocTest(metaclass=ABCMeta):
         :return: an error test or list of error texts if the definition failed;
             ``None`` or an empty list if successful
         """
-        pass
 
     def __repr__(self) -> str:
         return type(self).__name__ + "()"
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class HasDocstring(DocTest):
     """
     Test that the definition's docstring exists and is not empty.
     """
 
     def test(self, definition: APIDefinition) -> None | str | list[str]:
-        """[see superclass]"""
-
+        """See superclass."""
         doc = definition.docstring
         if not (doc and str(doc).strip()) and definition.name != "__init__":
             return "missing docstring"
-        else:
-            return None
+        return None
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class HasMatchingParameterDoc(DocTest):
     """
     Check if parameters match between a callable's signature and its docstring.
     """
 
     def test(self, definition: APIDefinition) -> None | str | list[str]:
-        """[see superclass]"""
-
+        """See superclass."""
         if not isinstance(definition, FunctionDefinition):
             return None
 
@@ -323,18 +321,17 @@ class HasMatchingParameterDoc(DocTest):
                 "mismatched arguments: "
                 f"expected {actual_parameters} but got {documented_parameters}"
             )
-        else:
-            return None
+        return None
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class HasWellFormedDocstring(DocTest):
     """
     Check if the given element has a well-formed docstring.
     """
 
     def test(self, definition: APIDefinition) -> None | str | list[str]:
-        """[see superclass]"""
+        """See superclass."""
         docstring = definition.docstring
 
         if not docstring:
@@ -351,11 +348,10 @@ class HasWellFormedDocstring(DocTest):
                 previous_line_text_indent = -1
                 continue
 
-            line_elements = re.match(r"(\s*)(:(?:param|returns?|raises?))?", line)
-            assert line_elements is not None, "regex found matches"
-            text_indent = line_elements.regs[1][1]
+            line_text = line.lstrip()
+            text_indent = len(line) - len(line_text)
 
-            is_param_line = text_indent < line_elements.regs[2][1]
+            is_param_line = line_text.startswith((":param", ":return", ":raise"))
 
             if 0 <= previous_line_text_indent <= text_indent and is_param_line:
                 errors.append(f'missing blank line before line "{line.strip()}"')
@@ -365,15 +361,14 @@ class HasWellFormedDocstring(DocTest):
         return errors
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class HasTypeHints(DocTest):
     """
     Check if the given function is fully type hinted.
     """
 
     def test(self, definition: APIDefinition) -> None | str | list[str]:
-        """[see superclass]"""
-
+        """See superclass."""
         if not isinstance(definition, FunctionDefinition):
             return None
 

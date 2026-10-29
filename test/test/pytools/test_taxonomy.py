@@ -1,7 +1,7 @@
 from collections.abc import Iterable
+from typing import Self
 
 import pytest
-from typing_extensions import Self
 
 from pytools.data.taxonomy import Category, Taxonomy
 
@@ -25,7 +25,6 @@ def test_double_categories() -> None:
     """
     Raise an error if a taxonomy is created with duplicate category names.
     """
-
     categories = TestCategory(
         name="root",
         children=[

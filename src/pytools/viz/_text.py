@@ -32,7 +32,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class TextStyle(DrawingStyle, metaclass=ABCMeta):
     """
     Base class of drawing styles producing plain text output.
@@ -49,8 +49,7 @@ class TextStyle(DrawingStyle, metaclass=ABCMeta):
         :param out: the output stream this style instance writes to
             (defaults to :obj:`sys.stdout`)
         :param width: the maximum width available to render the text, defaults to 80
-        """
-
+        """  # noqa: D205
         super().__init__()
 
         if width <= 0:
@@ -62,7 +61,7 @@ class TextStyle(DrawingStyle, metaclass=ABCMeta):
 
     @classmethod
     def get_default_style_name(cls) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return "text"
 
     def start_drawing(self, *, title: str, **kwargs: Any) -> None:
@@ -82,7 +81,6 @@ class TextStyle(DrawingStyle, metaclass=ABCMeta):
 
         :param kwargs: additional drawer-specific arguments
         """
-
         try:
             print(file=self.out)
 

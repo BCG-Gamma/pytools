@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from collections.abc import Iterable
-from typing import Any, Generic, TypeVar
+from typing import Generic, TypeVar
 
 from ...repr import HasDictRepr
 from ._category import Category
@@ -47,7 +47,6 @@ class Taxonomy(HasDictRepr, Generic[T_Category]):
         """
         :param root: the root category of the taxonomy
         """
-
         self.root = root
 
         # Store the paths to all subcategories for quick retrieval.
@@ -91,8 +90,9 @@ class Taxonomy(HasDictRepr, Generic[T_Category]):
 
     def is_descendant(self, *, parent: T_Category, child: T_Category) -> bool:
         """
-        ``True`` if ``child`` is a direct or indirect descendant of ``parent``;
-        ``False`` otherwise.
+        Check if ``child`` is a descendant of ``parent``.
+
+        The descendant can be a direct or an indirect one.
 
         :param parent: parent category
         :param child: child category to check
@@ -112,8 +112,9 @@ class Taxonomy(HasDictRepr, Generic[T_Category]):
 
     def __contains__(self, category: T_Category | str) -> bool:
         """
-        ``True`` if the given category, or a category with the given name, is part of
-        this taxonomy; ``False`` otherwise.
+        Check if the given category is part of this taxonomy.
+
+        A category can also be specified by its name.
 
         :param category: a category or category name
         """
@@ -121,7 +122,7 @@ class Taxonomy(HasDictRepr, Generic[T_Category]):
             category.name if isinstance(category, Category) else category
         ) in self._paths
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         return type(self) is type(other) and self.root == other.root
 
     def __hash__(self) -> int:
@@ -132,15 +133,15 @@ def _get_paths(
     category: T_Category, path_to_here: tuple[T_Category, ...] = ()
 ) -> Iterable[tuple[str, tuple[T_Category, ...]]]:
     """
-    Get the paths along the hierarchy to all subcategories of the given category, and to
-    the category itself.
+    Get the paths along the hierarchy to all subcategories of a category.
+
+    Includes the path to the category itself.
 
     :param category: the category to get the paths for
     :param path_to_here: the path to the given category
     :return: an iterable of tuples, mapping unique object ids of categories to category
         paths along the hierarchy
     """
-
     path_to_here = (*path_to_here, category)
     yield category.name, path_to_here
     for subcategory in category.children:

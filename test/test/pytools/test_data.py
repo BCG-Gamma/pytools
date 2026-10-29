@@ -1,5 +1,5 @@
 """
-Basic test cases for the `pytools.data` module
+Basic test cases for the `pytools.data` module.
 """
 
 import numpy as np
@@ -203,8 +203,7 @@ def test_matrix_resize() -> None:
     with pytest.raises(
         ValueError,
         match=(
-            "column size must not be greater than the current number of rows, "
-            "but is 6"
+            "column size must not be greater than the current number of rows, but is 6"
         ),
     ):
         m.resize((4, 6))
@@ -216,3 +215,20 @@ def test_matrix_resize() -> None:
         ValueError, match="column size must not be greater than 1.0, but is 1.5"
     ):
         m.resize((None, 1.5))
+
+
+def test_matrix_resize_without_weights() -> None:
+    """
+    Test resizing a matrix that has no weights.
+    """
+    m: Matrix[np.int_] = Matrix(np.arange(20).reshape((4, 5)))
+
+    # without weights, we keep the topmost rows and the leftmost columns
+    assert m.resize((2, 3)) == Matrix(np.array([[0, 1, 2], [5, 6, 7]]))
+
+    # without weights, we cannot select rows or columns by a ratio of weights
+    with pytest.raises(ValueError, match=r"weights are required"):
+        m.resize((0.5, None))
+
+    with pytest.raises(ValueError, match=r"weights are required"):
+        m.resize((None, 0.5))

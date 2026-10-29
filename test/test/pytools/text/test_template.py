@@ -1,5 +1,5 @@
 """
-Unit tests for class ``TextTemplate``
+Unit tests for class ``TextTemplate``.
 """
 
 import pytest

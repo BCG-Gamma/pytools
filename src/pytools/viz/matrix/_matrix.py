@@ -66,7 +66,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
     """
     Matplot style for matrices.
@@ -110,7 +110,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             as the colorbar major formatter
         :param nan_substitute: value to look up in the colormap for undefined matrix
             cells (default: 0.0)
-        """
+        """  # noqa: D205
         if cell_format is None:
             cell_formatter = None
         elif isinstance(cell_format, str):
@@ -142,8 +142,8 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         self.cell_formatter = cell_formatter
         self.nan_substitute = 0.0 if nan_substitute is None else nan_substitute
 
-    __init__.__doc__ = cast(str, ColorbarMatplotStyle.__init__.__doc__) + cast(
-        str, __init__.__doc__
+    __init__.__doc__ = cast("str", ColorbarMatplotStyle.__init__.__doc__) + cast(
+        "str", __init__.__doc__
     )
 
     def draw_matrix(
@@ -159,7 +159,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             npt.NDArray[np.float64] | None,
         ],
     ) -> None:
-        """[see superclass]"""
+        """See superclass."""
         ax: Axes = self.ax
         colors = self.colors
 
@@ -190,7 +190,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
                 hatch="////",
                 edgecolor=(
                     *colors.contrast_color(
-                        cast(RgbColor, self.color_for_value(self.nan_substitute)[:3])
+                        cast("RgbColor", self.color_for_value(self.nan_substitute)[:3])
                     ),
                     0.25,
                 ),
@@ -225,7 +225,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
 
         def _set_ticks(
             tick_locations: npt.NDArray[np.float64],
-            tick_labels: npt.NDArray[Any],
+            tick_labels: npt.NDArray[Any] | None,
             axis: Axis,
             tick_params: dict[str, Any],
         ) -> None:
@@ -260,9 +260,6 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         else:
             column_tick_params = {}
 
-        assert (
-            column_names is not None and row_names is not None
-        ), "'names' tuple elements are not none"
         _set_ticks(
             tick_locations=x_tick_locations,
             tick_labels=column_names,
@@ -314,8 +311,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         def _grid_visible_kwarg(value: bool) -> dict[str, bool]:
             if IS_MATPLOTLIB_3_5_OR_LATER:
                 return dict(visible=value)
-            else:
-                return dict(b=value)
+            return dict(b=value)
 
         ax.grid(
             which="minor",
@@ -337,7 +333,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         weight_label: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """[see superclass]"""
+        """See superclass."""
         super().start_drawing(
             title=title,
             name_labels=name_labels,
@@ -356,18 +352,17 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
 
         # set axis labels
         ylabel_name, xlabel_name = name_labels
-        assert (
-            ylabel_name is not None and xlabel_name is not None
-        ), "label names are provided"
-        ax.set_ylabel(ylabel_name, color=self.colors.foreground)
-        ax.set_xlabel(xlabel_name, color=self.colors.foreground)
+        if ylabel_name is not None:
+            ax.set_ylabel(ylabel_name, color=self.colors.foreground)
+        if xlabel_name is not None:
+            ax.set_xlabel(xlabel_name, color=self.colors.foreground)
 
         # hide spines
         for _, spine in ax.spines.items():
             spine.set_visible(False)
 
 
-@inheritdoc(match="""[see superclass]""")
+@inheritdoc(match="""See superclass.""")
 class PercentageMatrixMatplotStyle(MatrixMatplotStyle):
     """
     A matrix plot where all values are percentages.
@@ -390,16 +385,12 @@ class PercentageMatrixMatplotStyle(MatrixMatplotStyle):
         """
         :param nan_substitute: the value to look up in the colormap for undefined matrix
             cells (default: 0.0)
-        """
+        """  # noqa: D205
         super().__init__(
             ax=ax,
             colors=colors,
             font_family=font_family,
-            colormap_normalize=(
-                colormap_normalize
-                if colormap_normalize
-                else Normalize(vmin=0.0, vmax=1.0)
-            ),
+            colormap_normalize=(colormap_normalize or Normalize(vmin=0.0, vmax=1.0)),
             nan_substitute=nan_substitute,
             colorbar_major_formatter=PercentageFormatter(),
             colorbar_minor_formatter=None,
@@ -410,17 +401,17 @@ class PercentageMatrixMatplotStyle(MatrixMatplotStyle):
 
     __init__.__doc__ = "\n".join(
         line
-        for line in cast(str, ColorbarMatplotStyle.__init__.__doc__).split("\n")
+        for line in cast("str", ColorbarMatplotStyle.__init__.__doc__).split("\n")
         if "_formatter:" not in line
-    ) + cast(str, __init__.__doc__)
+    ) + cast("str", __init__.__doc__)
 
     @classmethod
     def get_default_style_name(cls) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return f"{super().get_default_style_name()}%"
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class MatrixReportStyle(MatrixStyle, TextStyle):
     """
     Text report style for matrices.
@@ -440,8 +431,7 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
         weight_label: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         super().start_drawing(
             title=title, name_labels=name_labels, weight_label=weight_label, **kwargs
         )
@@ -465,7 +455,7 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
             npt.NDArray[np.float64] | None,
         ],
     ) -> None:
-        """[see superclass]"""
+        """See superclass."""
 
         def _axis_marks(
             axis_names: npt.NDArray[Any] | None,
@@ -476,8 +466,7 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
             if axis_names is None:
                 if axis_weights is None:
                     return None
-                else:
-                    axis_names_iter = (f"#{i}" for i in range(len(axis_weights)))
+                axis_names_iter = (f"#{i}" for i in range(len(axis_weights)))
             elif axis_weights is None:
                 return axis_names
             else:
@@ -503,7 +492,7 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class MatrixDrawer(Drawer[Matrix[Any], MatrixStyle]):
     """
     Drawer for matrices of numerical values.
@@ -528,7 +517,7 @@ class MatrixDrawer(Drawer[Matrix[Any], MatrixStyle]):
 
     @classmethod
     def get_style_classes(cls) -> Iterable[type[MatrixStyle]]:
-        """[see superclass]"""
+        """See superclass."""
         return [
             MatrixMatplotStyle,
             PercentageMatrixMatplotStyle,
@@ -537,11 +526,11 @@ class MatrixDrawer(Drawer[Matrix[Any], MatrixStyle]):
 
     @classmethod
     def get_default_style(cls) -> MatrixStyle:
-        """[see superclass]"""
+        """See superclass."""
         return MatrixMatplotStyle()
 
     def get_style_kwargs(self, data: Matrix[Any]) -> dict[str, Any]:
-        """[see superclass]"""
+        """See superclass."""
         return dict(
             name_labels=data.name_labels,
             weight_label=data.value_label,

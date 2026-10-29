@@ -33,8 +33,7 @@ def test_fetch_url() -> None:
         def mock_request() -> Mock | None:
             if mock_conn.request.call_args[0][1] == "/my_test":
                 return mock_response
-            else:
-                return None
+            return None
 
         mock_conn.getresponse.side_effect = mock_request
 
@@ -63,8 +62,7 @@ def test_fetch_url_403() -> None:
         def mock_request() -> Mock | None:
             if mock_conn.request.call_args[0][1] == "/nonexistent":
                 return mock_response
-            else:
-                return None
+            return None
 
         mock_conn.getresponse.side_effect = mock_request
 

@@ -21,13 +21,13 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "ExpressionFormatter",
-    "HasExpressionRepr",
     "Expression",
-    "FrozenExpression",
-    "make_expression",
-    "freeze",
     "ExpressionAlias",
+    "ExpressionFormatter",
+    "FrozenExpression",
+    "HasExpressionRepr",
+    "freeze",
+    "make_expression",
 ]
 
 #
@@ -65,13 +65,14 @@ class ExpressionFormatter(metaclass=ABCMeta):
         :param expression: the expression to represent as text
         :return: a text representation of the expression
         """
-        pass
 
     @staticmethod
     def default(single_line: bool) -> ExpressionFormatter:
         """
-        Get the default expression formatter, formatting expression objects as
-        `Python` expressions with correct spacing and formatting.
+        Get the default expression formatter.
+
+        Formats expression objects as `Python` expressions with correct spacing and
+        formatting.
 
         :param single_line: if ``True``, return a formatter that does not generate line
             breaks
@@ -85,8 +86,9 @@ class ExpressionFormatter(metaclass=ABCMeta):
 
 class HasExpressionRepr(metaclass=ABCMeta):
     """
-    Mix-in class for arbitrary classes, rendering :func:`repr` and :class:`str`
-    representations using expression objects.
+    Mix-in class for arbitrary classes, rendering their string representations.
+
+    Renders :func:`repr` and :class:`str` representations using expression objects.
     """
 
     @abstractmethod
@@ -96,7 +98,6 @@ class HasExpressionRepr(metaclass=ABCMeta):
 
         :return: the expression representing this object
         """
-        pass
 
     def __repr__(self) -> str:
         # get the expression representing this object, and use the default formatter
@@ -114,7 +115,7 @@ class HasExpressionRepr(metaclass=ABCMeta):
         return f"<pre>{self}\n</pre>\n"
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Expression(HasExpressionRepr, metaclass=ABCMeta):
     """
     A representation of an expression.
@@ -126,7 +127,6 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         """
         The precedence of this expression, used to determine the need for parentheses.
         """
-        pass
 
     @property
     @abstractmethod
@@ -183,11 +183,10 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
         if self_type is ExpressionAlias:
             return other.eq_(self.expression_)
-        elif other_type is ExpressionAlias:
+        if other_type is ExpressionAlias:
             return self.eq_(other.expression_)
-        else:
-            # noinspection PyProtectedMember
-            return self_type is other_type and self._eq_same_type(other)
+        # noinspection PyProtectedMember
+        return self_type is other_type and self._eq_same_type(other)
 
     @abstractmethod
     def hash_(self) -> int:
@@ -198,10 +197,9 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
         :return: the hash code for this expression
         """
-        pass
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return self
 
     @abstractmethod
@@ -359,13 +357,13 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         return UnaryOperation(UnaryOperator.INVERT, self)
 
     # we are returning an expression, not a bool so we need to disable type checks
-    def __eq__(self, other: Any) -> Expression:  # type: ignore
+    def __eq__(self, other: object) -> Expression:  # type: ignore
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.EQ, self, other)
 
     # we are returning an expression, not a bool so we need to disable type checks
-    def __ne__(self, other: Any) -> Expression:  # type: ignore
+    def __ne__(self, other: object) -> Expression:  # type: ignore
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.NEQ, self, other)
@@ -414,10 +412,9 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
     def __getattr__(self, key: str) -> Expression:
         if key.startswith("_") or key.endswith("_"):
             raise AttributeError(key)
-        else:
-            from .composite import Attr
+        from .composite import Attr
 
-            return Attr(obj=self, attribute=key)
+        return Attr(obj=self, attribute=key)
 
     def __setattr__(self, key: str, value: Any) -> None:
         if key.startswith("_") or key.endswith("_"):
@@ -428,7 +425,7 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
     def __iter__(self) -> None:
         # we need to rule iteration out explicitly, otherwise we'd get infinite 'for'
         # loops through iterating via __getitem__
-        raise TypeError(f"'{type(self).__name__}' object is not iterable: {repr(self)}")
+        raise TypeError(f"'{type(self).__name__}' object is not iterable: {self!r}")
 
     def __bool__(self) -> bool:
         raise TypeError(f"{Expression.__name__} does not permit casting to bool type")
@@ -468,7 +465,7 @@ class FrozenExpression(HasExpressionRepr):
         """
         return self._expression
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         # noinspection PyProtectedMember
         return type(self) is type(other) and self._expression.eq_(other._expression)
 
@@ -496,54 +493,51 @@ def make_expression(value: Any) -> Expression:
     :param value: value to convert to an expression
     :return: the resulting expression
     """
-
     if isinstance(value, HasExpressionRepr):
         return value.to_expression()
-    elif isinstance(value, str):
+    if isinstance(value, str):
         from .atomic import Lit
 
         return Lit(value)
-    elif isinstance(value, list):
+    if isinstance(value, list):
         from .composite import ListLiteral
 
         return ListLiteral(*value)
-    elif isinstance(value, tuple):
+    if isinstance(value, tuple):
         from .composite import TupleLiteral
 
         return TupleLiteral(*value)
-    elif isinstance(value, set):
+    if isinstance(value, set):
         from .atomic import Id
         from .composite import SetLiteral
 
         return SetLiteral(*value) if value else Id(set)()
-    elif isinstance(value, frozenset):
+    if isinstance(value, frozenset):
         from .atomic import Id
 
         return Id.frozenset(*value)
-    elif isinstance(value, dict):
+    if isinstance(value, dict):
         from .composite import DictLiteral
 
         return DictLiteral(*value.items())
-    elif value is Ellipsis:
+    if value is Ellipsis:
         from .atomic import Id
 
         return Id("...")
-    elif isinstance(value, np.ndarray):
+    if isinstance(value, np.ndarray):
         from .atomic import Id
         from .composite import ListLiteral
 
         def _ndarray_to_expression(array: npt.NDArray[Any]) -> Expression:
             if array.ndim == 1:
                 return ListLiteral(*array)
-            else:
-                return ListLiteral(*map(_ndarray_to_expression, array))
+            return ListLiteral(*map(_ndarray_to_expression, array))
 
         if value.ndim == 0:
             return Id.array(value[()])
-        else:
-            return Id.array(_ndarray_to_expression(value))
+        return Id.array(_ndarray_to_expression(value))
 
-    elif isinstance(value, slice):
+    if isinstance(value, slice):
         from .atomic import Epsilon
         from .composite import BinaryOperation
 
@@ -553,23 +547,20 @@ def make_expression(value: Any) -> Expression:
         ]
         if value.step is not None:
             return BinaryOperation(BinaryOperator.SLICE, *args)
-        else:
-            return BinaryOperation(BinaryOperator.SLICE, args[0], args[1])
-    else:
-        name: str | None = getattr(value, "__name__", None)
-        if name:
-            from .atomic import Id
+        return BinaryOperation(BinaryOperator.SLICE, args[0], args[1])
+    name: str | None = getattr(value, "__name__", None)
+    if name:
+        from .atomic import Id
 
-            return Id(value)
-        else:
-            from .atomic import Lit
+        return Id(value)
+    from .atomic import Lit
 
-            return Lit(value)
+    return Lit(value)
 
 
 def freeze(expression: Expression) -> FrozenExpression:
     """
-    Convenience function to freeze an expression.
+    Freeze an expression.
 
     Equivalent to ``FrozenExpression(expression)``.
 
@@ -584,7 +575,7 @@ def freeze(expression: Expression) -> FrozenExpression:
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class ExpressionAlias(Expression):
     """
     An alias pointing to another expression, and representing that expression.
@@ -622,16 +613,16 @@ class ExpressionAlias(Expression):
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return self.expression_.precedence_
 
     @property
     def subexpressions_(self) -> tuple[Expression, ...]:
-        """[see superclass]"""
+        """See superclass."""
         return (self._expression,)
 
     def hash_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return self.expression_.hash_()
 
     def _eq_same_type(self, other: ExpressionAlias) -> bool:

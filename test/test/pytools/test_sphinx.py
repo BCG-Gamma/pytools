@@ -3,6 +3,8 @@ import typing
 from collections.abc import Iterable
 from typing import Any, Generic, TypeVar
 
+import pytest
+
 from pytools.viz import Drawer
 from pytools.viz.distribution import ECDFDrawer
 from pytools.viz.distribution.base import ECDFStyle
@@ -16,14 +18,15 @@ V = TypeVar("V")
 
 
 class A(Generic[T, U]):
-    def f(self: S, x: type[T]) -> U:  # type: ignore[empty-body]
+    # explicit TypeVar annotations are the subject of this test, so PYI019 is ignored
+    def f(self: S, x: type[T]) -> U:  # type: ignore[empty-body]  # noqa: PYI019
         pass
 
-    def g(self: S) -> S | None:
+    def g(self: S) -> S | None:  # noqa: PYI019
         pass
 
     @classmethod
-    def h(cls: type[S]) -> S:
+    def h(cls: type[S]) -> S:  # noqa: PYI019
         return cls()
 
 
@@ -106,3 +109,13 @@ def test_resolve_generic_class_parameters() -> None:
     resolve_type_variables.process(app=sphinx, obj=C.f, bound_method=False)
     assert C.f is A.f
     assert A.f.__annotations__ == {"self": C, "x": type_str, "return": int}
+
+
+def test_copy_generic_type_with_arguments_not_generic() -> None:
+    """
+    Test that copying type arguments requires a generic type expression.
+    """
+    from pytools.sphinx.util._util import _copy_generic_type_with_arguments
+
+    with pytest.raises(TypeError, match=r"expected a generic type expression"):
+        _copy_generic_type_with_arguments(int, ())

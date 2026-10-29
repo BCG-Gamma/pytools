@@ -1,6 +1,8 @@
 """
-A lean MVC framework for rendering basic visualizations in different styles, e.g.,
-as `matplotlib` charts, HTML, or as plain text.
+A lean MVC framework for rendering basic visualizations.
+
+Visualizations can be rendered in different styles, e.g., as `matplotlib` charts, HTML,
+or as plain text.
 """
 
 from ._html import *

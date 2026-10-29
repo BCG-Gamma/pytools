@@ -4,7 +4,7 @@ Utilities for rendering text.
 
 import logging
 from collections.abc import Iterable, Iterator, Sequence
-from typing import Any, Union
+from typing import Any
 
 import numpy.typing as npt
 import pandas as pd
@@ -32,7 +32,7 @@ __tracker = AllTracker(globals())
 # Type definitions
 #
 
-_TextCoordinates = tuple[Union[int, slice], Union[int, slice]]
+_TextCoordinates = tuple[int | slice, int | slice]
 
 
 #
@@ -63,7 +63,7 @@ class CharacterMatrix:
         """
         :param n_rows: the matrix height
         :param n_columns: the matrix width
-        """
+        """  # noqa: D205
         if n_columns <= 0:
             raise ValueError(f"arg width must be positive but is {n_columns}")
         if n_rows <= 0:
@@ -89,8 +89,9 @@ class CharacterMatrix:
 
     def lines(self, subset: Iterable[int] | None = None) -> Iterable[str]:
         """
-        Get this character matrix as strings representing the matrix rows, stripping
-        trailing whitespace.
+        Get this character matrix as strings representing the matrix rows.
+
+        Trailing whitespace is stripped.
 
         :param subset: indices of rows to return
         :return: the matrix rows as strings
@@ -106,8 +107,7 @@ class CharacterMatrix:
         def _to_slice(index: int | slice) -> slice:
             if isinstance(index, int):
                 return slice(index, index + 1)
-            else:
-                return index
+            return index
 
         if not isinstance(key, tuple) or len(key) != 2:
             raise ValueError(f"expected (row, column) tuple but got {key}")
@@ -179,7 +179,7 @@ def format_table(
     elif not all(align in _ALIGNMENT_OPTIONS for align in alignment):
         raise ValueError(
             f"arg alignment must only contain alignment options "
-            f'{", ".join(_ALIGNMENT_OPTIONS)}'
+            f"{', '.join(_ALIGNMENT_OPTIONS)}"
         )
     else:
         alignment_seq = alignment
@@ -187,14 +187,12 @@ def format_table(
     def _formatted(item: Any, format_string: str | None) -> str:
         if format_string is None:
             return str(item)
-        else:
-            return f"{item:{format_string}}"
+        return f"{item:{format_string}}"
 
     def _iterate_row_data() -> Iterable[Sequence[Any]] | Iterable[pd.Series]:
         if isinstance(data, pd.DataFrame):
             return (row for _, row in data.iterrows())
-        else:
-            return iter(data)
+        return iter(data)
 
     def _make_row(items: Sequence[Any] | pd.Series) -> list[str]:
         if len(items) != n_columns:
@@ -227,7 +225,7 @@ def format_table(
         return (
             "  ".join(
                 (
-                    f'{item:{align_char if align else ""}{column_width}s}'
+                    f"{item:{align_char if align else ''}{column_width}s}"
                     for item, align_char, column_width in zip(
                         row, alignment_seq, column_widths
                     )

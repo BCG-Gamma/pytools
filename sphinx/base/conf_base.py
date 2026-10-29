@@ -31,9 +31,8 @@ def set_config(
     intersphinx_mapping: dict[str, tuple[str, str | None]] | None = None,
 ) -> None:
     """
-    Add required modules to the python path, and set custom configuration options
+    Add required modules to the python path, and set custom configuration options.
     """
-
     from make_util import get_package_version
 
     globals_["project"] = project
@@ -192,7 +191,6 @@ def setup(app: Sphinx) -> None:
 
     :param app: the Sphinx application object
     """
-
     _connect_callbacks(app=app)
 
     _add_custom_css_and_js(app=app)

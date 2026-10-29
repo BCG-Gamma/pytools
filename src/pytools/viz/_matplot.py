@@ -31,8 +31,8 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "MatplotStyle",
     "ColorbarMatplotStyle",
+    "MatplotStyle",
 ]
 
 
@@ -51,7 +51,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
     """
     Base class of drawing styles using `matplotlib`.
@@ -84,7 +84,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
         :param font_family: name of one or more fonts to use for all text, in descending
             order of preference; defaults to a monospaced font if undefined, or if none
             of the given fonts is available
-        """
+        """  # noqa: D205
         super().__init__(colors=colors)
         self._ax = ax
 
@@ -107,13 +107,13 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
         self._font_family = [f for f in font_family if f in existing_fonts]
         self._font_family_original = None
 
-    __init__.__doc__ = cast(str, __init__.__doc__).replace(
-        "%%COLORS%%", cast(str, ColoredStyle.__init__.__doc__)
+    __init__.__doc__ = cast("str", __init__.__doc__).replace(
+        "%%COLORS%%", cast("str", ColoredStyle.__init__.__doc__)
     )
 
     @classmethod
     def get_default_style_name(cls) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return "matplot"
 
     @property
@@ -128,12 +128,12 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
 
     def get_renderer(self) -> RendererBase:
         """
-        Get the renderer used by this style's :class:`~matplotlib.axes.Axes` object
-        (see :attr:`.ax`).
+        Get the renderer used by this style's :class:`~matplotlib.axes.Axes` object.
+
+        See :attr:`.ax`.
 
         :return: the renderer
         """
-
         renderer: RendererBase | None
         if __matplotlib_version__ < __matplotlib_3_6__:
             renderer = self.ax.get_renderer_cache()
@@ -156,13 +156,13 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
 
     def start_drawing(self, *, title: str, **kwargs: Any) -> None:
         """
-        Set the title of the matplot chart to the given title, and set the p
-        and background color according to the color scheme.
+        Set the title of the matplot chart to the given title.
+
+        Also sets the foreground and background color according to the color scheme.
 
         :param title: the chart title
         :param kwargs: additional drawer-specific arguments
         """
-
         super().start_drawing(title=title, **kwargs)
 
         if self._font_family:
@@ -194,8 +194,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
         ax.figure.__pytools_viz_background = bg_color
 
     def finalize_drawing(self, **kwargs: Any) -> None:
-        """[see superclass]"""
-
+        """See superclass."""
         try:
             # set legend color
             legend: Legend = self.ax.get_legend()
@@ -227,7 +226,6 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
 
         :param ax: the axes to apply the color scheme to
         """
-
         fg_color = self.colors.foreground
         bg_color = self.colors.background
 
@@ -278,7 +276,7 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
             (optional)
         :param colorbar_minor_formatter: minor tick formatter for the color bar
             (optional; requires that also a major formatter is specified)
-        """
+        """  # noqa: D205
         super().__init__(ax=ax, colors=colors, font_family=font_family)
 
         self.colormap_normalize = (
@@ -294,26 +292,25 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
 
         self.colorbar = None
 
-    __init__.__doc__ = cast(str, MatplotStyle.__init__.__doc__) + cast(
-        str, __init__.__doc__
+    __init__.__doc__ = cast("str", MatplotStyle.__init__.__doc__) + cast(
+        "str", __init__.__doc__
     )
 
     @overload
-    def color_for_value(self, z: int | float) -> RgbaColor:
-        """[overload]"""
-        pass
+    def color_for_value(self, z: float) -> RgbaColor:
+        """See overloads."""
 
     @overload
     def color_for_value(self, z: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        """[overload]"""
-        pass
+        """See overloads."""
 
     def color_for_value(
-        self, z: int | float | npt.NDArray[np.float64]
+        self, z: float | npt.NDArray[np.float64]
     ) -> RgbaColor | npt.NDArray[np.float64]:
         """
-        Get the color(s) associated with the given value(s), based on the color map and
-        normalization defined for this style.
+        Get the color(s) associated with the given value(s).
+
+        The colors are based on the color map and normalization defined for this style.
 
         :param z: the scalar to be color-encoded
         :return: the resulting color for a single value as an RGBA tuple,
@@ -322,8 +319,7 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
         colors = self.colors.colormap(self.colormap_normalize(z))
         if isinstance(colors, np.ndarray):
             return colors
-        else:
-            return RgbaColor(*colors)
+        return RgbaColor(*colors)
 
     def start_drawing(
         self,
@@ -339,7 +335,6 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
         :param colorbar_label: the label for the color bar
         :param kwargs: additional arguments, to be passed on to the superclass
         """
-
         super().start_drawing(title=title, **kwargs)
 
         fg_color = self.colors.foreground

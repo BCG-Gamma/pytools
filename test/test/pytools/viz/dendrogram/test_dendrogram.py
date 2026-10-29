@@ -1,5 +1,5 @@
 """
-Tests for package pytools.viz.dendrogram
+Tests for package pytools.viz.dendrogram.
 """
 
 import logging
@@ -11,7 +11,11 @@ import pytest
 import scipy.cluster.hierarchy as hc
 
 from pytools.data import LinkageTree
-from pytools.viz.dendrogram import DendrogramDrawer, DendrogramReportStyle
+from pytools.viz.dendrogram import (
+    DendrogramDrawer,
+    DendrogramMatplotStyle,
+    DendrogramReportStyle,
+)
 
 log = logging.getLogger(__name__)
 
@@ -66,7 +70,8 @@ def test_dendrogram_drawer_text(linkage_matrix: npt.NDArray[np.float64]) -> None
         log.debug(f"\n{report_str}")
 
         print(report_str)
-    report_str_expected = (r"""
+    report_str_expected = (
+        r"""
 ===================================== Test =====================================
 
 G 19% \_________________
@@ -78,7 +83,8 @@ E 14% ------------------/                 \------------------------------------/
 A  3% ------------------/                 |
 D 11% ------------------------------------/
 
-""")[1:]
+"""
+    )[1:]
     assert report_str == report_str_expected
 
     linkage_tree = LinkageTree(
@@ -98,7 +104,8 @@ D 11% ------------------------------------/
         log.debug(f"\n{report_str}")
 
         print(report_str)
-    report_str_expected = (r"""
+    report_str_expected = (
+        r"""
 ===================================== Test =====================================
 
 G 19% \_____________
@@ -110,5 +117,52 @@ E 14% --------------/              \-----------------------------/
 A  3% --------------/              |
 D 11% -----------------------------/
 
-""")[1:]
+"""
+    )[1:]
     assert report_str == report_str_expected
+
+
+def test_dendrogram_style_arguments() -> None:
+    """
+    Test that the dendrogram styles reject missing drawing arguments.
+    """
+    with pytest.raises(ValueError, match=r"keyword arguments must not be None"):
+        DendrogramMatplotStyle().start_drawing(title="Test")
+
+    with pytest.raises(ValueError, match=r"keyword arguments must not be None"):
+        DendrogramReportStyle().start_drawing(title="Test")
+
+
+def test_dendrogram_report_style_lifecycle() -> None:
+    """
+    Test that the text dendrogram style must be started before drawing.
+    """
+    style = DendrogramReportStyle(out=StringIO())
+
+    with pytest.raises(RuntimeError, match=r"start_drawing\(\) has not been called"):
+        style.draw_leaf_labels(names=["A"], weights=[1.0])
+
+    with pytest.raises(RuntimeError, match=r"start_drawing\(\) has not been called"):
+        style.draw_link_leg(
+            bottom=0.0,
+            top=1.0,
+            leaf=0,
+            weight=1.0,
+            weight_cumulative=1.0,
+            tree_height=1.0,
+        )
+
+    with pytest.raises(RuntimeError, match=r"start_drawing\(\) has not been called"):
+        style.finalize_drawing()
+
+    # draw_leaf_labels() must be called before finalize_drawing()
+    style.start_drawing(
+        title="Test",
+        leaf_label="label",
+        distance_label="distance",
+        weight_label="weight",
+        max_distance=1.0,
+        leaf_names=["A"],
+    )
+    with pytest.raises(RuntimeError, match=r"draw_leaf_labels\(\) has not been called"):
+        style.finalize_drawing()

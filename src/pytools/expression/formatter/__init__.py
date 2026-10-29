@@ -1,6 +1,7 @@
 """
-Expression formatters for converting :class:`.Expression` objects into text
-representations.
+Expression formatters for :class:`.Expression` objects.
+
+Formatters convert expression objects into text representations.
 """
 
 from ._python import *

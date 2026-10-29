@@ -19,8 +19,8 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "KeywordArgument",
     "DictEntry",
+    "KeywordArgument",
     "LambdaDefinition",
 ]
 
@@ -37,7 +37,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class KeywordArgument(SimplePrefixExpression):
     """
     A keyword argument, used by functions.
@@ -49,7 +49,7 @@ class KeywordArgument(SimplePrefixExpression):
         """
         :param name: the name of the keyword
         :param value: the value for the keyword
-        """
+        """  # noqa: D205
         super().__init__(prefix=Id(name), body=value)
         self._name = name
 
@@ -62,7 +62,7 @@ class KeywordArgument(SimplePrefixExpression):
 
     @property
     def separator_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return "="
 
     @property
@@ -74,11 +74,11 @@ class KeywordArgument(SimplePrefixExpression):
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return self._PRECEDENCE
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class DictEntry(SimplePrefixExpression):
     """
     Two expressions separated by a colon, used in dictionaries.
@@ -90,7 +90,7 @@ class DictEntry(SimplePrefixExpression):
         """
         :param key: the key of the dictionary entry
         :param value: the value of the dictionary entry
-        """
+        """  # noqa: D205
         super().__init__(prefix=key, body=value)
 
     @property
@@ -114,11 +114,11 @@ class DictEntry(SimplePrefixExpression):
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return DictEntry._PRECEDENCE
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class LambdaDefinition(SimplePrefixExpression):
     """
     Function parameters and body separated by a colon, used inside lambda expressions.
@@ -130,8 +130,7 @@ class LambdaDefinition(SimplePrefixExpression):
         """
         :param params: the parameters of the lambda expression
         :param body: the body of the lambda expression
-        """
-
+        """  # noqa: D205
         params_expression: Expression
 
         if not params:
@@ -158,5 +157,5 @@ class LambdaDefinition(SimplePrefixExpression):
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return LambdaDefinition._PRECEDENCE

@@ -17,8 +17,8 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "NotFittedError",
     "FittableMixin",
+    "NotFittedError",
     "fitted_only",
 ]
 
@@ -93,7 +93,6 @@ class FittableMixin(Generic[T_Data], metaclass=ABCMeta):
         :param fit_params: optional fitting parameters
         :return: self
         """
-        pass
 
     @property
     @abstractmethod
@@ -101,12 +100,11 @@ class FittableMixin(Generic[T_Data], metaclass=ABCMeta):
         """
         ``True`` if this object is fitted, ``False`` otherwise.
         """
-        pass
 
 
 @overload
 def fitted_only(__method: T_Callable) -> T_Callable:
-    """[overloaded]"""
+    """See overloads."""
 
 
 @overload
@@ -114,7 +112,7 @@ def fitted_only(
     *,
     not_fitted_error: type[Exception] = NotFittedError,
 ) -> Callable[[T_Callable], T_Callable]:
-    """[overloaded]"""
+    """See overloads."""
 
 
 def fitted_only(
@@ -124,8 +122,7 @@ def fitted_only(
 ) -> T_Callable | Callable[[T_Callable], T_Callable]:
     # noinspection GrazieInspection
     """
-    Decorator that ensures that the decorated method is only called if the object is
-    fitted.
+    Ensure the decorated method is only called if the object is fitted.
 
     The decorated method must be a method of a class that inherits from
     :class:`FittableMixin`, or implements a boolean property ``is_fitted``.
@@ -162,7 +159,7 @@ def fitted_only(
             raise not_fitted_error(f"{type(self).__name__} is not fitted")
         return method(self, *args, **kwargs)
 
-    return cast(T_Callable, _wrapper)
+    return cast("T_Callable", _wrapper)
 
 
 __tracker.validate()

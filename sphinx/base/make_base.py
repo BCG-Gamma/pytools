@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Sphinx documentation build script
+Sphinx documentation build script.
 """
 
 from __future__ import annotations
@@ -22,9 +22,8 @@ from make_util import get_package_version as _get_package_version
 from packaging import version as pkg_version
 
 DIR_SPHINX_ROOT = os.path.dirname(os.path.dirname(__file__))
-assert (
-    os.path.basename(DIR_SPHINX_ROOT) == "sphinx"
-), f"Sphinx root dir {DIR_SPHINX_ROOT!r} is named 'sphinx'"
+if os.path.basename(DIR_SPHINX_ROOT) != "sphinx":
+    raise RuntimeError(f"Sphinx root dir {DIR_SPHINX_ROOT!r} must be named 'sphinx'")
 
 # Sphinx commands
 CMD_SPHINX_BUILD = "sphinx-build"
@@ -41,7 +40,10 @@ PACKAGE_NAMES = [
     for package in os.listdir(DIR_PACKAGE_SRC)
     if os.path.isdir(os.path.join(DIR_PACKAGE_SRC, package))
 ]
-assert len(PACKAGE_NAMES) == 1, "only one package per Sphinx build is supported"
+if len(PACKAGE_NAMES) != 1:
+    raise RuntimeError(
+        f"only one package per Sphinx build is supported, but found: {PACKAGE_NAMES}"
+    )
 PROJECT_NAME = PACKAGE_NAMES[0]
 DIR_DOCS = os.path.join(DIR_REPO_ROOT, "docs")
 DIR_DOCS_VERSION = os.path.join(DIR_DOCS, "docs-version")
@@ -231,7 +233,7 @@ class GettingStartedDoc(Command):
         # modify links (step back needed as build will add subdirectory to paths)
         readme_data = readme_data.replace("sphinx/source/", "/")
         readme_data = re.sub(
-            r"\.\. Begin-Badges.*?\.\. End-Badges", "", readme_data, flags=re.S
+            r"\.\. Begin-Badges.*?\.\. End-Badges", "", readme_data, flags=re.DOTALL
         )
 
         with open(os.path.join(DIR_SPHINX_GENERATED, "release_notes.rst"), "w") as dst:
@@ -270,7 +272,7 @@ class FetchPkgVersions(Command):
         }
 
         version_data_as_js = (
-            f"const DOCS_VERSIONS = {json.dumps(version_data, indent=4,)}"
+            f"const DOCS_VERSIONS = {json.dumps(version_data, indent=4)}"
         )
 
         with open(FILE_JS_VERSIONS, "w") as f:
@@ -493,11 +495,9 @@ def make() -> None:
     executed_commands: set[Command] = set()
 
     for next_command_name in commands_passed:
-
         next_command: Command = available_commands[next_command_name]
 
         for prerequisite_command in next_command.get_prerequisites():
-
             if prerequisite_command not in executed_commands:
                 prerequisite_command.run()
                 executed_commands.add(prerequisite_command)
@@ -521,13 +521,12 @@ def quote_path(path: str) -> str:
     """
     if " " in path or "\t" in path:
         return f'"{path}"'
-    else:
-        return path
+    return path
 
 
 def is_azure_build() -> bool:
     """
-    Check if this is an Azure DevOps pipelines build
+    Check if this is an Azure DevOps pipelines build.
     """
     is_azure = "BUILD_REASON" in os.environ
 

@@ -51,7 +51,7 @@ class SingletonMeta(type):
         :param args: arguments to be passed on to the initializer of the base metaclass
         :param kwargs: keyword arguments to be passed on to the initializer of the
             base metaclass
-        """
+        """  # noqa: D205
         super().__init__(*args, **kwargs)
         cls.__instance_ref = None
 

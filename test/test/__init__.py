@@ -1,3 +1,3 @@
 """
-Test initialisation
+Test initialisation.
 """

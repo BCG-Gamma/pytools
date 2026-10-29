@@ -108,7 +108,7 @@ class DocValidator:
             name (including the module prefix) matches the given regular expression
         :param additional_tests: additional documentation tests to run on each API
             element
-        """
+        """  # noqa: D205
         self.root_dir = root_dir
         self.validate_protected = as_tuple(
             validate_protected or self.DEFAULT_VALIDATE_PROTECTED,
@@ -144,7 +144,6 @@ class DocValidator:
         :return: ``True`` if the validation was successful; ``False`` if the validation
             failed
         """
-
         modules = self._load_modules()
 
         if not modules:
@@ -168,7 +167,7 @@ class DocValidator:
 
     def _run_tests(self, definitions: Iterable[APIDefinition]) -> None:
         """
-        Run all validation tests on the given definitions, and store errors
+        Run all validation tests on the given definitions, and store errors.
 
         :param definitions: the definitions to run validation tests on
         """
@@ -202,8 +201,7 @@ class DocValidator:
                     lambda definition: not _pattern.match(definition.full_name),
                     definitions,
                 )
-            else:
-                return definitions
+            return definitions
 
         classes: list[NamedElementDefinition[type[Any]]] = list(
             _filter_excluded(kind=type, definition_type=NamedElementDefinition)

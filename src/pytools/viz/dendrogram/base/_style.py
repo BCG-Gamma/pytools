@@ -58,7 +58,6 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
         :param leaf_names: the names of the dendrogram leaf nodes
         :param kwargs: additional drawer-specific arguments
         """
-
         none_args: list[str] = [
             arg
             for arg, value in {
@@ -109,7 +108,6 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
         :param names: the names of all leaves
         :param weights: the weights of all leaves
         """
-        pass
 
     @abstractmethod
     def draw_link_leg(
@@ -134,7 +132,6 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
             position index than the current one
         :param tree_height: the total height of the linkage tree
         """
-        pass
 
     @abstractmethod
     def draw_link_connector(
@@ -162,7 +159,6 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
             position index than the current one
         :param tree_height: the total height of the linkage tree
         """
-        pass
 
 
 __tracker.validate()

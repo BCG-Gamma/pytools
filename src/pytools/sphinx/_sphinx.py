@@ -75,7 +75,6 @@ class SphinxCallback(metaclass=ABCMeta):
 
         :return: name of the event
         """
-        pass
 
     @property
     def app(self) -> Sphinx | None:
@@ -107,7 +106,6 @@ class SphinxCallback(metaclass=ABCMeta):
         :return: a listener ID that can be used as an argument to
             :meth:`~sphinx.application.Sphinx.disconnect`.
         """
-
         if self._app is not None:
             raise RuntimeError("already connected to a Sphinx application")
 
@@ -129,7 +127,6 @@ class SphinxCallback(metaclass=ABCMeta):
         """
         Disconnect this callback from its Sphinx application.
         """
-
         if self._app is None:
             raise RuntimeError("not connected to a Sphinx application")
 
@@ -141,14 +138,15 @@ class SphinxCallback(metaclass=ABCMeta):
 # noinspection SpellCheckingInspection
 class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
     """
-    Callback for low-level processing of objects in the document tree being built by
-    Sphinx.
+    Callback for low-level processing of objects in the document tree.
+
+    The document tree is being built by Sphinx.
     """
 
     @property
     def event(self) -> str:
         """
-        ``"object-description-transform"``
+        The name of the Sphinx event, ``"object-description-transform"``.
         """
         return "object-description-transform"
 
@@ -168,7 +166,6 @@ class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
         :param objtype: type of the object description
         :param contentnode: content for the object; can be modified in-place
         """
-        pass
 
     def __call__(
         self,
@@ -194,7 +191,7 @@ class AutodocProcessDocstring(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``"autodoc-process-docstring"``
+        The name of the Sphinx event, ``"autodoc-process-docstring"``.
         """
         return "autodoc-process-docstring"
 
@@ -222,7 +219,6 @@ class AutodocProcessDocstring(SphinxCallback, metaclass=ABCMeta):
             the auto directive
         :param lines: the lines of the docstring
         """
-        pass
 
     def __call__(
         self,
@@ -250,7 +246,7 @@ class AutodocBeforeProcessSignature(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``"autodoc-before-process-signature"``
+        The name of the Sphinx event, ``"autodoc-before-process-signature"``.
         """
         return "autodoc-before-process-signature"
 
@@ -263,7 +259,6 @@ class AutodocBeforeProcessSignature(SphinxCallback, metaclass=ABCMeta):
         :param obj: the object itself
         :param bound_method: indicates an object is bound method or not
         """
-        pass
 
     def __call__(
         self, app: Sphinx, obj: object, bound_method: bool
@@ -283,7 +278,7 @@ class AutodocProcessSignature(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``"autodoc-process-signature"``
+        The name of the Sphinx event, ``"autodoc-process-signature"``.
         """
         return "autodoc-process-signature"
 
@@ -317,7 +312,6 @@ class AutodocProcessSignature(SphinxCallback, metaclass=ABCMeta):
             `` -> <annotation>``, or ``None`` if there is no return annotation
         :return: a tuple with the revised signature and return annotation
         """
-        pass
 
     def __call__(
         self,
@@ -352,7 +346,7 @@ class AutodocSkipMember(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``"autodoc-skip-member"``
+        The name of the Sphinx event, ``"autodoc-skip-member"``.
         """
         return "autodoc-skip-member"
 
@@ -386,7 +380,6 @@ class AutodocSkipMember(SphinxCallback, metaclass=ABCMeta):
 
 
         """
-        pass
 
     def __call__(
         self,
@@ -414,7 +407,7 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``autodoc-process-bases``
+        The name of the Sphinx event, ``autodoc-process-bases``.
         """
         return "autodoc-process-bases"
 
@@ -435,7 +428,6 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
         :param bases: list of classes that the event handler can modify in place to
             change what Sphinx puts into the output
         """
-        pass
 
     def __call__(
         self, app: Sphinx, name: str, obj: object, options: object, bases: list[type]

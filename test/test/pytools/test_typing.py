@@ -6,15 +6,15 @@ import typing
 from collections.abc import AsyncIterable, AsyncIterator, Iterable, Iterator, Mapping
 from collections.abc import AsyncIterable as AsyncIterable_typing
 from collections.abc import AsyncIterator as AsyncIterator_typing
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Never, TypeVar
 
 import pytest
-from typing_extensions import Never
 
 from pytools.typing import get_generic_instance, issubclass_generic
+from pytools.typing._typing import _SPECIAL_GENERIC_BASES
 
-Iterable_typing = getattr(typing, "Iterable")
-Iterator_typing = getattr(typing, "Iterator")
+Iterable_typing = typing.Iterable
+Iterator_typing = typing.Iterator
 
 
 T = TypeVar("T")
@@ -79,19 +79,23 @@ def test_issubclass_generic() -> None:
 
     with pytest.raises(TypeError, match=r"^Unsupported type construct: tuple\["):
         issubclass_generic(
-            CRet[tuple[B, ...]], BRet[tuple[A, ...]]  # type: ignore[type-arg]
+            CRet[tuple[B, ...]],  # type: ignore[type-arg]
+            BRet[tuple[A, ...]],
         )
     with pytest.raises(TypeError, match=r"^Unsupported type construct: tuple\["):
         assert issubclass_generic(
-            CRet[tuple[A, B]], BRet[tuple[A, B]]  # type: ignore[type-arg]
+            CRet[tuple[A, B]],  # type: ignore[type-arg]
+            BRet[tuple[A, B]],  # type: ignore[type-arg]
         )
     with pytest.raises(TypeError, match=r"^Unsupported type construct: tuple\["):
         assert not issubclass_generic(
-            CRet[tuple[A, B]], BRet[tuple[A, Any]]  # type: ignore[type-arg]
+            CRet[tuple[A, B]],  # type: ignore[type-arg]
+            BRet[tuple[A, Any]],
         )
     with pytest.raises(TypeError, match=r"^Unsupported type construct: tuple\["):
         assert not issubclass_generic(
-            CRet[tuple[A, ...]], BRet[tuple[B, ...]]  # type: ignore[type-arg]
+            CRet[tuple[A, ...]],
+            BRet[tuple[B, ...]],  # type: ignore[type-arg]
         )
 
     assert issubclass_generic(AsyncIterator[int], AsyncIterable[int])
@@ -152,3 +156,12 @@ def test_get_generic_instance() -> None:
     ]
     assert get_generic_instance(Iterator_typing[int], Iterable) == [Iterable[int]]
     assert get_generic_instance(Iterator[int], Iterable_typing) == [Iterable[int]]
+
+
+def test_special_generic_bases() -> None:
+    """
+    Test that the special cases of generic bases are consistent with the class
+    hierarchy, i.e., each special generic base is the only base of its origin.
+    """
+    for origin, special_generic_base in _SPECIAL_GENERIC_BASES.items():
+        assert origin.__bases__ == (special_generic_base,)

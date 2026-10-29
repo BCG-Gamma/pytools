@@ -43,18 +43,18 @@ VT = TypeVar("VT")
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class ListWithExpressionRepr(HasExpressionRepr, list[T], Generic[T]):
     """
     A list that formats its string representation as an expression.
     """
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return ListLiteral(*self)
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class TupleWithExpressionRepr(
     HasExpressionRepr, tuple[Unpack[Ts]], Generic[Unpack[Ts]]
 ):
@@ -63,27 +63,27 @@ class TupleWithExpressionRepr(
     """
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return TupleLiteral(*self)
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class SetWithExpressionRepr(HasExpressionRepr, set[T], Generic[T]):
     """
     A set that formats its string representation as an expression.
     """
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return SetLiteral(*self) if self else Id(set)()
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class DictWithExpressionRepr(HasExpressionRepr, dict[KT, VT], Generic[KT, VT]):
     """
     A dictionary that formats its string representation as an expression.
     """
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return DictLiteral(*self.items())

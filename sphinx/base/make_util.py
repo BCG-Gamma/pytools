@@ -13,7 +13,7 @@ RE_VERSION_DECLARATION = re.compile(r"\b__version__\s*=\s*(?:\"([^\"]*)\"|'([^']
 
 def get_package_version(package_path: str) -> pkg_version.Version:
     """
-    Retrieve the package version for the project from __init__
+    Retrieve the package version for the project from ``__init__.py``.
 
     :param package_path: the root directory of the package
     """
@@ -33,13 +33,12 @@ def get_package_version(package_path: str) -> pkg_version.Version:
     if len(matches) == 0:
         raise RuntimeError(f"No valid __version__ declaration found in {init_path}")
 
-    elif len(matches) > 1:
+    if len(matches) > 1:
         raise RuntimeError(
             f"Multiple conflicting __version__ declarations found in {init_path}: "
             f"{matches}"
         )
 
-    else:
-        package_version = next(iter(matches))
+    package_version = next(iter(matches))
 
     return pkg_version.parse(package_version)
