@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`pytools` (PyPI/conda dist name `gamma-pytools`) is BCG GAMMA's library of general ML and visualisation utilities: API development tools, expression building/rendering, fitting, joblib-based parallelisation, a lean MVC framework for visualisations (matplotlib / HTML / text), and more. It supports Python >=3.10 and is a dependency of other Facet projects. Source is in `src/pytools/`, tests in `test/test/pytools/`.
+`pytools` (PyPI/conda dist name `gamma-pytools`) is BCG GAMMA's library of general ML and visualisation utilities: API development tools, expression building/rendering, fitting, joblib-based parallelisation, a lean MVC framework for visualisations (matplotlib / HTML / text), and more. It supports Python >=3.11 and is a dependency of other Facet projects. Source is in `src/pytools/`, tests in `test/test/pytools/`.
 
 ## Commands
 
@@ -26,9 +26,8 @@ Lint / format / type check (all run via pre-commit; hook versions are pinned in 
 
 ```sh
 pre-commit run --all-files
-black src test            # black is pinned via required-version in pyproject.toml; line length 88
-isort src test            # profile=black, config in tox.ini
-flake8 --config tox.ini src test
+ruff check src test       # lint (select = ALL, minus rules that conflict with other rules; config in pyproject.toml)
+ruff format src test      # formatter, line length 88
 mypy --config-file pyproject.toml src/ test/ sphinx/   # strict mode
 ```
 
@@ -69,7 +68,7 @@ Runtime dependency ranges are in `pyproject.toml` (`[tool.flit.metadata]`); `[bu
 
 ### CI and releasing
 
-`azure-pipelines.yml` runs on pushes to `3.0.x` and `release/*`, on PRs targeting either, and nightly on `3.0.x`; a push to a `dev/*` branch alone does not trigger it. The full build matrix (min/default/max dependencies on Python 3.10/3.13/3.14, conda and tox) runs for PRs from `dev/*` or `release/*` branches and for the nightly build, so config problems can first show up on a `dev/*` PR. Other PRs run only a three-job essential subset, and only if build config files (`pyproject.toml`, `tox.ini`, `make.py`, ...) changed. The build tool versions installed by the tox jobs (`tox`, `flit`) must work on the newest Python in the matrix. Whenever the `flit` command line is installed with pip, also pin `flit_core>=2,<4` (as in `[build-system]` of `pyproject.toml`): `flit` itself does not limit `flit_core`, and flit_core 4 rejects the `[tool.flit.metadata]` table, so `flit install` and `flit publish` fail.
+`azure-pipelines.yml` runs on pushes to `3.0.x` and `release/*`, on PRs targeting either, and nightly on `3.0.x`; a push to a `dev/*` branch alone does not trigger it. The full build matrix (min/default/max dependencies on Python 3.11/3.13/3.14, conda and tox) runs for PRs from `dev/*` or `release/*` branches and for the nightly build, so config problems can first show up on a `dev/*` PR. Other PRs run only a three-job essential subset, and only if build config files (`pyproject.toml`, `tox.ini`, `make.py`, ...) changed. The build tool versions installed by the tox jobs (`tox`, `flit`) must work on the newest Python in the matrix. Whenever the `flit` command line is installed with pip, also pin `flit_core>=2,<4` (as in `[build-system]` of `pyproject.toml`): `flit` itself does not limit `flit_core`, and flit_core 4 rejects the `[tool.flit.metadata]` table, so `flit install` and `flit publish` fail.
 
 Publishing (anaconda.org, PyPI, GitHub release, docs to github-pages) happens only for builds of a `release/*` branch, i.e. after the `dev/<version>` PR is merged, never during the PR build itself. The only branch prefixes the pipeline recognises are `dev/` and `release/`; the `develop` branch is legacy.
 

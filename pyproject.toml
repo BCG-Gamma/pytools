@@ -23,7 +23,7 @@ requires = [
     "typing_extensions ~=4.1",
 ]
 
-requires-python = ">=3.10,<4a"
+requires-python = ">=3.11,<4a"
 
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -35,7 +35,6 @@ classifiers = [
     "Operating System :: Unix",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -75,7 +74,7 @@ joblib = "~=1.0.1"
 matplotlib = "~=3.6.3"
 numpy = ">=1.23.5,<1.24a"  # cannot use ~= due to conda bug
 pandas = "~=1.5.3"
-python = ">=3.10.18,<3.11a"    # cannot use ~= due to conda bug
+python = ">=3.11,<3.12a"  # cannot use ~= due to conda bug
 scipy = "~=1.9.3"
 typing_inspect = "~=0.7.1"
 typing_extensions = "~=4.1.0"
@@ -91,27 +90,49 @@ scipy = "~=1.12"
 typing_inspect = "~=0.7"
 typing_extensions = "~=4.3"
 
-[tool.black]
-required-version = '26.10.1'
+[tool.ruff]
 line-length = 88
-target_version = ['py311']
-include = '\.pyi?$'
-exclude = '''
-(
-  /(
-      \.eggs         # exclude a few common directories in the
-    | \.git          # root of the project
-    | \.hg
-    | \.mypy_cache
-    | \.tox
-    | \.venv
-    | data
-    | docs
-    | notebooks
-    | sphinx
-  )/
-)
-'''
+target-version = "py311"
+src = ["src", "test"]
+
+[tool.ruff.format]
+exclude = ["data", "docs", "notebooks", "sphinx"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+# we enable all rules, and disable only the following:
+ignore = [
+    # rules that are mutually exclusive with another rule or with the formatter
+    "D203",    # one-blank-line-before-class: conflicts with D211
+    "D212",    # multi-line-summary-first-line: conflicts with D213
+    "COM812",  # missing-trailing-comma: conflicts with the formatter
+    "ISC001",  # single-line-implicit-string-concatenation: conflicts with the formatter
+
+    # rules disabled by project convention, or because they are redundant
+    # D200: unnecessary-multiline-docstring; we deliberately put the quotes of all
+    # docstrings on their own lines, even if the text fits on one line, for legibility
+    # and a uniform look
+    "D200",
+
+    # D400: missing-trailing-period; redundant, as D415 (missing-terminal-punctuation)
+    # reports every violation of D400, and accepts "?" and "!" in addition to "."
+    "D400",
+]
+
+# D205 (missing-blank-line-after-summary) is not disabled globally, but suppressed with
+# "# noqa: D205" on the docstrings of constructors (__init__, and __new__ where it takes
+# the place of __init__). By convention, the docstring of a constructor only lists the
+# parameters (:param ...); the summary and the description live in the class docstring,
+# so the constructor docstring has no summary line that could be followed by a blank
+# line.
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F403"]  # public modules are re-exported via star imports
+"test/**" = ["S101"]  # pytest tests are written using assert statements
+
+[tool.ruff.lint.isort]
+known-local-folder = ["pytools", "test"]
+case-sensitive = true
 
 [tool.mypy]
 show_error_codes = true

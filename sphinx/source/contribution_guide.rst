@@ -19,8 +19,9 @@ required development dependencies in the ``pytools-develop`` environment.
 
 Pre-commit hooks
 ~~~~~~~~~~~~~~~~
-This project uses a number of pre-commit hooks such as black and flake8 to enforce
-uniform coding standards in all commits. Before committing code, please run
+This project uses a number of pre-commit hooks such as ruff (linting, import sorting and
+formatting) and mypy to enforce uniform coding standards in all commits. Before
+committing code, please run
 
 .. code-block:: sh
 
@@ -351,9 +352,9 @@ files:
   from pytools `make.py <https://github.com/BCG-X-Official/pytools/blob/3.0.x/make.py>`__
   which is a build script that wraps the package build, as well as exposing the matrix
   dependency definitions specified in the ``pyproject.toml`` as environment variables
-- ``pyproject.toml``: metadata for PyPI, build settings and package dependencies
-- ``tox.ini``: contains configurations for tox, testenv, flake8, isort, coverage report,
-  and pytest
+- ``pyproject.toml``: metadata for PyPI, build settings, package dependencies, and the
+  ruff and mypy configurations
+- ``tox.ini``: contains configurations for tox, testenv, coverage report, and pytest
 - ``condabuild/recipe.yaml``: metadata for conda, build settings and package dependencies
   (conda packages are built using `rattler-build <https://rattler.build/>`__)
 
@@ -430,7 +431,8 @@ targeting either, and nightly on the baseline branch. Pushing to a ``dev/*`` bra
 does not start a pipeline by itself; the pipeline runs once a pull request is opened.
 The pipeline is divided into the following stages:
 
-* **code_quality_checks**: perform code quality checks for isort, black and flake8.
+* **code_quality_checks**: run all pre-commit hooks (ruff, mypy, etc.) on the entire
+  code base.
 * **detect_build_config_changes**: detect whether the build configuration as specified
   in the ``pyproject.yml`` has been modified. If it has, then a build test is run.
 * **Unit tests**: runs all unit tests and then publishes test results and coverage.
