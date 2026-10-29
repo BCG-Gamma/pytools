@@ -10,10 +10,10 @@ from abc import ABCMeta
 from io import StringIO
 from typing import Any, Generic, TextIO, TypeVar, cast
 
-from ..api import appenddoc, inheritdoc
 from ._notebook import is_running_in_notebook
 from ._viz import ColoredStyle
 from .color import ColorScheme, RgbColor
+from pytools.api import appenddoc, inheritdoc
 
 log = logging.getLogger(__name__)
 

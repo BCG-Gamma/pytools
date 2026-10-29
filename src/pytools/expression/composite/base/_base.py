@@ -5,11 +5,11 @@ Implementation of :mod:`pytools.expression.composite.base`.
 import logging
 from typing import Any
 
-from ....api import AllTracker, inheritdoc
-from ... import Expression
-from ...atomic import Epsilon, Id
-from ...base import SimplePrefixExpression
-from ...operator import BinaryOperator, UnaryOperator
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression import Expression
+from pytools.expression.atomic import Epsilon, Id
+from pytools.expression.base import SimplePrefixExpression
+from pytools.expression.operator import BinaryOperator, UnaryOperator
 
 log = logging.getLogger(__name__)
 
@@ -138,7 +138,7 @@ class LambdaDefinition(SimplePrefixExpression):
         elif len(params) == 1:
             params_expression = params[0]
         else:
-            from .. import BinaryOperation
+            from pytools.expression.composite import BinaryOperation
 
             params_expression = BinaryOperation(BinaryOperator.COMMA, *params)
         super().__init__(prefix=params_expression, body=body)

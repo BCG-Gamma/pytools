@@ -9,16 +9,16 @@ from abc import ABCMeta, abstractmethod
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
-from ...api import AllTracker, inheritdoc
-from .. import Expression, ExpressionAlias, ExpressionFormatter
-from ..base import (
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression import Expression, ExpressionAlias, ExpressionFormatter
+from pytools.expression.base import (
     AtomicExpression,
     BracketPair,
     BracketedExpression,
     InfixExpression,
     PrefixExpression,
 )
-from ..operator import BinaryOperator
+from pytools.expression.operator import BinaryOperator
 
 log = logging.getLogger(__name__)
 
@@ -98,7 +98,7 @@ class TextualForm:
         :param expression: the expression to be transformed
         :return: the resulting textual form
         """
-        from ..atomic import Epsilon
+        from pytools.expression.atomic import Epsilon
 
         if expression is Epsilon():
             return EMPTY_FORM
@@ -530,7 +530,7 @@ class InfixForm(ComplexForm):
         :param expression: the infix expression to render the text from
         :return: the resulting textual form
         """
-        from ..atomic import Epsilon
+        from pytools.expression.atomic import Epsilon
 
         subexpressions = expression.subexpressions_
         n_subexpressions = len(subexpressions)

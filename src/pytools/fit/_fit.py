@@ -8,7 +8,7 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Callable
 from typing import Any, Generic, TypeVar, cast, overload
 
-from ..api import AllTracker
+from pytools.api import AllTracker
 
 log = logging.getLogger(__name__)
 

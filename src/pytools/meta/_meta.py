@@ -9,7 +9,7 @@ from abc import ABCMeta
 from typing import Any
 from weakref import ReferenceType
 
-from ..api import AllTracker
+from pytools.api import AllTracker
 
 log = logging.getLogger(__name__)
 

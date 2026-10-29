@@ -9,9 +9,9 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable
 from typing import Any, Generic, TypeVar
 
-from ...api import AllTracker, inheritdoc
-from .. import Expression, HasExpressionRepr, make_expression
-from ..operator import BinaryOperator, Operator
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression import Expression, HasExpressionRepr, make_expression
+from pytools.expression.operator import BinaryOperator, Operator
 
 log = logging.getLogger(__name__)
 
@@ -162,7 +162,7 @@ class BracketPair(HasExpressionRepr):
 
     def to_expression(self) -> Expression:
         """See superclass."""
-        from ..atomic import Id
+        from pytools.expression.atomic import Id
 
         return Id(BracketPair.__name__)(opening=self.opening, closing=self.closing)
 
@@ -229,8 +229,8 @@ class CollectionLiteral(BracketedExpression):
         :param brackets: the brackets enclosing the collection
         :param elements: the elements of the collection
         """  # noqa: D205
-        from ..atomic import Epsilon
-        from ..composite import BinaryOperation
+        from pytools.expression.atomic import Epsilon
+        from pytools.expression.composite import BinaryOperation
 
         elements_tuple: tuple[Expression, ...] = tuple(map(make_expression, elements))
 

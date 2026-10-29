@@ -11,12 +11,12 @@ import numpy.typing as npt
 from matplotlib.axes import Axes
 from matplotlib.colors import LogNorm
 
-from ...api import AllTracker, inheritdoc
-from ...text import CharacterMatrix
-from .. import ColorbarMatplotStyle, MatplotStyle, TextStyle
-from ..color import MatplotColorScheme, RgbaColor
-from ..util import FittedText, PercentageFormatter
 from .base import DendrogramStyle
+from pytools.api import AllTracker, inheritdoc
+from pytools.text import CharacterMatrix
+from pytools.viz import ColorbarMatplotStyle, MatplotStyle, TextStyle
+from pytools.viz.color import MatplotColorScheme, RgbaColor
+from pytools.viz.util import FittedText, PercentageFormatter
 
 log = logging.getLogger(__name__)
 

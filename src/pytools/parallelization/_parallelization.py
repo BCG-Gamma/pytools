@@ -15,7 +15,7 @@ from typing import Any, Generic, Self, TypeVar, cast
 
 import joblib
 
-from ..api import AllTracker, as_tuple, inheritdoc
+from pytools.api import AllTracker, as_tuple, inheritdoc
 
 log = logging.getLogger(__name__)
 

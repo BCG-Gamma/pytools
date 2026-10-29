@@ -126,6 +126,20 @@ ignore = [
 # so the constructor docstring has no summary line that could be followed by a blank
 # line.
 
+[tool.ruff.lint.flake8-tidy-imports]
+# TID252 bans relative imports of parent packages (from ..x import y). The full import
+# style of the source code is:
+# - __init__.py files contain only star imports from private modules or packages in
+#   the same folder (from ._x import *), which export the public symbols declared in
+#   __all__
+# - star imports are used nowhere else
+# - other files may use relative imports for modules in the same folder
+#   (from ._x import y, from .x import y)
+# - all other imports, including imports of parent packages, are absolute
+# ruff cannot restrict star imports to __init__.py files and private modules, so
+# these rules are enforced by test_import_style.py
+ban-relative-imports = "parents"
+
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F403"]  # public modules are re-exported via star imports
 "test/**" = ["S101"]  # pytest tests are written using assert statements

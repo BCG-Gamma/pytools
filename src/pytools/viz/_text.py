@@ -7,8 +7,8 @@ import sys
 from abc import ABCMeta
 from typing import Any, TextIO
 
-from ..api import AllTracker, inheritdoc
 from ._viz import DrawingStyle
+from pytools.api import AllTracker, inheritdoc
 
 log = logging.getLogger(__name__)
 

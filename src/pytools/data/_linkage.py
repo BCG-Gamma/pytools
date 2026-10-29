@@ -16,10 +16,10 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
-from ..api import AllTracker, inheritdoc
-from ..expression import Expression, HasExpressionRepr
-from ..expression.atomic import Id
 from .linkage import LeafNode, LinkageNode, Node
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression import Expression, HasExpressionRepr
+from pytools.expression.atomic import Id
 
 #
 # Exported names

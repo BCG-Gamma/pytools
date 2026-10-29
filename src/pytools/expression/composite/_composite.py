@@ -9,10 +9,15 @@ import logging
 from abc import ABCMeta
 from typing import Any, TypeVar, cast
 
-from ...api import AllTracker, inheritdoc
-from .. import Expression, ExpressionAlias, make_expression
-from ..atomic import Epsilon, Id
-from ..base import (
+from .base import (
+    DictEntry,
+    KeywordArgument,
+    LambdaDefinition,
+)
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression import Expression, ExpressionAlias, make_expression
+from pytools.expression.atomic import Epsilon, Id
+from pytools.expression.base import (
     BracketPair,
     CollectionLiteral,
     InfixExpression,
@@ -20,8 +25,7 @@ from ..base import (
     Operation,
     SimplePrefixExpression,
 )
-from ..operator import BinaryOperator, UnaryOperator
-from .base import DictEntry, KeywordArgument, LambdaDefinition
+from pytools.expression.operator import BinaryOperator, UnaryOperator
 
 log = logging.getLogger(__name__)
 

@@ -52,6 +52,8 @@ This is the central convention of the codebase. Each subpackage (`api`, `data`, 
 
 The package's `__init__.py` then does `from ._x import *`. `pytools.api.AllTracker` (in `src/pytools/api/_alltracker.py`) enforces this: it rejects unlisted public definitions, exported global constants, and re-exported imports unless explicitly allowed via `allow_global_constants` / `allow_imported_definitions`. It also resolves forward type references in annotations via `update_forward_references` (using `typing.get_type_hints`), which is sensitive to Python version changes. When adding public symbols, follow this pattern, or imports will fail at module load.
 
+**Import style.** `__init__.py` files contain only star imports from private modules or packages in the same folder (`from ._x import *`), and star imports are used nowhere else. Other files may use relative imports for modules in the same folder (`from ._x import y`, `from .x import y`); imports of parent packages and of other packages are absolute (`from pytools.api import AllTracker`). Ruff's `TID252` bans the parent-relative imports; `test/test/pytools/test_import_style.py` enforces the rest.
+
 ### Subpackages
 
 - `api` — decorators (`@subsdoc`, `@inheritdoc`, `@appenddoc`, ...), runtime validation helpers, `AllTracker`, and the docstring validator.

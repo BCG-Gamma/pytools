@@ -11,8 +11,8 @@ from collections.abc import Callable, Iterable
 from multiprocessing import Lock
 from typing import AbstractSet, Any, Generic, Self, TypeVar, cast
 
-from ..api import AllTracker, inheritdoc
 from .color import ColorScheme
+from pytools.api import AllTracker, inheritdoc
 
 log = logging.getLogger(__name__)
 

@@ -10,9 +10,9 @@ from collections.abc import Iterable, Mapping
 from importlib import import_module
 from typing import Any, Self, TypeVar, final
 
-from ..api import get_init_params, inheritdoc
-from ..expression import Expression, HasExpressionRepr
-from ..expression.atomic import Id
+from pytools.api import get_init_params, inheritdoc
+from pytools.expression import Expression, HasExpressionRepr
+from pytools.expression.atomic import Id
 
 log = logging.getLogger(__name__)
 

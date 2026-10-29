@@ -9,8 +9,8 @@ from collections import Counter
 from collections.abc import Iterable
 from typing import Generic, TypeVar
 
-from ...repr import HasDictRepr
 from ._category import Category
+from pytools.repr import HasDictRepr
 
 log = logging.getLogger(__name__)
 

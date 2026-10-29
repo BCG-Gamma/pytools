@@ -17,12 +17,12 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import FixedLocator, Formatter, FuncFormatter, NullLocator
 from packaging import version
 
-from ...data import Matrix
-from .. import ColorbarMatplotStyle, Drawer, TextStyle
-from ..color import MatplotColorScheme, RgbColor
-from ..util import FittedText, PercentageFormatter
 from .base import MatrixStyle
 from pytools.api import AllTracker, inheritdoc
+from pytools.data import Matrix
+from pytools.viz import ColorbarMatplotStyle, Drawer, TextStyle
+from pytools.viz.color import MatplotColorScheme, RgbColor
+from pytools.viz.util import FittedText, PercentageFormatter
 
 log = logging.getLogger(__name__)
 

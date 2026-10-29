@@ -11,8 +11,8 @@ from typing import Any, TypeVar
 import numpy as np
 import numpy.typing as npt
 
-from ..api import AllTracker, as_list, inheritdoc
 from .operator import BinaryOperator, UnaryOperator
+from pytools.api import AllTracker, as_list, inheritdoc
 
 log = logging.getLogger(__name__)
 

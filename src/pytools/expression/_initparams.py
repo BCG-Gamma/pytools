@@ -6,7 +6,7 @@ import logging
 from collections.abc import Collection
 from typing import Any
 
-from ..api import get_init_params
+from pytools.api import get_init_params
 from pytools.expression import Expression
 from pytools.expression.atomic import Id
 

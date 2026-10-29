@@ -20,15 +20,15 @@ from typing import Any, ForwardRef, Generic, TypeVar, Union, cast, get_type_hint
 
 import typing_inspect
 
-from ...api import (
+from pytools.api import (
     AllTracker,
     inheritdoc,
     public_module_prefix,
     subsdoc,
     update_forward_references,
 )
-from ...meta import SingletonABCMeta
-from .. import (
+from pytools.meta import SingletonABCMeta
+from pytools.sphinx import (
     AutodocBeforeProcessSignature,
     AutodocProcessDocstring,
     AutodocProcessSignature,

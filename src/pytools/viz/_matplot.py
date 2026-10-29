@@ -20,9 +20,9 @@ from matplotlib.legend import Legend
 from matplotlib.ticker import Formatter
 from packaging.version import Version
 
-from ..api import AllTracker, as_list, inheritdoc
 from ._viz import ColoredStyle
 from .color import MatplotColorScheme, RgbaColor
+from pytools.api import AllTracker, as_list, inheritdoc
 
 log = logging.getLogger(__name__)
 

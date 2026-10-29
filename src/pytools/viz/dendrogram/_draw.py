@@ -6,12 +6,12 @@ import logging
 from collections.abc import Iterable
 from typing import Any, NamedTuple
 
-from ...api import AllTracker, inheritdoc
-from ...data import LinkageTree
-from ...data.linkage import Node
-from .. import Drawer
 from ._style import DendrogramMatplotStyle, DendrogramReportStyle
 from .base import DendrogramStyle
+from pytools.api import AllTracker, inheritdoc
+from pytools.data import LinkageTree
+from pytools.data.linkage import Node
+from pytools.viz import Drawer
 
 log = logging.getLogger(__name__)
 

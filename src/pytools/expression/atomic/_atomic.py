@@ -10,9 +10,9 @@ from collections.abc import MutableMapping
 from typing import Any, Generic, TypeVar
 from weakref import WeakValueDictionary
 
-from ...api import AllTracker, inheritdoc
-from ...meta import SingletonMeta
-from ..base import AtomicExpression
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression.base import AtomicExpression
+from pytools.meta import SingletonMeta
 
 log = logging.getLogger(__name__)
 
