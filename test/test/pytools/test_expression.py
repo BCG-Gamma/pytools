@@ -31,7 +31,8 @@ def test_base_import() -> None:
     """
     Test if the expression base package can be imported without errors.
     """
-    from pytools.expression import base
+    # the test is meant to fail on its own if the import fails
+    from pytools.expression import base  # noqa: PLC0415
 
     assert base.AtomicExpression is not None
 

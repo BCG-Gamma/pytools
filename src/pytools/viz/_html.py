@@ -117,7 +117,8 @@ class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=A
 
         # if we are in a notebook, display the HTML
         if self._send_to_notebook:
-            from IPython.display import HTML, display
+            # IPython is an optional dependency, only needed in a notebook
+            from IPython.display import HTML, display  # noqa: PLC0415
 
             display(HTML(cast("StringIO", self.out).getvalue()))
 

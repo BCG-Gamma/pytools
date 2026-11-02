@@ -3,11 +3,21 @@
 import logging
 import typing
 from collections.abc import Iterable
-from typing import Any, Generic, TypeVar
+from typing import Any, ForwardRef, Generic, TypeVar
 
 import pytest
 
 from pytools.repr import JsonLike
+from pytools.sphinx.util import (
+    DocumentTypeAliases,
+    ResolveTypeVariables,
+    TrackCurrentClass,
+    format_type_alias,
+)
+from pytools.sphinx.util._util import (
+    _copy_generic_type_with_arguments,
+    _substitute_generic_type_arguments,
+)
 from pytools.viz import Drawer
 from pytools.viz.distribution import ECDFDrawer
 from pytools.viz.distribution.base import ECDFStyle
@@ -43,8 +53,6 @@ class C(B[str, T]):
 
 # noinspection PyUnresolvedReferences
 def test_resolve_generic_class_parameters() -> None:
-    from pytools.sphinx.util import ResolveTypeVariables, TrackCurrentClass
-
     sphinx = type("Sphinx", (object,), {})()
 
     track_current_class = TrackCurrentClass()
@@ -118,8 +126,6 @@ def test_copy_generic_type_with_arguments_not_generic() -> None:
     """
     Test that copying type arguments requires a generic type expression.
     """
-    from pytools.sphinx.util._util import _copy_generic_type_with_arguments
-
     with pytest.raises(TypeError, match=r"expected a generic type expression"):
         _copy_generic_type_with_arguments(int, ())
 
@@ -128,8 +134,6 @@ def test_type_alias_formatting() -> None:
     """
     Test that exported type aliases are formatted as cross-references.
     """
-    from pytools.sphinx.util import format_type_alias
-
     assert format_type_alias(JsonLike, None) == ":py:data:`~pytools.repr.JsonLike`"
     assert format_type_alias(int | str, None) is None
     assert format_type_alias(dict[str, JsonLike], None) is None
@@ -139,8 +143,6 @@ def test_type_alias_documentation() -> None:
     """
     Test that the type aliases exported by a module are added to its documentation.
     """
-    from pytools.sphinx.util import DocumentTypeAliases
-
     processor = DocumentTypeAliases()
 
     lines = ["Module docstring."]
@@ -181,9 +183,6 @@ def test_type_alias_substitution() -> None:
     """
     Test that exported aliases are replaced by forward references to themselves.
     """
-    from typing import ForwardRef
-
-    from pytools.sphinx.util._util import _substitute_generic_type_arguments
 
     def substitute_type_vars(type_expression: Any) -> Any:
         # recurse into the type arguments, as the callers of the function do

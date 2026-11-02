@@ -12,6 +12,7 @@ import itertools
 import logging
 import re
 import sys
+import traceback
 import typing
 from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Generator, Iterable, Mapping
@@ -253,7 +254,8 @@ class AddInheritance(AutodocProcessDocstring):
             if sys.version_info >= (3, 14):
                 # ForwardRef no longer caches its value; evaluate it on demand, and
                 # get the unresolved reference back if it cannot be evaluated
-                import annotationlib
+                # annotationlib only exists on Python 3.14 and later
+                import annotationlib  # noqa: PLC0415
 
                 cls = cls.evaluate(format=annotationlib.Format.FORWARDREF)
                 if isinstance(cls, ForwardRef):
@@ -1219,8 +1221,6 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
             except Exception as e:
                 log.error(f"failed to update forward references for {name}: {e}")
                 # print the traceback to the console
-                import traceback
-
                 traceback.print_exc()
 
                 raise

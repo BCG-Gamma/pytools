@@ -1,5 +1,9 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
+# PLC0415 (import-outside-top-level) is disabled for this module: its tests check that
+# the modules can be imported, so the imports must happen inside the tests.
+# ruff: noqa: PLC0415
+
 """
 Test the pytools.viz module.
 """

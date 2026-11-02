@@ -35,7 +35,7 @@ def is_running_in_notebook() -> bool:
         # check for the presence of the "google.colab" module
         try:
             # noinspection PyUnresolvedReferences
-            import google.colab  # noqa: F401
+            import google.colab  # noqa: F401, PLC0415
 
             return True
         except ImportError:

@@ -373,7 +373,8 @@ class AllTracker:
 
         if annotations is None and sys.version_info >= (3, 14):
             # annotations are evaluated lazily and have not been accessed yet
-            import annotationlib
+            # annotationlib only exists on Python 3.14 and later
+            import annotationlib  # noqa: PLC0415
 
             module = sys.modules.get(self._module)
             if module is not None:

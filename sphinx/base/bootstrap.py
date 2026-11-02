@@ -1,5 +1,12 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
+# PLC0415 (import-outside-top-level) is disabled for this module: the projects using
+# pytools to build their documentation download this script and run it with exec() in
+# the globals of their own make script, so it must be self-contained. Its imports are
+# local to the code that uses them, and the import of make_base needs the pytools
+# sphinx folder to be added to the python path first.
+# ruff: noqa: PLC0415
+
 
 def run_make(*, branch: str, working_directory: str) -> None:
 

@@ -14,6 +14,7 @@ import shutil
 import sys
 from typing import Any
 
+from make_util import get_package_version
 from sphinx.application import Sphinx
 
 logging.basicConfig(level=logging.INFO)
@@ -36,8 +37,6 @@ def set_config(
     """
     Add required modules to the python path, and set custom configuration options.
     """
-    from make_util import get_package_version
-
     globals_["project"] = project
     globals_["version"] = str(
         get_package_version(package_path=os.path.join(_dir_src, project))
@@ -73,7 +72,9 @@ def _document_type_aliases(globals_: dict[str, Any]) -> None:
     # of expanding them. This requires a version of pytools that supports exported type
     # aliases; otherwise, aliases are expanded in type hints.
     try:
-        from pytools.sphinx.util import format_type_alias
+        # pytools is only importable after set_config() has added the package
+        # sources to the python path
+        from pytools.sphinx.util import format_type_alias  # noqa: PLC0415
     except ImportError:
         _log.info("type aliases will not be named: pytools version is too old")
         return
@@ -217,7 +218,9 @@ def setup(app: Sphinx) -> None:
 
 
 def _connect_callbacks(app: Sphinx) -> None:
-    from pytools.sphinx.util import (
+    # pytools is only importable after set_config() has added the package sources
+    # to the python path
+    from pytools.sphinx.util import (  # noqa: PLC0415
         AddInheritance,
         CollapseModulePathsInDocstring,
         CollapseModulePathsInSignature,

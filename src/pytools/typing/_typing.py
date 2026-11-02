@@ -549,11 +549,9 @@ def _get_origin_parameters(
     :param generic_instance: the class to get the type parameters of
     :return: the type parameters of the class
     """
-    from typing import Optional, Union
-
     # We do not support union types
     origin = get_origin(generic_instance)
-    if origin in {Union, Optional}:
+    if origin in {typing.Union, typing.Optional}:
         msg = f"Union types are not supported: {generic_instance}"
         raise TypeError(msg)
 

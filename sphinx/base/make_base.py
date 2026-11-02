@@ -549,7 +549,9 @@ def version_string_to_url(version: pkg_version.Version) -> str:
 
 
 def check_sphinx_version() -> None:
-    import sphinx
+    # Sphinx is only needed, and only required to be installed, for building the
+    # docs, not for the other make commands
+    import sphinx  # noqa: PLC0415
 
     sphinx_version = pkg_version.parse(sphinx.__version__)  # type: ignore[attr-defined]
     if sphinx_version < pkg_version.parse("4.5"):
