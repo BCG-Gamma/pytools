@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Dendrogram styles.
 """
@@ -306,11 +308,11 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
             )
         )
         t.set_bbox(
-            dict(
-                facecolor=fill_color,
-                linewidth=0.0,
-                pad=t.get_fontsize() * self._TEXT_PADDING_RATIO,
-            )
+            {
+                "facecolor": fill_color,
+                "linewidth": 0.0,
+                "pad": t.get_fontsize() * self._TEXT_PADDING_RATIO,
+            }
         )
 
 

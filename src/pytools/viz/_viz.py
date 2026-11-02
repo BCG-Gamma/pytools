@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 The GAMMA visualization library.
 
@@ -348,7 +350,7 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
         :param data: the data to be rendered
         :returns: the style attributes for the given data object
         """
-        return dict()
+        return {}
 
     @abstractmethod
     def _draw(self, data: T_Model) -> None:

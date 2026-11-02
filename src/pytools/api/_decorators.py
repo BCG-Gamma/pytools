@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of decorators in :mod:`pytools.api`.
 """

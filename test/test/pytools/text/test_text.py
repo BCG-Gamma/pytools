@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 import logging
 
 from pytools.text import camel_case_to_snake_case

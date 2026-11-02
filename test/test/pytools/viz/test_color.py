@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 import pytest
 
 from pytools.viz.color import RgbColor, RgbaColor

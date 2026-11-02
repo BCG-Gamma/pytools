@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Native classes, enhanced with mixin class :class:`.HasExpressionRepr`.
 """
@@ -7,7 +9,7 @@ from __future__ import annotations
 import logging
 from typing import Generic, TypeVar
 
-from typing_extensions import TypeVarTuple, Unpack
+from typing_extensions import TypeVarTuple
 
 from pytools.api import inheritdoc
 from pytools.expression import Expression, HasExpressionRepr
@@ -55,9 +57,7 @@ class ListWithExpressionRepr(HasExpressionRepr, list[T], Generic[T]):
 
 
 @inheritdoc(match="See superclass.")
-class TupleWithExpressionRepr(
-    HasExpressionRepr, tuple[Unpack[Ts]], Generic[Unpack[Ts]]
-):
+class TupleWithExpressionRepr(HasExpressionRepr, tuple[*Ts], Generic[*Ts]):
     """
     A tuple that formats its string representation as an expression.
     """

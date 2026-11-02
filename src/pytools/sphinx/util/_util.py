@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of sphinx utility callbacks specific to building Gamma documentation.
 """

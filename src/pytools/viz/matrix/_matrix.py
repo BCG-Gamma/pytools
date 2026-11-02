@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of :mod:`pytools.viz.matrix`.
 """
@@ -187,15 +189,15 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         # define hatch parameters
         hatch_params: dict[bool, dict[str, Any]] = {
             False: {},
-            True: dict(
-                hatch="////",
-                edgecolor=(
+            True: {
+                "hatch": "////",
+                "edgecolor": (
                     *colors.contrast_color(
                         cast("RgbColor", self.color_for_value(self.nan_substitute)[:3])
                     ),
                     0.25,
                 ),
-            ),
+            },
         }
 
         # draw the matrix cells
@@ -257,7 +259,11 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             and any(len(str(name)) > 1 for name in column_names)
         ):
             # rotate column labels if they are categorical and not all single-character
-            column_tick_params = dict(rotation=45, ha="right", rotation_mode="anchor")
+            column_tick_params = {
+                "rotation": 45,
+                "ha": "right",
+                "rotation_mode": "anchor",
+            }
         else:
             column_tick_params = {}
 
@@ -311,8 +317,8 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
 
         def _grid_visible_kwarg(value: bool) -> dict[str, bool]:
             if IS_MATPLOTLIB_3_5_OR_LATER:
-                return dict(visible=value)
-            return dict(b=value)
+                return {"visible": value}
+            return {"b": value}
 
         ax.grid(
             which="minor",

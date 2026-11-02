@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of :mod:`pytools.api`.
 """
@@ -286,7 +288,7 @@ class AllTracker:
         cls = type(
             "ClassWithTypeAlias",
             (),
-            dict(__annotations__={dummy_field: alias}),
+            {"__annotations__": {dummy_field: alias}},
         )
         # get the type hints for the class and return the evaluated type alias
         # from the dummy field

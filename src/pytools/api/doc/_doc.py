@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of :mod:`pytools.api.doc`.
 """
@@ -289,7 +291,7 @@ class HasDocstring(DocTest):
     Test that the definition's docstring exists and is not empty.
     """
 
-    def test(self, definition: APIDefinition) -> None | str | list[str]:
+    def test(self, definition: APIDefinition) -> str | list[str] | None:
         """See superclass."""
         doc = definition.docstring
         if not (doc and str(doc).strip()) and definition.name != "__init__":
@@ -303,7 +305,7 @@ class HasMatchingParameterDoc(DocTest):
     Check if parameters match between a callable's signature and its docstring.
     """
 
-    def test(self, definition: APIDefinition) -> None | str | list[str]:
+    def test(self, definition: APIDefinition) -> str | list[str] | None:
         """See superclass."""
         if not isinstance(definition, FunctionDefinition):
             return None
@@ -330,7 +332,7 @@ class HasWellFormedDocstring(DocTest):
     Check if the given element has a well-formed docstring.
     """
 
-    def test(self, definition: APIDefinition) -> None | str | list[str]:
+    def test(self, definition: APIDefinition) -> str | list[str] | None:
         """See superclass."""
         docstring = definition.docstring
 
@@ -367,7 +369,7 @@ class HasTypeHints(DocTest):
     Check if the given function is fully type hinted.
     """
 
-    def test(self, definition: APIDefinition) -> None | str | list[str]:
+    def test(self, definition: APIDefinition) -> str | list[str] | None:
         """See superclass."""
         if not isinstance(definition, FunctionDefinition):
             return None

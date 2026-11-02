@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Basic test cases for the `pytools.api` module.
 """
@@ -191,19 +193,19 @@ def test_all_tracker() -> None:
 
     # test with defaults, no constant declaration
 
-    mock_globals: dict[str, Any] = dict(
-        __all__=["A", "B", "MyTypeAlias"],
-        __name__=PKG_TEST_PYTOOLS_TEST_API,
-    )
+    mock_globals: dict[str, Any] = {
+        "__all__": ["A", "B", "MyTypeAlias"],
+        "__name__": PKG_TEST_PYTOOLS_TEST_API,
+    }
     tracker = AllTracker(mock_globals)
 
     mock_globals.update(
-        dict(
-            A=A,
-            B=B,
-            _C=_C,
-            MyTypeAlias=MyTypeAlias,
-        )
+        {
+            "A": A,
+            "B": B,
+            "_C": _C,
+            "MyTypeAlias": MyTypeAlias,
+        }
     )
     tracker.validate()
 
@@ -215,19 +217,19 @@ def test_all_tracker() -> None:
 
     # test with defaults, with constant declaration
 
-    mock_globals = dict(
-        __all__=["A", "B", "CONST"],
-        __name__=PKG_TEST_PYTOOLS_TEST_API,
-    )
+    mock_globals = {
+        "__all__": ["A", "B", "CONST"],
+        "__name__": PKG_TEST_PYTOOLS_TEST_API,
+    }
     tracker = AllTracker(mock_globals)
 
     mock_globals.update(
-        dict(
-            A=A,
-            B=B,
-            _C=_C,
-            CONST=1,
-        )
+        {
+            "A": A,
+            "B": B,
+            "_C": _C,
+            "CONST": 1,
+        }
     )
     with pytest.raises(
         AssertionError, match=r"^exporting a global constant is not permitted: 1$"
@@ -236,36 +238,36 @@ def test_all_tracker() -> None:
 
     # test with constant declarations allowed
 
-    mock_globals = dict(
-        __all__=["A", "B", "CONST"],
-        __name__=PKG_TEST_PYTOOLS_TEST_API,
-    )
+    mock_globals = {
+        "__all__": ["A", "B", "CONST"],
+        "__name__": PKG_TEST_PYTOOLS_TEST_API,
+    }
     tracker = AllTracker(mock_globals, allow_global_constants=True)
 
     mock_globals.update(
-        dict(
-            A=A,
-            B=B,
-            _C=_C,
-            CONST=1,
-        )
+        {
+            "A": A,
+            "B": B,
+            "_C": _C,
+            "CONST": 1,
+        }
     )
     tracker.validate()
 
     # test with defaults, with foreign import
 
-    mock_globals = dict(
-        __all__=["A", "B"],
-        __name__="test.pytools.test_api_other",
-    )
+    mock_globals = {
+        "__all__": ["A", "B"],
+        "__name__": "test.pytools.test_api_other",
+    }
     tracker = AllTracker(mock_globals)
 
     mock_globals.update(
-        dict(
-            A=A,
-            B=B,
-            _C=_C,
-        )
+        {
+            "A": A,
+            "B": B,
+            "_C": _C,
+        }
     )
     with pytest.raises(
         AssertionError,
@@ -278,17 +280,17 @@ def test_all_tracker() -> None:
 
     # test with imported definitions allowed
 
-    mock_globals = dict(
-        __all__=["A", "B"],
-        __name__="test.pytools.test_api_other",
-    )
+    mock_globals = {
+        "__all__": ["A", "B"],
+        "__name__": "test.pytools.test_api_other",
+    }
     tracker = AllTracker(mock_globals, allow_imported_definitions=True)
 
     mock_globals.update(
-        dict(
-            A=A,
-            B=B,
-            _C=_C,
-        )
+        {
+            "A": A,
+            "B": B,
+            "_C": _C,
+        }
     )
     tracker.validate()

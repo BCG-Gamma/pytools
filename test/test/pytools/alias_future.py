@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Test module defining a string type alias before the AllTracker is created.
 

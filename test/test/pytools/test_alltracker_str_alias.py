@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Test that the AllTracker evaluates type aliases defined as strings.
 """

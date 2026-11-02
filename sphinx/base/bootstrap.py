@@ -1,3 +1,6 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
+
 def run_make(*, branch: str, working_directory: str) -> None:
 
     class Bootstrapper:

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Facet build script wrapping conda-build.
 

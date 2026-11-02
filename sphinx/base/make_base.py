@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Sphinx documentation build script.
 """

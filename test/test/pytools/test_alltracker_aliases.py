@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Test how the AllTracker treats exported, private and recursive type aliases.
 """

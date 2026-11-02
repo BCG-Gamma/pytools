@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Test module exporting a string type alias; used in test_alltracker_str_alias.py.
 """

@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 A lean MVC framework for rendering basic visualizations.
 

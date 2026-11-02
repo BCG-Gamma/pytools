@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 # noinspection GrazieInspection
 """
 Implements a :class:`Taxonomy` as a tree of categories.
