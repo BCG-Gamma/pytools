@@ -88,7 +88,7 @@ def test_resolve_generic_class_parameters() -> None:
 
     assert A.f.__annotations__ == {"self": A, "x": type_t, "return": U}
     resolve_type_variables.process(app=sphinx, obj=A.g, bound_method=False)
-    assert A.g.__annotations__ == {"self": A, "return": typing.Optional[A]}
+    assert A.g.__annotations__ == {"self": A, "return": typing.Optional[A]}  # noqa: UP045
 
     resolve_type_variables.process(app=sphinx, obj=A.h, bound_method=False)
     assert A.h.__annotations__ == {"cls": type_a, "return": A}
@@ -101,7 +101,7 @@ def test_resolve_generic_class_parameters() -> None:
     assert A.f.__annotations__ == {"self": B, "x": type_u, "return": int}
     resolve_type_variables.process(app=sphinx, obj=B.g, bound_method=False)
     assert B.g is A.g
-    assert A.g.__annotations__ == {"self": B, "return": typing.Optional[B]}
+    assert A.g.__annotations__ == {"self": B, "return": typing.Optional[B]}  # noqa: UP045
     resolve_type_variables.process(app=sphinx, obj=B.h, bound_method=False)
     assert B.h is not A.h
     assert B.h.__annotations__ == {"cls": type_b, "return": B}

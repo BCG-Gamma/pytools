@@ -213,7 +213,7 @@ def test_all_tracker() -> None:
     assert tracker.is_tracked("A", A)
     assert tracker.is_tracked("B", B)
     assert not tracker.is_tracked("_C", _C)
-    assert mock_globals["MyTypeAlias"] == Union[str, int]
+    assert mock_globals["MyTypeAlias"] == Union[str, int]  # noqa: UP007
 
     # test with defaults, with constant declaration
 

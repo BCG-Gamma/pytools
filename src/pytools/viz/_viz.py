@@ -10,8 +10,9 @@ shapes, styles and formats, e.g., as matplot charts or plain text.
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Iterable
+from collections.abc import Set as AbstractSet
 from multiprocessing import Lock
-from typing import AbstractSet, Any, Generic, Self, TypeVar, cast
+from typing import Any, Generic, Self, TypeVar, cast
 
 from .color import ColorScheme
 from pytools.api import AllTracker, inheritdoc

@@ -114,7 +114,10 @@ def test_issubclass_generic() -> None:
     assert issubclass_generic(int, float | int)
     assert issubclass_generic(float, float | int)
     assert issubclass_generic(int | float, float | int)
-    assert issubclass_generic(int | float, typing.Union[float | int])
+    assert issubclass_generic(
+        int | float,
+        typing.Union[float | int],  # noqa: UP007
+    )
 
     assert issubclass_generic(int, (float, int))
 

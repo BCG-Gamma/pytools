@@ -1375,7 +1375,7 @@ def _substitute_generic_type_arguments(
 
     if type_args:
         if isinstance(type_expression, UnionType):
-            type_expression = Union[type_args[0], type_args[1]]
+            type_expression = Union[type_args[0], type_args[1]]  # noqa: UP007
         return _copy_generic_type_with_arguments(
             type_expression=type_expression,
             new_arguments=tuple(
