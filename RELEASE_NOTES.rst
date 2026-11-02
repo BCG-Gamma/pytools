@@ -36,6 +36,14 @@ Python |nbsp| 3.11.
     :class:`ValueError` instead of a :class:`KeyError`
   - the Sphinx utilities in :mod:`pytools.sphinx.util` raise a :class:`RuntimeError`
     or :class:`TypeError` when they encounter inconsistent states or arguments
+- API: :class:`.AllTracker` no longer substitutes exported type aliases with their
+  definitions when resolving forward references in annotations, so that generated
+  documentation refers to them by name; this permits exporting recursive type aliases.
+  Private type aliases are still substituted, except for recursive ones, for which
+  the tracker issues a warning. :func:`.update_forward_references` has a new
+  parameter ``keep_unresolved`` to support this
+- API: new functions :func:`.get_public_alias_name` and :func:`.get_public_aliases`
+  look up the type aliases exported by modules that use an :class:`.AllTracker`
 - FIX: :class:`.MatrixMatplotStyle` can now draw matrices that have no row and column
   names, and no axis labels; previously this failed with an ``AssertionError``
 - FIX: the error message for an invalid foreground color in :class:`.ColorScheme` now

@@ -5,10 +5,12 @@ Core implementation of :mod:`pytools.api`.
 import logging
 import re
 import sys
+import warnings
 from collections.abc import Callable, Collection, Iterable
 from types import FunctionType
 from typing import (
     Any,
+    ForwardRef,
     TypeAlias,
     TypeVar,
     get_args,
@@ -21,6 +23,8 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "AllTracker",
+    "get_public_alias_name",
+    "get_public_aliases",
     "public_module_prefix",
     "update_forward_references",
 ]
@@ -162,21 +166,10 @@ class AllTracker:
         forbid_imported_definitions = not self.allow_imported_definitions
 
         if self.update_forward_references:
-            # string type aliases must be evaluated before we resolve any annotations
-            # that refer to them
-            self._resolve_string_aliases()
+            self._resolve_forward_references(all_expected)
 
         for name in all_expected:
             obj = globals_[name]
-
-            if self.update_forward_references:
-                if is_forward_ref(obj) or get_args(obj):
-                    # if the object is a forward reference or has type arguments,
-                    # we have a type alias and will substitute all forward references
-                    globals_[name] = obj = self._evaluate_type_alias(alias=obj)
-                else:
-                    # update forward references in annotations
-                    update_forward_references(obj)
 
             # check that the object was defined locally
             try:
@@ -239,9 +232,53 @@ class AllTracker:
         # check if the given item is eligible for tracking by this tracker
         return not (name.startswith("_") or name in self._imported)
 
-    def _evaluate_type_alias(self, alias: Any) -> Any:
+    def _resolve_forward_references(self, names: Iterable[str]) -> None:
+        # resolve the forward references in the given tracked items
+        globals_ = self._globals
+
+        # names of type aliases that must not be substituted by their definition, so
+        # that documentation refers to them by name
+        exported_aliases = {
+            name for name in names if self._is_type_alias(name=name, obj=globals_[name])
+        }
+        keep_unresolved = set(exported_aliases)
+
+        # aliases exported by other modules are public too, so we also refer to
+        # them by name
+        keep_unresolved.update(self._get_imported_public_aliases())
+
+        # string type aliases must be evaluated before we resolve any annotations
+        # that refer to them
+        self._resolve_string_aliases(keep_unresolved=keep_unresolved)
+
+        # private recursive aliases cannot be substituted either
+        keep_unresolved.update(
+            self._find_recursive_aliases(keep_unresolved=keep_unresolved)
+        )
+
+        for name in names:
+            obj = globals_[name]
+
+            if name in exported_aliases:
+                # an exported type alias is not substituted, but its own forward
+                # references are resolved, except for references to other
+                # exported or recursive aliases; aliases imported from other
+                # modules have already been processed
+                if id(obj) not in _PUBLIC_ALIASES:
+                    globals_[name] = obj = self._evaluate_type_alias(
+                        alias=obj, keep_unresolved=keep_unresolved
+                    )
+                    _PUBLIC_ALIASES[id(obj)] = (obj, f"{self.public_module}.{name}")
+            else:
+                # update forward references in annotations
+                update_forward_references(obj, keep_unresolved=keep_unresolved)
+
+    def _evaluate_type_alias(
+        self, alias: object, keep_unresolved: Collection[str] = ()
+    ) -> object:
         # evaluate a type alias by creating a dummy class with a field annotation
-        # so we can use get_type_hints() to resolve the forward reference
+        # so we can use get_type_hints() to resolve the forward reference;
+        # references to the names in keep_unresolved are not resolved
 
         # define the dummy name we'll use for the field we'll annotate
         dummy_field = "x"
@@ -253,11 +290,38 @@ class AllTracker:
         )
         # get the type hints for the class and return the evaluated type alias
         # from the dummy field
-        return get_type_hints(cls, globalns=self._globals)[dummy_field]
+        return get_type_hints(
+            cls,
+            globalns=self._globals,
+            localns=_unresolved_namespace(None, keep_unresolved),
+        )[dummy_field]
 
-    def _resolve_string_aliases(self) -> None:
+    def _get_imported_public_aliases(self) -> set[str]:
+        # Get the names of type aliases that were imported into this module from
+        # another module that exports them. Aliases defined in this module are
+        # annotated as type aliases, which sets them apart from imported ones.
+        globals_ = self._globals
+        annotations = self._get_module_annotations()
+        return {
+            name
+            for name in self._imported
+            if id(globals_.get(name)) in _PUBLIC_ALIASES
+            and not self._is_type_alias_annotation(annotations.get(name))
+        }
+
+    def _is_type_alias(self, name: str, obj: object) -> bool:
+        # check if a global variable is a type alias: it is either annotated as such,
+        # or it is a forward reference or a type with arguments
+        annotation = self._get_module_annotations().get(name)
+        return (
+            self._is_type_alias_annotation(annotation)
+            or is_forward_ref(obj)
+            or bool(get_args(obj))
+        )
+
+    def _resolve_string_aliases(self, keep_unresolved: Collection[str]) -> None:
         # Evaluate type aliases that are defined as plain strings, e.g.,
-        #   Alias: TypeAlias = "A | B[C]"
+        # `Alias: TypeAlias = "A | B[C]"`.
         # Left as strings, these cannot be combined with other types in annotations,
         # e.g., `Alias | Sequence[Alias]` would raise a TypeError.
         # The aliases may be private, or defined before this tracker was created, so
@@ -267,7 +331,39 @@ class AllTracker:
             if self._is_type_alias_annotation(annotation):
                 value = globals_.get(name)
                 if isinstance(value, str):
-                    globals_[name] = self._evaluate_type_alias(alias=value)
+                    globals_[name] = self._evaluate_type_alias(
+                        alias=value, keep_unresolved=keep_unresolved
+                    )
+
+    def _find_recursive_aliases(self, keep_unresolved: Collection[str]) -> set[str]:
+        # Find private type aliases that refer to themselves, directly or indirectly.
+        # These cannot be substituted by their definition, so we warn and keep
+        # references to them unresolved.
+        # An alias is recursive if its evaluation leaves forward references to names
+        # other than the aliases we keep unresolved anyway.
+        globals_ = self._globals
+        recursive: set[str] = set()
+        for name, annotation in self._get_module_annotations().items():
+            if name in keep_unresolved or not self._is_type_alias_annotation(
+                annotation
+            ):
+                continue
+            value = globals_.get(name)
+            if value is None or isinstance(value, str):
+                continue
+            evaluated = self._evaluate_type_alias(
+                alias=value, keep_unresolved=keep_unresolved
+            )
+            if any(
+                ref not in keep_unresolved for ref in _get_forward_references(evaluated)
+            ):
+                recursive.add(name)
+                warnings.warn(
+                    f"type alias {name} in module {self._module} is recursive and "
+                    "will not be substituted by its definition in annotations",
+                    stacklevel=3,
+                )
+        return recursive
 
     def _get_module_annotations(self) -> dict[str, Any]:
         # get the annotations of the global variables in this tracker's module
@@ -363,13 +459,18 @@ __tracker._imported.remove(public_module_prefix.__name__)
 
 
 def update_forward_references(
-    obj: type | FunctionType, *, globals_: dict[str, Any] | None = None
+    obj: type | FunctionType,
+    *,
+    globals_: dict[str, Any] | None = None,
+    keep_unresolved: Collection[str] = (),
 ) -> None:
     """
     Replace all forward references with their referenced classes.
 
     :param obj: a function or class
     :param globals_: a global namespace to search the referenced classes in (optional)
+    :param keep_unresolved: names of type aliases that should not be replaced with
+        their definition, so that annotations refer to them by name (optional)
     """
     try:
         my_module = obj.__module__
@@ -404,12 +505,79 @@ def update_forward_references(
             except AttributeError:
                 break
         annotations = get_type_hints(
-            _obj, globalns=getattr(_obj, "__globals__", globals_), localns=local_ns
+            _obj,
+            globalns=getattr(_obj, "__globals__", globals_),
+            localns=_unresolved_namespace(local_ns, keep_unresolved),
         )
         if annotations:
             _obj.__annotations__ = annotations
 
     _update(obj)
+
+
+# the type aliases exported by all modules validated so far, by object id, with their
+# fully qualified public names; holding the objects prevents their ids from being
+# reused
+_PUBLIC_ALIASES: dict[int, tuple[object, str]] = {}
+
+
+def _unresolved_namespace(
+    local_ns: dict[str, Any] | None, keep_unresolved: Collection[str]
+) -> dict[str, Any] | None:
+    # Extend a local namespace for resolving forward references with the given names
+    # evaluating to forward references to themselves; resolution then stops at these
+    # names, and annotations keep referring to them by name.
+    if not keep_unresolved:
+        return local_ns
+    return {
+        **(local_ns or {}),
+        **{name: ForwardRef(name) for name in keep_unresolved},
+    }
+
+
+def _get_forward_references(type_: object) -> Iterable[str]:
+    # recursively get the names of all forward references in a type
+    if isinstance(type_, ForwardRef):
+        yield type_.__forward_arg__
+    else:
+        for arg in get_args(type_):
+            yield from _get_forward_references(arg)
+
+
+def get_public_alias_name(alias: object) -> str | None:
+    """
+    Get the fully qualified public name of an exported type alias.
+
+    Only type aliases exported by modules that use an :class:`.AllTracker`, and which
+    have been validated by the tracker, are known by name.
+
+    :param alias: the object to look up
+    :return: the fully qualified public name of the alias, e.g.,
+        ``pytools.repr.JsonLike``; ``None`` if the object is not an exported alias
+    """
+    try:
+        registered_alias, name = _PUBLIC_ALIASES[id(alias)]
+    except KeyError:
+        return None
+    # guard against ids that were reused for a different object
+    return name if registered_alias is alias else None
+
+
+def get_public_aliases(public_module: str) -> dict[str, object]:
+    """
+    Get the type aliases exported by a public module.
+
+    See :func:`get_public_alias_name` for the aliases that are known.
+
+    :param public_module: the full name of the public module, e.g., ``pytools.repr``
+    :return: the exported type aliases by name, in alphabetical order
+    """
+    prefix = f"{public_module}."
+    return {
+        name[len(prefix) :]: alias
+        for alias, name in sorted(_PUBLIC_ALIASES.values(), key=lambda item: item[1])
+        if name.startswith(prefix) and "." not in name[len(prefix) :]
+    }
 
 
 __tracker.validate()
