@@ -17,6 +17,8 @@ Python |nbsp| 3.11.
 - API: drop support for Python 3.10; *pytools* now requires Python |nbsp| 3.11 or
   later
 - BUILD: the minimum dependency build now uses Python |nbsp| 3.11
+- BUILD: require :mod:`joblib` |nbsp| 1.2 or later; earlier versions cannot start
+  worker processes on Python |nbsp| 3.11
 - BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
   import sorting and formatting, and run all pre-commit hooks in the CI code quality
   stage

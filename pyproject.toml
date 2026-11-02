@@ -14,7 +14,7 @@ dist-name = "gamma-pytools"
 license = "Apache Software License v2.0"
 
 requires = [
-    "joblib            ~=1.0",
+    "joblib            ~=1.2",
     "matplotlib        ~=3.6",
     "numpy             >=1.23,<3a", # cannot use ~= due to conda bug
     "pandas            >=1.5",
@@ -70,7 +70,7 @@ no-binary.min = []
 
 [build.matrix.min]
 # minimum requirements of gamma-pytools
-joblib = "~=1.0.1"
+joblib = "~=1.2.0"
 matplotlib = "~=3.6.3"
 numpy = ">=1.23.5,<1.24a"  # cannot use ~= due to conda bug
 pandas = "~=1.5.3"
