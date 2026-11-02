@@ -117,6 +117,14 @@ ignore = [
     # D400: missing-trailing-period; redundant, as D415 (missing-terminal-punctuation)
     # reports every violation of D400, and accepts "?" and "!" in addition to "."
     "D400",
+
+    # TC003: typing-only-standard-library-import; pytools resolves type hints at
+    # runtime (e.g., for type aliases and in Sphinx), so imports used only in
+    # annotations must remain available at runtime and cannot be moved into an
+    # "if TYPE_CHECKING:" block
+    # TODO: remove this ignore once type hint resolution has moved from runtime to
+    #   pytest, so that annotation-only imports can safely go into TYPE_CHECKING blocks
+    "TC003",
 ]
 
 # D205 (missing-blank-line-after-summary) is not disabled globally, but suppressed with
