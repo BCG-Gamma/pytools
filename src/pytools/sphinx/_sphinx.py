@@ -158,7 +158,7 @@ class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
         app: Sphinx,
         domain: str,
         objtype: str,
-        contentnode: Any,
+        contentnode: object,
     ) -> None:
         """
         Process content of objects after their object description directive has run.
@@ -174,7 +174,7 @@ class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
         app: Sphinx,
         domain: str,
         objtype: str,
-        contentnode: Any,
+        contentnode: object,
     ) -> None:
         try:
             self.process(
@@ -253,7 +253,7 @@ class AutodocBeforeProcessSignature(SphinxCallback, metaclass=ABCMeta):
         return "autodoc-before-process-signature"
 
     @abstractmethod
-    def process(self, app: Sphinx, obj: Any, bound_method: bool) -> None:
+    def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
         """
         Process an event.
 

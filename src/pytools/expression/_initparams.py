@@ -4,7 +4,6 @@ Implementation of introspection functions.
 
 import logging
 from collections.abc import Collection
-from typing import Any
 
 from pytools.api import get_init_params
 from pytools.expression import Expression
@@ -18,7 +17,7 @@ __all__ = [
 
 
 def expression_from_init_params(
-    obj: Any,
+    obj: object,
     *,
     ignore_null: bool = False,
     ignore_empty: bool = False,

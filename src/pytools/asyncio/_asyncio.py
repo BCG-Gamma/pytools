@@ -6,8 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sys
-from asyncio import Queue
+from asyncio import Queue, TaskGroup
 from collections.abc import (
     AsyncIterable,
     AsyncIterator,
@@ -36,34 +35,6 @@ __all__ = [
 
 T = TypeVar("T")
 
-
-#
-# Python 3.10 compatibility
-#
-
-if sys.version_info < (3, 11):
-    from typing import Generic
-
-    class ExceptionGroup(Exception, Generic[T]):
-        """
-        Placeholder for the ExceptionGroup class, which is available from Python 3.11.
-        """
-
-        exceptions: list[Exception] = []
-
-    class TaskGroup:
-        """
-        Placeholder for the TaskGroup class, which is available from Python 3.11.
-        """
-
-        def __aenter__(self) -> Any:
-            pass
-
-        def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> Any:
-            pass
-
-else:
-    from asyncio import TaskGroup
 
 #
 # Constants

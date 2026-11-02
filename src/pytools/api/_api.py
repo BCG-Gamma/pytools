@@ -51,7 +51,7 @@ __tracker = AllTracker(globals())
 #
 
 
-def is_list_like(obj: Any) -> bool:
+def is_list_like(obj: object) -> bool:
     """
     Check if the object is list-like.
 
@@ -479,7 +479,7 @@ def deprecated(
         _validate_function(func)
 
         @wraps(func)
-        def new_func(*args: Any, **kwargs: Any) -> Any:
+        def new_func(*args: Any, **kwargs: Any) -> object:
             """
             Issue a deprecation warning, then call the wrapped function.
             """

@@ -126,6 +126,12 @@ ignore = [
 # so the constructor docstring has no summary line that could be followed by a blank
 # line.
 
+[tool.ruff.lint.flake8-annotations]
+# ANN401 (any-type) still applies to all other uses of Any; but *args: Any and
+# **kwargs: Any are allowed, as they are mostly used to forward arguments to
+# overridden methods, whose named parameters have more specific types than object
+allow-star-arg-any = true
+
 [tool.ruff.lint.flake8-tidy-imports]
 # TID252 bans relative imports of parent packages (from ..x import y). The full import
 # style of the source code is:

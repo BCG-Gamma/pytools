@@ -141,7 +141,7 @@ class UnaryOperation(SimplePrefixExpression, Operation, metaclass=ABCMeta):
     A unary operation.
     """
 
-    def __init__(self, operator: UnaryOperator, operand: Any) -> None:
+    def __init__(self, operator: UnaryOperator, operand: object) -> None:
         """
         :param operator: the unary operator
         :param operand: the operand
@@ -262,7 +262,7 @@ class Call(Invocation):
     A call expression.
     """
 
-    def __init__(self, callee: Any, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, callee: object, *args: Any, **kwargs: Any) -> None:
         """
         :param callee: the expression representing the object being called
         :param args: the positional argument(s) of the call
@@ -290,7 +290,7 @@ class Index(Invocation):
     An indexing operation.
     """
 
-    def __init__(self, collection: Any, key: Any) -> None:
+    def __init__(self, collection: object, key: object) -> None:
         """
         :param collection: the collection to be indexed
         :param key: the index key
@@ -319,7 +319,7 @@ class Lambda(SimplePrefixExpression):
 
     _PRECEDENCE = UnaryOperator.LAMBDA.precedence
 
-    def __init__(self, *params: Id, body: Any) -> None:
+    def __init__(self, *params: Id, body: object) -> None:
         """
         :param params: the parameters of the lambda expression
         :param body: the body of the lambda expression
@@ -350,7 +350,7 @@ class Attr(BinaryOperation):
     The ``….…`` ("dot") operation to reference an attribute of an object.
     """
 
-    def __init__(self, obj: Any, attribute: Id | str) -> None:
+    def __init__(self, obj: object, attribute: Id | str) -> None:
         """
         :param obj: the object whose attribute is referenced
         :param attribute: the name of the attribute being referenced

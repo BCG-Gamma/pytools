@@ -128,7 +128,7 @@ class CharacterMatrix:
         rows, columns = self.__key_as_slices(key)
         return "\n".join("".join(line[columns]) for line in self._matrix[rows])
 
-    def __setitem__(self, key: _TextCoordinates, value: Any) -> None:
+    def __setitem__(self, key: _TextCoordinates, value: object) -> None:
         rows, columns = self.__key_as_slices(key)
         value = str(value)
         single_char = len(value) == 1
@@ -190,7 +190,7 @@ def format_table(
     else:
         alignment_seq = alignment
 
-    def _formatted(item: Any, format_string: str | None) -> str:
+    def _formatted(item: object, format_string: str | None) -> str:
         if format_string is None:
             return str(item)
         return f"{item:{format_string}}"

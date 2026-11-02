@@ -362,12 +362,12 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
     ),
     using=get_generic_instance,
 )
-def get_type_arguments(obj: Any, base: type) -> list[tuple[type, ...]]:
+def get_type_arguments(obj: object, base: type) -> list[tuple[type, ...]]:
     """See above."""
     return list(map(get_args, get_generic_instance(ti.get_generic_type(obj), base)))
 
 
-def issubclass_generic(subclass: Any, base: Any) -> bool:
+def issubclass_generic(subclass: object, base: object) -> bool:
     """
     Check if a class is a subclass of a generic instance.
 
@@ -452,8 +452,9 @@ def issubclass_generic(subclass: Any, base: Any) -> bool:
             raise TypeError(msg)
         return True
 
-    subclass = _infer_generic_types(subclass)
-    base = _infer_generic_types(base)
+    # both are types or type-likes at this point, as verified above
+    subclass = _infer_generic_types(cast("type", subclass))
+    base = _infer_generic_types(cast("type", base))
 
     # Get the type arguments at the level of the base class
     for base_generic in get_generic_instance(subclass, base_origin):
@@ -490,7 +491,7 @@ def issubclass_generic(subclass: Any, base: Any) -> bool:
     return True
 
 
-def isinstance_generic(obj: Any, base: type) -> bool:
+def isinstance_generic(obj: object, base: type) -> bool:
     """
     Check if an object is an instance of a generic instance.
 

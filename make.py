@@ -702,7 +702,7 @@ def export_environment_variable(name: str, value: str) -> None:
     os.environ[name] = value
 
 
-def log(message: Any) -> None:
+def log(message: object) -> None:
     """
     Write a message to `stderr`.
 

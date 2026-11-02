@@ -15,7 +15,7 @@ __all__ = [
 
 
 def get_init_params(
-    obj: Any, ignore_default: bool = True, ignore_missing: bool = False
+    obj: object, ignore_default: bool = True, ignore_missing: bool = False
 ) -> dict[str, Any]:
     """
     Get the attribute values for parameters of the ``__init__`` method of a class.
@@ -32,7 +32,8 @@ def get_init_params(
         ``ignore_missing`` is False
     """
     # get the signature of the __init__ method
-    init = obj.__init__
+    # (we deliberately access the bound method of the given instance, to exclude "self")
+    init = obj.__init__  # type: ignore[misc]
     # if this is the init method of object, skip it
     if init.__qualname__ == "object.__init__":
         return {}

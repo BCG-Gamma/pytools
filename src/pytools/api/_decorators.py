@@ -99,7 +99,7 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
 
 
 def subsdoc(
-    *, pattern: str, replacement: str, using: Any | None = None
+    *, pattern: str, replacement: str, using: object = None
 ) -> Callable[[T], T]:
     """
     Substitute parts of an object's docstring.
@@ -199,24 +199,24 @@ __tracker.validate()
 #
 
 
-def _get_docstring(obj: Any) -> str:
+def _get_docstring(obj: object) -> str | None:
     # get the docstring of the given object
 
-    docstring: str
+    docstring: str | None
 
     try:
-        docstring = obj.__func__.__doc__
+        docstring = obj.__func__.__doc__  # type: ignore[attr-defined]
     except AttributeError:
         docstring = obj.__doc__
 
     return docstring
 
 
-def _set_docstring(obj: Any, docstring: str | None) -> None:
+def _set_docstring(obj: object, docstring: str | None) -> None:
     # set the docstring of the given object
 
     try:
-        obj.__func__.__doc__ = docstring
+        obj.__func__.__doc__ = docstring  # type: ignore[attr-defined]
     except AttributeError:
         obj.__doc__ = docstring
 

@@ -154,7 +154,7 @@ def fitted_only(
     method: T_Callable = __method
 
     @functools.wraps(method)
-    def _wrapper(self: FittableMixin[Any], *args: Any, **kwargs: Any) -> Any:
+    def _wrapper(self: FittableMixin[Any], *args: Any, **kwargs: Any) -> object:
         if not self.is_fitted:
             msg = f"{type(self).__name__} is not fitted"
             raise not_fitted_error(msg)

@@ -216,18 +216,18 @@ class AddInheritance(AutodocProcessDocstring):
             pos = _insert_position()
             lines[pos:pos] = bases_lines
 
-    def _class_module(self, cls: type) -> str:
+    def _class_module(self, cls: object) -> str:
         module_name: str = public_module_prefix(cls.__module__)
 
         # return the collapsed submodule if it exists,
         # else return the unchanged module name
         return self.collapsible_submodules.get(module_name, module_name)
 
-    def _full_name(self, cls: type) -> str:
+    def _full_name(self, cls: object) -> str:
         # get the full name of the class, including the module prefix
         return f"{self._class_module(cls)}.{_class_name(cls)}"
 
-    def _class_name_with_generics(self, cls: Any) -> str:
+    def _class_name_with_generics(self, cls: object) -> str:
         def _class_tag(
             name: str,
             *,
@@ -265,7 +265,7 @@ class AddInheritance(AutodocProcessDocstring):
             return _class_tag(str(cls))
 
         if cls.__module__ in ("__builtin__", "builtins"):
-            return _class_tag(cls.__name__)
+            return _class_tag(cls.__name__)  # type: ignore[attr-defined]
 
         generic_args = [
             self._class_name_with_generics(arg) for arg in typing.get_args(cls)
@@ -690,12 +690,12 @@ def _get_minimal_bases(class_: type) -> list[type]:
     ]
 
 
-def _class_name(cls: Any) -> str:
+def _class_name(cls: object) -> str:
     return cast("str", _class_attr(cls=cls, attr=["__qualname__", "__name__", "_name"]))
 
 
-def _class_attr(cls: Any, attr: list[str]) -> Any:
-    def _get_attr(_cls: type) -> Any:
+def _class_attr(cls: object, attr: list[str]) -> object:
+    def _get_attr(_cls: object) -> object:
         # we try to get the class attribute
         for attr_name in attr:
             attr_value = getattr(_cls, attr_name, None)
@@ -1005,7 +1005,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
             self.original_signatures[func] = signature_original
         return signature_original
 
-    def process(self, app: Sphinx, obj: Any, bound_method: bool) -> None:
+    def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
         """See superclass."""
         current_class = self._track_current_class.current_class
         if current_class is not None:
@@ -1142,14 +1142,14 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
     will be renamed from its internal, private name ``_A__x`` back to ``__x``.
     """
 
-    def process(self, app: Sphinx, obj: Any, bound_method: bool) -> None:
+    def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
         """See superclass."""
         if not (bound_method or isinstance(obj, FunctionType)):
             return
 
         # get the name of the module or class that the function is a member of
         try:
-            containers = obj.__qualname__.split(".")
+            containers = obj.__qualname__.split(".")  # type: ignore[attr-defined]
         except AttributeError:
             return
 
@@ -1177,10 +1177,10 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
                 annotations[public_name] = annotation
 
         try:
-            code = obj.__code__
+            code = obj.__code__  # type: ignore[attr-defined]
             arg_and_variable_names = code.co_varnames
             if any(name.startswith(private_prefix) for name in arg_and_variable_names):
-                obj.__code__ = code.replace(
+                obj.__code__ = code.replace(  # type: ignore[attr-defined]
                     co_varnames=tuple(
                         get_public_name(name) for name in arg_and_variable_names
                     ),

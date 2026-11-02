@@ -507,7 +507,7 @@ def make() -> None:
         executed_commands.add(next_command)
 
 
-def log(message: Any) -> None:
+def log(message: object) -> None:
     """
     Write a message to `stderr`.
 

@@ -2,6 +2,8 @@
 Implementation of ``MissingClassMeta``.
 """
 
+from __future__ import annotations
+
 import logging
 from collections.abc import Callable
 from typing import Any, NoReturn
@@ -73,7 +75,7 @@ class MissingClassMeta(type):
         namespace: dict[str, Any],
         *,
         module: str,
-    ) -> Any:
+    ) -> MissingClassMeta:
         return super().__new__(cls, name, (), {})
 
     def __call__(cls, *args: Any, **kwargs: Any) -> None:

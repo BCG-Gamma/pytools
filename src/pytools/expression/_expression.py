@@ -207,136 +207,136 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         # assuming other is the same type as self, check if self and other are equal
         pass
 
-    def __add__(self, other: Any) -> Expression:
+    def __add__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.ADD, self, other)
 
-    def __sub__(self, other: Any) -> Expression:
+    def __sub__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.SUB, self, other)
 
-    def __mul__(self, other: Any) -> Expression:
+    def __mul__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MUL, self, other)
 
-    def __matmul__(self, other: Any) -> Expression:
+    def __matmul__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MATMUL, self, other)
 
-    def __truediv__(self, other: Any) -> Expression:
+    def __truediv__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.DIV, self, other)
 
-    def __floordiv__(self, other: Any) -> Expression:
+    def __floordiv__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.FLOOR_DIV, self, other)
 
-    def __mod__(self, other: Any) -> Expression:
+    def __mod__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MOD, self, other)
 
-    def __pow__(self, power: Any, modulo: Any = None) -> Expression:
+    def __pow__(self, power: object, modulo: object = None) -> Expression:
         if modulo is not None:
             return NotImplemented
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.POW, self, power)
 
-    def __lshift__(self, other: Any) -> Expression:
+    def __lshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.LSHIFT, self, other)
 
-    def __rshift__(self, other: Any) -> Expression:
+    def __rshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.RSHIFT, self, other)
 
-    def __and__(self, other: Any) -> Expression:
+    def __and__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.AND_BITWISE, self, other)
 
-    def __xor__(self, other: Any) -> Expression:
+    def __xor__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.XOR_BITWISE, self, other)
 
-    def __or__(self, other: Any) -> Expression:
+    def __or__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.OR_BITWISE, self, other)
 
-    def __radd__(self, other: Any) -> Expression:
+    def __radd__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.ADD, other, self)
 
-    def __rsub__(self, other: Any) -> Expression:
+    def __rsub__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.SUB, other, self)
 
-    def __rmul__(self, other: Any) -> Expression:
+    def __rmul__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MUL, other, self)
 
-    def __rmatmul__(self, other: Any) -> Expression:
+    def __rmatmul__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MATMUL, other, self)
 
-    def __rtruediv__(self, other: Any) -> Expression:
+    def __rtruediv__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.DIV, other, self)
 
-    def __rfloordiv__(self, other: Any) -> Expression:
+    def __rfloordiv__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.FLOOR_DIV, other, self)
 
-    def __rmod__(self, other: Any) -> Expression:
+    def __rmod__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MOD, other, self)
 
-    def __rpow__(self, power: Any, modulo: Any = None) -> Expression:
+    def __rpow__(self, power: object, modulo: object = None) -> Expression:
         if modulo is not None:
             return NotImplemented
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.POW, (power, self))
 
-    def __rlshift__(self, other: Any) -> Expression:
+    def __rlshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.LSHIFT, other, self)
 
-    def __rrshift__(self, other: Any) -> Expression:
+    def __rrshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.RSHIFT, other, self)
 
-    def __rand__(self, other: Any) -> Expression:
+    def __rand__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.AND_BITWISE, other, self)
 
-    def __rxor__(self, other: Any) -> Expression:
+    def __rxor__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.XOR_BITWISE, other, self)
 
-    def __ror__(self, other: Any) -> Expression:
+    def __ror__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.OR_BITWISE, other, self)
@@ -368,22 +368,22 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
         return BinaryOperation(BinaryOperator.NEQ, self, other)
 
-    def __gt__(self, other: Any) -> Expression:
+    def __gt__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.GT, self, other)
 
-    def __ge__(self, other: Any) -> Expression:
+    def __ge__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.GE, self, other)
 
-    def __lt__(self, other: Any) -> Expression:
+    def __lt__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.LT, self, other)
 
-    def __le__(self, other: Any) -> Expression:
+    def __le__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.LE, self, other)
@@ -398,16 +398,16 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
         return Call(self, *args, **kwargs)
 
-    def __getitem__(self, key: Any) -> Expression:
+    def __getitem__(self, key: object) -> Expression:
         from .composite import Index
 
         return Index(self, key)
 
-    def __setitem__(self, key: Any, value: Any) -> None:
+    def __setitem__(self, key: object, value: object) -> None:
         msg = f"cannot set indexed item of Expression: {as_list(key)}"
         raise TypeError(msg)
 
-    def __delitem__(self, key: Any) -> None:
+    def __delitem__(self, key: object) -> None:
         msg = f"cannot delete indexed item of Expression: {as_list(key)}"
         raise TypeError(msg)
 
@@ -418,7 +418,7 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
         return Attr(obj=self, attribute=key)
 
-    def __setattr__(self, key: str, value: Any) -> None:
+    def __setattr__(self, key: str, value: object) -> None:
         if key.startswith("_") or key.endswith("_"):
             super().__setattr__(key, value)
         else:
@@ -478,7 +478,7 @@ class FrozenExpression(HasExpressionRepr):
         return self._expression.hash_()
 
 
-def make_expression(value: Any) -> Expression:
+def make_expression(value: object) -> Expression:
     """
     Convert a Python :class:`object` into an expression.
 
@@ -560,7 +560,8 @@ def make_expression(value: Any) -> Expression:
         return Id(value)
     from .atomic import Lit
 
-    return Lit(value)
+    # any other object is treated as a literal, which Lit validates at runtime
+    return Lit(value)  # type: ignore[type-var]
 
 
 def freeze(expression: Expression) -> FrozenExpression:

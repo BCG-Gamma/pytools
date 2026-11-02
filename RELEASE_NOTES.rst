@@ -36,6 +36,10 @@ Python |nbsp| 3.11.
     :class:`ValueError` instead of a :class:`KeyError`
   - the Sphinx utilities in :mod:`pytools.sphinx.util` raise a :class:`RuntimeError`
     or :class:`TypeError` when they encounter inconsistent states or arguments
+- API: the type hints of parameters that accept arbitrary objects, e.g., the operands
+  of :class:`.Expression` operators and the arguments of :func:`.is_list_like` and
+  :func:`.issubclass_generic`, now use ``object`` instead of ``Any``; the accepted
+  arguments are unchanged
 - API: :class:`.AllTracker` no longer substitutes exported type aliases with their
   definitions when resolving forward references in annotations, so that generated
   documentation refers to them by name; this permits exporting recursive type aliases.

@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 from abc import ABCMeta
 from collections.abc import MutableMapping
-from typing import Any, Generic, TypeVar
+from typing import Generic, TypeVar
 from weakref import WeakValueDictionary
 
 from pytools.api import AllTracker, inheritdoc
@@ -109,7 +109,7 @@ class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
     # the name of this identifier
     _name: str
 
-    def __init__(self, name: Any) -> None:
+    def __init__(self, name: object) -> None:
         """
         :param name: the name of the identifier
         """

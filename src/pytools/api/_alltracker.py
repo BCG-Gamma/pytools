@@ -214,7 +214,7 @@ class AllTracker:
         """
         return sorted(filter(self._is_eligible, self._globals))
 
-    def is_tracked(self, name: str, item: Any) -> bool:
+    def is_tracked(self, name: str, item: object) -> bool:
         """
         Check if the given item is tracked by this tracker under the given name.
 
@@ -382,7 +382,7 @@ class AllTracker:
         return annotations or {}
 
     @staticmethod
-    def _is_type_alias_annotation(annotation: Any) -> bool:
+    def _is_type_alias_annotation(annotation: object) -> bool:
         # check if the annotation of a global variable is `TypeAlias`; the annotation
         # is a string if the module uses `from __future__ import annotations`
         return annotation is TypeAlias or (
@@ -390,7 +390,7 @@ class AllTracker:
             and annotation.rsplit(".", 1)[-1].strip() == "TypeAlias"
         )
 
-    def __getitem__(self, name: str) -> Any:
+    def __getitem__(self, name: str) -> object:
         # get a tracked item by name
 
         item = self._globals[name]
@@ -588,14 +588,14 @@ __tracker.validate()
 #
 
 
-def _qualname(_obj: Any) -> str:
+def _qualname(_obj: object) -> str:
     name: str
 
     try:
-        name = _obj.__qualname__
+        name = _obj.__qualname__  # type: ignore[attr-defined]
     except AttributeError:
         try:
-            name = _obj.__name__
+            name = _obj.__name__  # type: ignore[attr-defined]
         except AttributeError:
             name = repr(_obj)
 
