@@ -4,6 +4,15 @@
 Implementation of :mod:`pytools.expression` and subpackages.
 """
 
+
+# PLC0415 (import-outside-top-level) is disabled for this module: it defines the base
+# class Expression, whose operator overloads and make_expression() must create instances
+# of the subclasses in pytools.expression.atomic and .composite (and the default
+# formatter in .formatter). Those subpackages import Expression from
+# pytools.expression, so importing them at the top of this module would be circular;
+# the imports are therefore deferred to the point of use.
+# ruff: noqa: PLC0415
+
 from __future__ import annotations
 
 import logging
