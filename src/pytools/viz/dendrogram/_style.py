@@ -12,6 +12,7 @@ import numpy as np
 import numpy.typing as npt
 from matplotlib.axes import Axes
 from matplotlib.colors import LogNorm
+from typing_extensions import override
 
 from .base import DendrogramStyle
 from pytools.api import AllTracker, inheritdoc
@@ -159,6 +160,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
 
         colorbar.ax.yaxis.set_ticks([0.01, 0.02, 0.05, 0.10, 0.20, 0.50, 1.00])
 
+    @override
     def draw_link_leg(
         self,
         *,
@@ -176,6 +178,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
             x0=bottom, x1=top, y=-y - weight, weight=weight, max_height=weight + padding
         )
 
+    @override
     def draw_link_connector(
         self,
         *,
@@ -404,6 +407,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
             matrix[row, :name_width] = name + " "
             matrix[row, name_width:label_width] = f"{weight * 100:3.0f}%"
 
+    @override
     def draw_link_leg(
         self,
         *,

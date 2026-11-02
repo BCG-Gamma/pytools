@@ -10,6 +10,7 @@ from typing import Any
 from matplotlib.backend_bases import RendererBase
 from matplotlib.text import Text
 from matplotlib.ticker import Formatter
+from typing_extensions import override
 
 from pytools.api import AllTracker
 from pytools.meta import SingletonMeta
@@ -62,6 +63,7 @@ class PercentageFormatter(
     - ``1555`` is formatted as ``1.6e+05%``
     """
 
+    @override
     def __call__(self, x: float, pos: int | None = None) -> str:
         if x < 1.0:
             return f"{x * 100.0:.3g}%"

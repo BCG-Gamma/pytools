@@ -11,6 +11,8 @@ from abc import ABCMeta, abstractmethod
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
+from typing_extensions import override
+
 from pytools.api import AllTracker, inheritdoc
 from pytools.expression import Expression, ExpressionAlias, ExpressionFormatter
 from pytools.expression.atomic import Epsilon
@@ -201,6 +203,7 @@ class EmptyForm(TextualForm):
     An empty form representing the _epsilon_ expression.
     """
 
+    @override
     def to_lines(
         self,
         config: FormattingConfig,
@@ -235,6 +238,7 @@ class AtomicForm(TextualForm):
     def __init__(self, expression: AtomicExpression[Any]) -> None:
         self.text = expression.text_
 
+    @override
     def to_lines(
         self,
         config: FormattingConfig,
@@ -361,6 +365,7 @@ class BracketedForm(ComplexForm):
             return f"{self.brackets.opening}{subform_text}{self.brackets.closing}"
         return subform_text
 
+    @override
     def to_multiple_lines(
         self,
         config: FormattingConfig,

@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 import numpy.typing as npt
+from typing_extensions import override
 
 from pytools.api import AllTracker
 from pytools.viz import DrawingStyle
@@ -40,6 +41,7 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
     Base class for matrix drawer styles.
     """
 
+    @override
     def start_drawing(
         self,
         *,
@@ -80,6 +82,7 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
         :param weights: the weights of the rows and columns
         """
 
+    @override
     def finalize_drawing(
         self,
         name_labels: tuple[str | None, str | None] | None = None,

@@ -22,6 +22,7 @@ from types import FunctionType, GenericAlias, MethodType, UnionType
 from typing import Any, ForwardRef, Generic, TypeVar, Union, cast, get_type_hints
 
 import typing_inspect
+from typing_extensions import override
 
 from pytools.api import (
     AllTracker,
@@ -53,7 +54,9 @@ except ImportError:
         children: list[Element]
         attributes: dict[str, Any]
 
-        def __init__(self, *args: Any, **kwargs: Any) -> None:
+        # the arguments are unused on purpose: this mock of the docutils class only
+        # raises an error, but must accept the arguments of the class it replaces
+        def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ARG002
             msg = "docutils package is not installed"
             raise TypeError(msg)
 
@@ -151,6 +154,7 @@ class AddInheritance(AutodocProcessDocstring):
     #: Field directive for metaclasses.
     F_METACLASSES = ":metaclasses:"
 
+    @override
     def process(
         self,
         app: Sphinx,
@@ -413,6 +417,7 @@ class CollapseModulePathsInDocstring(CollapseModulePaths, AutodocProcessDocstrin
     This allows object references to be matched by *intersphinx*.
     """
 
+    @override
     def process(
         self,
         app: Sphinx,
@@ -440,6 +445,7 @@ class CollapseModulePathsInSignature(CollapseModulePaths, AutodocProcessSignatur
     This allows object references to be matched by *intersphinx*.
     """
 
+    @override
     def process(
         self,
         app: Sphinx,
@@ -480,6 +486,7 @@ class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths)
     """
 
     # noinspection SpellCheckingInspection
+    @override
     def process(
         self, app: Sphinx, domain: str, objtype: str, contentnode: Element
     ) -> None:
@@ -527,6 +534,7 @@ class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
     Skip members imported by a private package.
     """
 
+    @override
     def process(
         self,
         app: Sphinx,
@@ -565,6 +573,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
         "property": "attr",
     }
 
+    @override
     def process(
         self,
         app: Sphinx,
@@ -1009,6 +1018,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
             self.original_signatures[func] = signature_original
         return signature_original
 
+    @override
     def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
         """See superclass."""
         current_class = self._track_current_class.current_class
@@ -1112,6 +1122,7 @@ class TrackCurrentClass(AutodocProcessSignature, metaclass=SingletonABCMeta):
 
         self.current_class = None
 
+    @override
     def process(
         self,
         app: Sphinx,
@@ -1146,6 +1157,7 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
     will be renamed from its internal, private name ``_A__x`` back to ``__x``.
     """
 
+    @override
     def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
         """See superclass."""
         if not (bound_method or isinstance(obj, FunctionType)):
@@ -1205,6 +1217,7 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
         replacement="",
         using=AutodocProcessSignature.process,
     )
+    @override
     def process(
         self,
         app: Sphinx,
@@ -1259,6 +1272,7 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     hints.
     """
 
+    @override
     def process(
         self,
         app: Sphinx,

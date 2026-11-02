@@ -450,7 +450,10 @@ class CondaBuilder(Builder):
         # remove broken packages
         shutil.rmtree(os.path.join(build_path, "broken"), ignore_errors=True)
 
-    def build(self, exposed_package_dependencies: Mapping[str, str]) -> None:
+    # overrides Builder.build(); conda-build reads the dependencies from the exposed
+    # environment variables instead of the mapping; typing_extensions.override is not
+    # used here since this build script must not depend on installed packages
+    def build(self, exposed_package_dependencies: Mapping[str, str]) -> None:  # noqa: ARG002
         """
         Build a facet project using conda-build.
 

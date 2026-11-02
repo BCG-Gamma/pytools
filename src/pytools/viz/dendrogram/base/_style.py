@@ -9,6 +9,8 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
 from typing import Any
 
+from typing_extensions import override
+
 from pytools.api import AllTracker
 from pytools.viz import DrawingStyle
 
@@ -78,6 +80,7 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
 
         super().start_drawing(title=title, **kwargs)
 
+    @override
     def finalize_drawing(
         self,
         *,

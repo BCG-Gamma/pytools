@@ -10,6 +10,8 @@ import logging
 from collections.abc import Callable
 from typing import Any, NoReturn
 
+from typing_extensions import override
+
 log = logging.getLogger(__name__)
 
 __all__ = ["MissingClassMeta", "missing_function"]
@@ -80,6 +82,7 @@ class MissingClassMeta(type):
     ) -> MissingClassMeta:
         return super().__new__(cls, name, (), {})
 
+    @override
     def __call__(cls, *args: Any, **kwargs: Any) -> None:
         msg = (
             f"Module {cls.__module__!r} needs to be installed to use the "

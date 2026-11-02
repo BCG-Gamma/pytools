@@ -12,6 +12,8 @@ from abc import ABCMeta
 from io import StringIO
 from typing import Any, Generic, TextIO, TypeVar, cast
 
+from typing_extensions import override
+
 from ._notebook import is_running_in_notebook
 from ._viz import ColoredStyle
 from .color import ColorScheme, RgbColor
@@ -109,6 +111,7 @@ class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=A
         # print the title
         print(self.render_title(title=title), file=self.out)
 
+    @override
     def finalize_drawing(self, **kwargs: Any) -> None:
         """See superclass."""
         super().finalize_drawing()

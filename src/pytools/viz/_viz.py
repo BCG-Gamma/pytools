@@ -112,7 +112,8 @@ class DrawingStyle(metaclass=ABCMeta):
         :return: the name of the default style
         """
 
-    def start_drawing(self, *, title: str, **kwargs: Any) -> None:  # NOSONAR
+    # hook for subclasses, which may use the title and keyword arguments
+    def start_drawing(self, *, title: str, **kwargs: Any) -> None:  # NOSONAR  # noqa: ARG002
         """
         Prepare a new chart for drawing, using the given title.
 
@@ -129,7 +130,8 @@ class DrawingStyle(metaclass=ABCMeta):
         """
         self._status = DrawingStyle._STATUS_STARTED
 
-    def finalize_drawing(self, **kwargs: Any) -> None:  # NOSONAR
+    # hook for subclasses, which may use the keyword arguments
+    def finalize_drawing(self, **kwargs: Any) -> None:  # NOSONAR  # noqa: ARG002
         """
         Finalize the drawing.
 
@@ -341,7 +343,8 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
                 )
                 raise AssertionError(msg)
 
-    def get_style_kwargs(self, data: T_Model) -> dict[str, Any]:
+    # hook for subclasses, which use the data to derive the style arguments
+    def get_style_kwargs(self, data: T_Model) -> dict[str, Any]:  # noqa: ARG002
         """
         Derive keyword arguments for the style from the given data object.
 
