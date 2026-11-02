@@ -139,7 +139,9 @@ class LambdaDefinition(SimplePrefixExpression):
         elif len(params) == 1:
             params_expression = params[0]
         else:
-            from pytools.expression.composite import BinaryOperation
+            # deferred to avoid a circular import: BinaryOperation is defined in a
+            # module that imports this one
+            from pytools.expression.composite import BinaryOperation  # noqa: PLC0415
 
             params_expression = BinaryOperation(BinaryOperator.COMMA, *params)
         super().__init__(prefix=params_expression, body=body)

@@ -4,6 +4,13 @@
 Implementation of :mod:`pytools.expression` and subpackages.
 """
 
+# PLC0415 (import-outside-top-level) is disabled for this module: the subpackages
+# pytools.expression.atomic and .composite import their base classes from this module,
+# so the atomic and composite expressions it needs (Id, Epsilon, BinaryOperation)
+# cannot be imported at the top of this module without creating a circular import; the
+# imports are therefore deferred to the point of use.
+# ruff: noqa: PLC0415
+
 from __future__ import annotations
 
 import logging

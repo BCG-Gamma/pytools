@@ -13,6 +13,7 @@ from typing import Any, NamedTuple
 
 from pytools.api import AllTracker, inheritdoc
 from pytools.expression import Expression, ExpressionAlias, ExpressionFormatter
+from pytools.expression.atomic import Epsilon
 from pytools.expression.base import (
     AtomicExpression,
     BracketPair,
@@ -100,8 +101,6 @@ class TextualForm:
         :param expression: the expression to be transformed
         :return: the resulting textual form
         """
-        from pytools.expression.atomic import Epsilon
-
         if expression is Epsilon():
             return EMPTY_FORM
         if isinstance(expression, AtomicExpression):
@@ -532,8 +531,6 @@ class InfixForm(ComplexForm):
         :param expression: the infix expression to render the text from
         :return: the resulting textual form
         """
-        from pytools.expression.atomic import Epsilon
-
         subexpressions = expression.subexpressions_
         n_subexpressions = len(subexpressions)
         if n_subexpressions == 1:
