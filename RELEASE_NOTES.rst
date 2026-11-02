@@ -42,6 +42,17 @@ Python |nbsp| 3.11.
   Private type aliases are still substituted, except for recursive ones, for which
   the tracker issues a warning. :func:`.update_forward_references` has a new
   parameter ``keep_unresolved`` to support this
+- API: new type alias :class:`.JsonLike` in :mod:`pytools.repr` for recursive
+  JSON-like objects; :meth:`.HasDictRepr.to_dict` is now annotated as returning
+  ``dict[str, JsonLike]`` instead of ``dict[str, Any]``
+- API: :meth:`.HasDictRepr.to_dict` now raises a :class:`TypeError` for mappings with
+  keys that are not strings, and for bytes-like objects, instead of passing them
+  through, as neither can be represented in JSON; likewise, it now raises a
+  :class:`TypeError` instead of a :class:`ValueError` for objects that do not
+  implement :class:`.HasDictRepr`; :meth:`.HasDictRepr.from_dict` raises a
+  :class:`ValueError` for such malformed data in a dictionary representation;
+  previously, a mapping with a tuple or frozenset key raised a :class:`TypeError`,
+  and bytes-like objects were passed through or converted to lists of integers
 - API: new functions :func:`.get_public_alias_name` and :func:`.get_public_aliases`
   look up the type aliases exported by modules that use an :class:`.AllTracker`
 - FIX: :class:`.MatrixMatplotStyle` can now draw matrices that have no row and column

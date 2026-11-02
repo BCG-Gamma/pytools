@@ -8,9 +8,9 @@ import logging
 from abc import ABCMeta
 from collections.abc import Iterable, Mapping
 from importlib import import_module
-from typing import Any, Self, TypeVar, final
+from typing import Any, Self, TypeAlias, TypeVar, final
 
-from pytools.api import get_init_params, inheritdoc
+from pytools.api import AllTracker, get_init_params, inheritdoc
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
 
@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "HasDictRepr",
+    "JsonLike",
 ]
 
 #
@@ -37,6 +38,24 @@ KEY_PARAMS = "params"
 KEY_DICT = "dict"
 
 
+#
+# Ensure all symbols introduced below are included in __all__
+#
+
+__tracker = AllTracker(globals())
+
+
+#
+# Type aliases
+#
+
+#: A JSON-like object: a string, number, boolean or ``None``, or a list or dictionary
+#: of JSON-like objects.
+JsonLike: TypeAlias = (
+    str | int | float | bool | list["JsonLike"] | dict[str, "JsonLike"] | None
+)
+
+
 @inheritdoc(match="""See superclass.""")
 class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
     """
@@ -44,7 +63,7 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
     """
 
     @final
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> dict[str, JsonLike]:
         """
         Convert this object to a dictionary that can be serialized to JSON.
 
@@ -59,18 +78,21 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         Parameter values are recursively converted to JSON-serializable forms using the
         following rules:
 
-        - If the value is a string, bytes, int, float, or bool, leave it as is
+        - If the value is a string, int, float, bool or ``None``, leave it as is
         - If the value is an instance of :class:`HasDictRepresentation`, call its
           :meth:`to_dict` method and use the result
-        - If the value is a mapping, recursively convert its keys and values,
-          collate the result into a dictionary and wrap it in a dictionary with a
-          single key ``{KEY_DICT}`` to distinguish it from dictionary representations
-          of classes
+        - If the value is a mapping, recursively convert its values, keeping its
+          keys, which must be strings; collate the result into a dictionary and wrap
+          it in a dictionary with a single key ``{KEY_DICT}`` to distinguish it from
+          dictionary representations of classes
         - If the value is an iterable, recursively convert its elements and collate the
           result into a list
         - Otherwise, convert the value to a string using :func:`repr`.
 
         :return: the dictionary representation of the object
+        :raises TypeError: if a parameter value is a bytes-like object, a mapping
+            with keys that are not strings, or an object that does not implement
+            :class:`.HasDictRepr`
         """
         # iterate over args of __init__; these must correspond to matching fields
         # in the class
@@ -162,25 +184,39 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         return Id(type(self))(**self._get_params())
 
 
-def _to_json_like(obj: Any) -> Any:
+def _to_json_like(obj: object) -> JsonLike:
     # helper function to convert an object to a JSON-serializable form
-    if obj is None or isinstance(obj, (str, bytes, int, float, bool)):
+    if obj is None or isinstance(obj, (str, int, float, bool)):
         return obj
+    if isinstance(obj, (bytes, bytearray)):
+        # must be rejected before we get to iterables, which would convert the bytes
+        # to a list of integers
+        msg = f"Bytes cannot be converted to a JSON-like object: {obj!r}"
+        raise TypeError(msg)
     if isinstance(obj, Mapping):
-        return {KEY_DICT: {_to_json_like(k): _to_json_like(v) for k, v in obj.items()}}
+        return {KEY_DICT: {_check_key(k): _to_json_like(v) for k, v in obj.items()}}
     if isinstance(obj, Iterable):
         return list(map(_to_json_like, iter(obj)))
     if isinstance(obj, HasDictRepr):
         return obj.to_dict()
     msg = f"Object does not implement {HasDictRepr.__name__}: {obj!r}"
-    raise ValueError(msg)
+    raise TypeError(msg)
 
 
-def _from_json_like(obj: Any, **kwargs: Any) -> Any:
+def _from_json_like(obj: object, **kwargs: Any) -> object:
     # helper function to convert a JSON-serializable object representation to
     # the original object
-    if obj is None or isinstance(obj, (str, bytes, int, float, bool)):
+    if obj is None or isinstance(obj, (str, int, float, bool)):
         return obj
+    if isinstance(obj, (bytes, bytearray)):
+        # must be rejected before we get to iterables, which would convert the bytes
+        # to a list of integers
+        # The input is a dict representation, i.e., data that was not built by the
+        # caller but typically loaded from JSON, which cannot contain bytes. So this is
+        # malformed data, not an argument of the wrong type, and we raise ValueError
+        # like for every other invalid representation in this function.
+        msg = f"Invalid object representation: {obj!r}"
+        raise ValueError(msg)  # noqa: TRY004 (malformed data, see above)
     if isinstance(obj, Mapping):
         if len(obj) == 1:
             try:
@@ -191,12 +227,33 @@ def _from_json_like(obj: Any, **kwargs: Any) -> Any:
                     f"{obj!r}"
                 )
                 raise ValueError(msg)
-            return {_from_json_like(k): _from_json_like(v) for k, v in dict_.items()}
+            for key in dict_:
+                if not isinstance(key, str):
+                    # JSON only has string keys, so this is malformed data, not an
+                    # argument of the wrong type: ValueError, like for every other
+                    # invalid representation in this function. (to_dict raises a
+                    # TypeError for the same keys, as there they come from the caller.)
+                    msg = f"Mapping keys must be strings, but got: {key!r}"
+                    raise ValueError(msg)  # noqa: TRY004 (malformed data, see above)
+            return {k: _from_json_like(v) for k, v in dict_.items()}
         if len(obj) == 2:
             return HasDictRepr.from_dict(obj, **kwargs)
-        msg = f"Invalid  object representation: {obj}"
+        msg = f"Invalid object representation: {obj}"
         raise ValueError(msg)
     if isinstance(obj, Iterable):
         return list(map(_from_json_like, iter(obj)))
     msg = f"Invalid object representation: {obj}"
     raise ValueError(msg)
+
+
+def _check_key(key: object) -> str:
+    # helper function to check that a mapping key is a string, as JSON requires;
+    # other keys cannot be represented faithfully, and converting them to JSON-like
+    # objects may yield unhashable objects
+    if isinstance(key, str):
+        return key
+    msg = f"Mapping keys must be strings, but got: {key!r}"
+    raise TypeError(msg)
+
+
+__tracker.validate()
