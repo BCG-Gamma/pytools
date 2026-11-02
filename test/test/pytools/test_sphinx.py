@@ -5,6 +5,7 @@ from typing import Any, Generic, TypeVar
 
 import pytest
 
+from pytools.repr import JsonLike
 from pytools.viz import Drawer
 from pytools.viz.distribution import ECDFDrawer
 from pytools.viz.distribution.base import ECDFStyle
@@ -119,3 +120,82 @@ def test_copy_generic_type_with_arguments_not_generic() -> None:
 
     with pytest.raises(TypeError, match=r"expected a generic type expression"):
         _copy_generic_type_with_arguments(int, ())
+
+
+def test_type_alias_formatting() -> None:
+    """
+    Test that exported type aliases are formatted as cross-references.
+    """
+    from pytools.sphinx.util import format_type_alias
+
+    assert format_type_alias(JsonLike, None) == ":py:data:`~pytools.repr.JsonLike`"
+    assert format_type_alias(int | str, None) is None
+    assert format_type_alias(dict[str, JsonLike], None) is None
+
+
+def test_type_alias_documentation() -> None:
+    """
+    Test that the type aliases exported by a module are added to its documentation.
+    """
+    from pytools.sphinx.util import DocumentTypeAliases
+
+    processor = DocumentTypeAliases()
+
+    lines = ["Module docstring."]
+    processor.process(
+        app=None,
+        what="module",
+        name="pytools.repr",
+        obj=None,
+        options=None,
+        lines=lines,
+    )
+    text = "\n".join(lines)
+    assert text.startswith("Module docstring.\n")
+    assert "Type aliases" in text
+    assert (
+        ".. py:data:: JsonLike\n   :module: pytools.repr\n   :type: TypeAlias" in text
+    )
+    assert (
+        "   :value: str | int | float | bool | list[JsonLike] | dict[str, JsonLike]"
+        " | None" in text
+    )
+
+    # modules without exported aliases, and other objects, are left alone
+    for what, name in (("module", "pytools.api"), ("class", "pytools.repr")):
+        lines = ["Docstring."]
+        processor.process(
+            app=None,
+            what=what,
+            name=name,
+            obj=None,
+            options=None,
+            lines=lines,
+        )
+        assert lines == ["Docstring."]
+
+
+def test_type_alias_substitution() -> None:
+    """
+    Test that exported aliases are replaced by forward references to themselves.
+    """
+    from typing import ForwardRef
+
+    from pytools.sphinx.util._util import _substitute_generic_type_arguments
+
+    def substitute_type_vars(type_expression: Any) -> Any:
+        # recurse into the type arguments, as the callers of the function do
+        return _substitute_generic_type_arguments(type_expression, substitute_type_vars)
+
+    # the alias is not descended into, but replaced by a reference to its name
+    substitute = substitute_type_vars(dict[str, JsonLike])
+    (_, alias_ref) = typing.get_args(substitute)
+    assert isinstance(alias_ref, ForwardRef)
+    assert alias_ref.__forward_arg__ == "JsonLike"
+
+    # type hints resolve the reference to the alias object itself
+    def f() -> dict[str, JsonLike]:  # pragma: no cover
+        raise NotImplementedError
+
+    f.__annotations__["return"] = substitute
+    assert typing.get_args(typing.get_type_hints(f)["return"])[1] is JsonLike

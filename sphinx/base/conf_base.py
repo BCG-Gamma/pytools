@@ -5,6 +5,7 @@ For a full list of options see the documentation:
 https://www.sphinx-doc.org/en/master/usage/configuration.html
 """
 
+import functools
 import logging
 import os
 import shutil
@@ -53,6 +54,8 @@ def set_config(
         sys.path.insert(0, module_path)
         _log.info(f"added `{module_path}` to python paths")
 
+    _document_type_aliases(globals_)
+
     # Update global variables
     globals_.update(
         (k, v) for k, v in globals().items() if not (k.startswith("_") or k in globals_)
@@ -61,6 +64,21 @@ def set_config(
 
 def _update_intersphinx_mapping(mapping: dict[str, tuple[str, str | None]]) -> None:
     intersphinx_mapping.update(mapping)
+
+
+def _document_type_aliases(globals_: dict[str, Any]) -> None:
+    # Refer to the type aliases exported by the package by name in type hints, instead
+    # of expanding them. This requires a version of pytools that supports exported type
+    # aliases; otherwise, aliases are expanded in type hints.
+    try:
+        from pytools.sphinx.util import format_type_alias
+    except ImportError:
+        _log.info("type aliases will not be named: pytools version is too old")
+        return
+
+    # Sphinx cannot cache configuration values that are functions, so we wrap the
+    # formatter in a partial object
+    globals_["typehints_formatter"] = functools.partial(format_type_alias)
 
 
 _log.info(f"sys.path = {sys.path}")
@@ -202,6 +220,7 @@ def _connect_callbacks(app: Sphinx) -> None:
         CollapseModulePathsInDocstring,
         CollapseModulePathsInSignature,
         CollapseModulePathsInXRef,
+        DocumentTypeAliases,
         RenamePrivateArguments,
         Replace3rdPartyDoc,
         ResolveTypeVariables,
@@ -234,6 +253,8 @@ def _connect_callbacks(app: Sphinx) -> None:
     ).connect(app=app)
 
     RenamePrivateArguments().connect(app=app)
+
+    DocumentTypeAliases().connect(app=app)
 
 
 def _add_custom_css_and_js(app: Sphinx) -> None:

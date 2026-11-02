@@ -55,6 +55,10 @@ Python |nbsp| 3.11.
   and bytes-like objects were passed through or converted to lists of integers
 - API: new functions :func:`.get_public_alias_name` and :func:`.get_public_aliases`
   look up the type aliases exported by modules that use an :class:`.AllTracker`
+- API: new function :func:`pytools.sphinx.util.format_type_alias` and class
+  :class:`pytools.sphinx.util.DocumentTypeAliases` let Sphinx documentation refer
+  to exported type aliases by name, and list them in the module pages; the shared
+  ``conf_base.py`` enables both
 - FIX: :class:`.MatrixMatplotStyle` can now draw matrices that have no row and column
   names, and no axis labels; previously this failed with an ``AssertionError``
 - FIX: the error message for an invalid foreground color in :class:`.ColorScheme` now

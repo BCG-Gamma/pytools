@@ -22,6 +22,8 @@ import typing_inspect
 
 from pytools.api import (
     AllTracker,
+    get_public_alias_name,
+    get_public_aliases,
     inheritdoc,
     public_module_prefix,
     subsdoc,
@@ -85,12 +87,14 @@ __all__ = [
     "CollapseModulePathsInDocstring",
     "CollapseModulePathsInSignature",
     "CollapseModulePathsInXRef",
+    "DocumentTypeAliases",
     "RenamePrivateArguments",
     "Replace3rdPartyDoc",
     "ResolveTypeVariables",
     "SkipIndirectImports",
     "TrackCurrentClass",
     "UpdateForwardReferences",
+    "format_type_alias",
 ]
 
 #
@@ -1220,11 +1224,131 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
                 raise
 
 
+def format_type_alias(annotation: object, config: object) -> str | None:  # noqa: ARG001
+    """
+    Format an exported type alias as a cross-reference to its documentation.
+
+    Use this function as the value of configuration option ``typehints_formatter`` of
+    the Sphinx extension *sphinx-autodoc-typehints*, so that signatures refer to
+    exported type aliases by name, instead of the types they stand for.
+
+    Only type aliases exported by modules that use an :class:`.AllTracker` are
+    recognised; see :func:`.get_public_alias_name`.
+
+    :param annotation: the type annotation to format
+    :param config: the Sphinx configuration object (not used)
+    :return: a cross-reference to the alias if the annotation is an exported type
+        alias; ``None`` otherwise, so that the default formatting applies
+    """
+    name = get_public_alias_name(annotation)
+    return None if name is None else f":py:data:`~{name}`"
+
+
+@inheritdoc(match="""See superclass.""")
+class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
+    """
+    Document the type aliases exported by a module.
+
+    Appends a section with an entry for each type alias to the docstring of the
+    module that exports it. Only type aliases exported by modules that use an
+    :class:`.AllTracker` are documented; see :func:`.get_public_aliases`.
+
+    Use :func:`format_type_alias` to refer to the documented aliases by name in type
+    hints.
+    """
+
+    def process(
+        self,
+        app: Sphinx,
+        what: str,
+        name: str,
+        obj: object,
+        options: object,
+        lines: list[str],
+    ) -> None:
+        """See superclass."""
+        if what != "module":
+            return
+
+        aliases = get_public_aliases(name)
+        if not aliases:
+            return
+
+        lines.extend(["", "============", "Type aliases", "============", ""])
+        for alias_name, alias in aliases.items():
+            lines.extend(
+                [
+                    f".. py:data:: {alias_name}",
+                    f"   :module: {name}",
+                    "   :type: TypeAlias",
+                    f"   :value: {_format_alias_definition(alias)}",
+                    "",
+                ]
+            )
+            lines.extend(
+                f"   {line}" if line else ""
+                for line in _get_alias_doc(public_module=name, name=alias_name)
+                .strip()
+                .splitlines()
+            )
+            lines.append("")
+
+
 #
 # validate __all__
 #
 
 __tracker.validate()
+
+
+_SPECIAL_ALIAS_NAMES: dict[object, str] = {
+    None: "None",
+    type(None): "None",
+    Ellipsis: "...",
+}
+
+
+def _format_alias_definition(alias: object) -> str:
+    # format the definition of a type alias, referring to forward references by name
+    if isinstance(alias, ForwardRef):
+        return alias.__forward_arg__
+    if isinstance(alias, list):
+        return f"[{', '.join(map(_format_alias_definition, alias))}]"
+    if alias in _SPECIAL_ALIAS_NAMES:
+        return _SPECIAL_ALIAS_NAMES[alias]
+
+    origin = typing.get_origin(alias)
+    if origin is None:
+        # a class, or a forward reference given as a string
+        return str(getattr(alias, "__name__", alias))
+
+    args = list(map(_format_alias_definition, typing.get_args(alias)))
+    if origin in (Union, UnionType):
+        return " | ".join(args)
+    return f"{getattr(origin, '__name__', origin)}[{', '.join(args)}]"
+
+
+def _get_alias_doc(public_module: str, name: str) -> str:
+    # get the documentation comment of a type alias, which is defined in a private
+    # submodule of the public module
+    try:
+        from sphinx.pycode import ModuleAnalyzer  # noqa: PLC0415 (optional)
+    except ImportError:
+        return ""
+
+    prefix = f"{public_module}."
+    for module_name in sorted(sys.modules):
+        if module_name.startswith(prefix):
+            try:
+                attr_docs = ModuleAnalyzer.for_module(module_name).find_attr_docs()
+            except Exception:  # noqa: BLE001, S112
+                # modules without source code cannot be analysed
+                continue
+            try:
+                return "\n".join(attr_docs["", name])
+            except KeyError:
+                continue
+    return ""
 
 
 def _substitute_generic_type_arguments(
@@ -1234,6 +1358,15 @@ def _substitute_generic_type_arguments(
     ],
 ) -> type[Any] | TypeVar:
     # dynamically resolve type variables inside nested type expressions
+
+    alias_name = get_public_alias_name(type_expression)
+    if alias_name is not None:
+        # Exported type aliases are referred to by name in the documentation. If
+        # we kept the alias object, a later call to get_type_hints() would descend
+        # into it and replace it by an expanded copy, so we substitute a forward
+        # reference that resolves to the alias object itself.
+        return cast("type[Any]", ForwardRef(alias_name.rpartition(".")[2]))
+
     type_args: tuple[list[type[Any] | TypeVar] | type[Any] | TypeVar, ...] = (
         typing.get_args(type_expression)
     )
