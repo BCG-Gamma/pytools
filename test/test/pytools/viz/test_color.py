@@ -1,11 +1,24 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
+"""
+Tests for the color classes.
+"""
+
 import pytest
 
 from pytools.viz.color import RgbColor, RgbaColor
 
 
 def test_rgb() -> None:
+    """
+    Test the flexible constructor of RGB colors.
+
+    A color can be given by name, by positional channels, or by keyword channels, and
+    all equivalent forms must produce the same tuple. Every way to misuse the arguments
+    (an alpha channel, the wrong number of channels, mixing positional and keyword
+    arguments, incomplete keyword channels, values out of range) must raise an error
+    with a specific message, rather than guess what was meant.
+    """
     red = (1.0, 0.0, 0.0)
 
     assert RgbColor("red") == red
@@ -67,6 +80,13 @@ def test_rgb() -> None:
 
 
 def test_rgba() -> None:
+    """
+    Test the flexible constructor of RGBA colors.
+
+    As for :func:`test_rgb`, all equivalent ways of giving a color must produce the same
+    tuple, and misuse must raise an error with a specific message. In addition, alpha
+    defaults to opaque, can be given positionally or by keyword, and is validated.
+    """
     red = (1.0, 0.0, 0.0, 1.0)
 
     assert RgbaColor("red") == red

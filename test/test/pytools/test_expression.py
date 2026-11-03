@@ -98,6 +98,12 @@ g(
 
 
 def test_expression_repr_html() -> None:
+    """
+    Test the HTML representation of an expression, as shown in notebooks.
+
+    It must equal the plain text representation wrapped in a ``<pre>`` element, so that
+    the layout of long expressions is identical in both.
+    """
     # create an expression
     e = Call(Id.f, (1 | Lit(2)) >> Lit("x") % Id.x, abc=-Lit(5))
     expr = e * (e + e + e - e * e)
@@ -120,6 +126,15 @@ def test_expression_repr_html() -> None:
 
 
 def test_expression() -> None:
+    """
+    Test the textual form of each type of expression against its expected string.
+
+    One table covers all expression types, including the empty and minimal variants of
+    containers and slices, which are special cases in the formatter. For each entry, the
+    length predicted by the textual form and the output of the single-line formatter are
+    checked, since layout decisions rely on the predicted length matching the rendered
+    length.
+    """
     lit_5 = Lit(5)
     lit_abc = Lit("abc")
     expressions: list[tuple[Expression, str]] = [
@@ -161,6 +176,14 @@ def test_expression() -> None:
 
 
 def test_expression_setting() -> None:
+    """
+    Test that expressions cannot be modified, except for private attributes.
+
+    Reading a public attribute creates a new expression (``x.attr``), so assigning to
+    public attributes or to indices, or deleting them, must fail instead of silently
+    doing something else. Names with a leading underscore do not create expressions, so
+    that internal state can be stored on an expression.
+    """
     x = Id.x
 
     # we cannot assign by index
@@ -185,6 +208,14 @@ def test_expression_setting() -> None:
 
 
 def test_comparison_expressions() -> None:
+    """
+    Test the two meanings of comparison operators on expressions.
+
+    On plain expressions the operators build new expressions, so ``x == y`` is an
+    expression and not a bool. On frozen expressions they compare structurally and
+    return a bool, which is what assertions and dictionary keys need. The mixed cases
+    check that a frozen and a plain expression are never considered equal.
+    """
     x, y = Id.x, Id.y
 
     assert repr(x == y) == "x == y"
@@ -207,6 +238,13 @@ def test_comparison_expressions() -> None:
 
 
 def test_make_expression() -> None:
+    """
+    Test that Python values are converted to the matching expressions.
+
+    Each built-in container type maps to its literal expression. Empty sets and frozen
+    sets have no literal form, so they must map to a call of the type. Results are
+    compared in frozen form, as that is the structural equality of expressions.
+    """
     assert freeze(make_expression([1, 2, 3])) == freeze(
         ListLiteral(Lit(1), Lit(2), Lit(3))
     )
@@ -232,6 +270,12 @@ def test_make_expression() -> None:
 
 
 def test_expression_operators() -> None:
+    """
+    Test that every Python operator builds the matching operation.
+
+    The operator enum members are easy to mix up, so each binary and unary operator is
+    checked against the operation that is expected to result from it.
+    """
     a, b = Id.a, Id.b
     assert freeze(a + b) == freeze(BinaryOperation(BinaryOperator.ADD, a, b))
     assert freeze(a - b) == freeze(BinaryOperation(BinaryOperator.SUB, a, b))
@@ -252,6 +296,13 @@ def test_expression_operators() -> None:
 
 
 def test_operator_precedence() -> None:
+    """
+    Test that parentheses are inserted only where they are needed.
+
+    Operators of equal precedence are left-associative, so redundant parentheses must be
+    dropped there and kept on the right. Explicitly parenthesised and unparenthesised
+    Python source produces the same expression tree, so both must produce the same text.
+    """
     a, b, c = Id.a, Id.b, Id.c
     assert str(a + b + c) == "a + b + c"
     assert str((a + b) + c) == "a + b + c"

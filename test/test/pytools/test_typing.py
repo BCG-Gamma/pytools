@@ -25,39 +25,65 @@ T_ret = TypeVar("T_ret", covariant=True)
 
 
 class A:
-    pass
+    """
+    Non-generic base class.
+    """
 
 
 class B(A, Generic[T]):
-    pass
+    """
+    Generic class that derives from a non-generic class, with a free type parameter.
+    """
 
 
 class BArg(Generic[T_arg]):
-    pass
+    """
+    Generic class with a contravariant type parameter.
+    """
 
 
 class BRet(Generic[T_ret]):
-    pass
+    """
+    Generic class with a covariant type parameter.
+    """
 
 
 class C(B[int]):
-    pass
+    """
+    Non-generic class that fixes the type parameter of its generic base to ``int``.
+    """
 
 
 class CArg(BArg[T_arg], Generic[T_arg]):
-    pass
+    """
+    Generic class that passes on its contravariant type parameter to its base.
+    """
 
 
 class CRet(BRet[T_ret], Generic[T_ret]):
-    pass
+    """
+    Generic class that passes on its covariant type parameter to its base.
+    """
 
 
 class CNotGeneric(B):  # type: ignore[type-arg]
-    pass
+    """
+    Subclass of a generic class that omits the type arguments, implying ``Any``.
+    """
 
 
 def test_issubclass_generic() -> None:
+    """
+    Test the subclass check that takes generic type arguments into account.
 
+    The built-in check ignores type arguments, so the test covers what has to be added:
+    invariant parameters need equal arguments, contravariant ones reverse the direction
+    of the relation, and covariant ones keep it. Further groups: plain inheritance;
+    unparameterised generics, which count as ``Any``; the ``collections.abc`` and
+    ``typing`` aliases of the same type, since both occur in annotations; unions and
+    tuples of types; ``None`` and ``Never``. Unsupported constructs and invalid
+    arguments must raise an error with a clear message, rather than give a wrong answer.
+    """
     assert issubclass_generic(CRet[list[A]], BRet[list[A]])
 
     assert issubclass_generic(C, B[int])
@@ -153,7 +179,12 @@ def test_issubclass_generic() -> None:
 
 
 def test_get_generic_instance() -> None:
+    """
+    Test that the generic base of a type is returned with its type arguments.
 
+    Type arguments are propagated through subclasses, unparameterised bases are returned
+    as ``Any``, and the ``collections.abc`` and ``typing`` aliases are interchangeable.
+    """
     assert get_generic_instance(CRet[int], BRet) == [BRet[int]]
     assert get_generic_instance(CNotGeneric, B) == [B[Any]]
     assert get_generic_instance(AsyncIterator[int], AsyncIterable) == [

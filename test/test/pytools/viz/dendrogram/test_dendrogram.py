@@ -41,6 +41,15 @@ def linkage_tree(linkage_matrix: npt.NDArray[np.float64]) -> LinkageTree:
 
 
 def test_dendrogram_drawer_text(linkage_matrix: npt.NDArray[np.float64]) -> None:
+    """
+    Test the text rendering of a dendrogram against its expected output.
+
+    The rendering is deterministic, so the complete report is compared to a golden
+    string. The tree is sorted by weight, which also tests the leaf order. A maximum
+    distance below the height of the tree is rejected. Two renderings follow, with the
+    default scale and with a larger maximum distance, which must stretch the layout and
+    add an empty margin.
+    """
     leaf_names = list("ABCDEFGH")
     leaf_weights = [(w + 1) / 36 for w in range(8)]
 

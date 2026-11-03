@@ -12,7 +12,14 @@ from pytools.text import TextTemplate
 
 
 def test_text_template_strict() -> None:
+    """
+    Test the strict mode of text templates.
 
+    Validation at construction, which catches mistakes of the author of a template
+    (wrong type, missing or unexpected keys), is kept apart from validation at format
+    time, which catches mistakes of the caller (missing or additional attributes).
+    Strict means that both must match the required keys exactly.
+    """
     with pytest.raises(
         TypeError,
         match=r"^Format string must be a string, but got: 42$",
@@ -63,7 +70,15 @@ def test_text_template_strict() -> None:
 
 
 def test_text_template_relaxed() -> None:
+    """
+    Test the relaxed options of text templates.
 
+    Unmatched attributes may be ignored, and additional keys may be allowed. The test
+    checks that the required keys are still enforced at construction, that additional
+    keys need to be allowed explicitly, that unmatched attributes are dropped silently
+    while missing values still raise an error, and that the expression representation of
+    the template does not contain default arguments.
+    """
     with pytest.raises(
         ValueError,
         match=r"^Format string is missing required key: 'not_in_template'$",

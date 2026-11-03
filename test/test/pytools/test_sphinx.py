@@ -1,5 +1,9 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
+"""
+Tests for the Sphinx extensions that resolve and document type information.
+"""
+
 import logging
 import typing
 from collections.abc import Iterable
@@ -31,28 +35,63 @@ V = TypeVar("V")
 
 
 class A(Generic[T, U]):
+    """
+    Generic base class with methods that use type variables in annotations.
+
+    The methods use the type variables of the class, and of ``self`` and ``cls``, in
+    parameter and return positions. They are the subject of the type variable
+    resolution.
+    """
+
     # explicit TypeVar annotations are the subject of this test, so PYI019 is ignored
     def f(self: S, x: type[T]) -> U:  # type: ignore[empty-body]  # noqa: PYI019
-        pass
+        """
+        Use class type variables in a parameter and in the return type.
+        """
 
     def g(self: S) -> S | None:  # noqa: PYI019
-        pass
+        """
+        Return an optional instance of the (type-variable typed) class of ``self``.
+        """
 
     @classmethod
     def h(cls: type[S]) -> S:  # noqa: PYI019
+        """
+        Create an instance of the (type-variable typed) class of ``cls``.
+        """
         return cls()
 
 
 class B(A[U, int], Generic[U, V]):
-    pass
+    """
+    Subclass of :class:`A` that fixes one of its type parameters.
+
+    It binds the second parameter of :class:`A` to ``int`` and passes on the first.
+    """
 
 
 class C(B[str, T]):
-    pass
+    """
+    Subclass of :class:`B` that fixes the other type parameter.
+
+    It binds the first parameter of :class:`B` to ``str``, so that all parameters of
+    :class:`A` are resolved, one of them through :class:`B`.
+    """
 
 
 # noinspection PyUnresolvedReferences
 def test_resolve_generic_class_parameters() -> None:
+    """
+    Test that type variables in inherited methods resolve against the current class.
+
+    Sphinx documents inherited methods under the subclass, so the extensions must show
+    concrete types instead of the type variables of the base class. The hierarchy ``A ->
+    B -> C`` binds the type parameters step by step. The annotations are modified in
+    place, and the inherited methods are the same objects as in the base class (``B.f is
+    A.f``), so the test processes each class in turn and checks the annotations at each
+    step. Self-typed methods are covered, as is a real class of the library,
+    :class:`.ECDFDrawer`.
+    """
     sphinx = type("Sphinx", (object,), {})()
 
     track_current_class = TrackCurrentClass()

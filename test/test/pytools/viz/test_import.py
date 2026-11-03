@@ -10,6 +10,13 @@ Test the pytools.viz module.
 
 
 def test_imports() -> None:
+    """
+    Test that the subpackages of :mod:`pytools.viz` can be imported.
+
+    This catches circular imports and missing dependencies at import time. The imports
+    happen inside the test, so that a failure fails this test and not the collection of
+    the whole module.
+    """
     from pytools.viz import color, dendrogram, distribution, matrix, util
     from pytools.viz.dendrogram import base as dendrogram_base
 

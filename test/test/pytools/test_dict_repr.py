@@ -23,9 +23,18 @@ class A(HasDictRepr):
     """
 
     def __init__(self, x: str) -> None:
+        """
+        :param x: a string that is stored as the only parameter of the object
+        """
         self.x = x
 
     def __eq__(self, other: object) -> bool:
+        """
+        Compare by value.
+
+        This lets tests check that an object restored from its dictionary representation
+        equals the original, without relying on object identity.
+        """
         return isinstance(other, A) and self.x == other.x
 
 
@@ -35,10 +44,20 @@ class B(HasDictRepr):
     """
 
     def __init__(self, y: str, *, a: A) -> None:
+        """
+        :param y: a string parameter
+        :param a: a nested object that has a dictionary representation
+        """  # noqa: D205
         self.y = y
         self.a = a
 
     def __eq__(self, other: object) -> bool:
+        """
+        Compare by value, including the nested object.
+
+        This lets tests check that an object restored from its dictionary representation
+        equals the original, including the objects nested in it.
+        """
         return isinstance(other, B) and self.y == other.y and self.a == other.a
 
 
@@ -48,21 +67,36 @@ class C(HasDictRepr):
     """
 
     def __init__(self, data: Mapping[str, object]) -> None:
+        """
+        :param data: a mapping with string keys, converted by the dictionary
+            representation
+        """  # noqa: D205
         self.data = data
 
 
 class TestCategory(Category):
+    """
+    Minimal concrete category that is identified by its name.
+    """
+
     #: The name of the category.
     _name: str
 
     def __init__(
         self, name: str, *, children: Self | Iterable[Self] | None = None
     ) -> None:
+        """
+        :param name: the name of the category
+        :param children: the subcategories of this category
+        """  # noqa: D205
         super().__init__(children=children)
         self._name = name
 
     @property
     def name(self) -> str:
+        """
+        The name of this category.
+        """
         return self._name
 
 

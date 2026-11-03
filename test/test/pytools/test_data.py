@@ -17,6 +17,14 @@ MSG_GOT_A_STR = r"got a str"
 
 
 def test_matrix_validation() -> None:
+    """
+    Test that the matrix constructor rejects malformed arguments.
+
+    Each case violates exactly one constraint, so that the error message identifies the
+    validation that fired: the number of dimensions of the values; the structure and
+    types of the names, weights and labels, which come as one entry per axis; the shape
+    of each names or weights array; and the sign of the weights.
+    """
     with pytest.raises(ValueError, match=MSG_GOT_A_3D_ARRAY):
         Matrix(np.arange(20).reshape((4, 5, 1)))
 
@@ -93,6 +101,12 @@ def test_matrix_validation() -> None:
 
 
 def test_matrix_from_frame() -> None:
+    """
+    Test that a matrix and a data frame can be converted into each other.
+
+    The test is a round trip: converting a frame to a matrix must equal a matrix built
+    directly from the same values and names, and converting back must restore the frame.
+    """
     values = np.arange(20).reshape((4, 5))
     rows = list("ABCD")
     columns = list("abcde")
@@ -106,6 +120,16 @@ def test_matrix_from_frame() -> None:
 
 
 def test_matrix_resize() -> None:
+    """
+    Test that resizing a matrix keeps the rows and columns with the highest weights.
+
+    The expected matrices are spelled out in full, so that the test verifies both which
+    rows and columns are selected, and that they stay in their original order, with
+    their names and weights, and the labels, carried over. Sizes are given as absolute
+    counts or as a ratio of the total weight, per axis or for both axes, and ``None``
+    leaves an axis untouched. Sizes that are out of range or of the wrong type must be
+    rejected with a message that names the offending axis.
+    """
     m: Matrix[np.int_] = Matrix(
         np.arange(20).reshape((4, 5)),
         names=(list("ABCD"), list("abcde")),

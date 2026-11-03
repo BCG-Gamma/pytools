@@ -16,6 +16,16 @@ import pytest
     argvalues=["alias_future", "alias_plain", "alias_exported"],
 )
 def test_string_alias(module_name: str) -> None:
+    """
+    Test that the AllTracker evaluates type aliases that are defined as strings.
+
+    One fixture module per way of writing the alias: with postponed evaluation of
+    annotations (``from __future__ import annotations``), with quoted annotations but
+    without it, and with the alias exported by the module. Each takes a different path
+    through the type hint resolution, so all three must produce the same result. The
+    test checks both the alias itself and the resolved hints of a class whose annotation
+    refers to it, since the alias is only useful if hints that use it resolve.
+    """
     module = importlib.import_module(f"test.pytools.{module_name}")
 
     assert module.StrAlias == int | str

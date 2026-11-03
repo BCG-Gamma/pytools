@@ -1,5 +1,9 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
+"""
+Tests for the text utilities.
+"""
+
 import logging
 
 from pytools.text import camel_case_to_snake_case
@@ -8,6 +12,15 @@ log = logging.getLogger(__name__)
 
 
 def test_string_conversion() -> None:
+    """
+    Test the conversion of camel case to snake case on a table of inputs.
+
+    The inputs cover the edge cases: empty strings and strings without letters; acronyms
+    at the start, in the middle and at the end of a name, which stay together; existing
+    underscores, single and repeated, which are preserved; and digits, which are
+    separated from letters that follow them, but attached to the word that precedes
+    them.
+    """
     camel_snake_conversions = [
         ("", ""),
         ("RandomForestDF", "random_forest_df"),
