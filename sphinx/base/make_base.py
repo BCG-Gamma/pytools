@@ -81,6 +81,11 @@ class CommandMeta(ABCMeta):
     """
 
     def __init__(cls, *args: Any, **kwargs: Any) -> None:
+        """
+        :param args: arguments to be passed on to the initializer of the base metaclass
+        :param kwargs: keyword arguments to be passed on to the initializer of the
+            base metaclass
+        """  # noqa: D205
         super().__init__(*args, **kwargs)
         cls.__instance_ref: ReferenceType[Command] | None = None
 
@@ -110,17 +115,36 @@ class Command(metaclass=CommandMeta):
     __RE_CAMEL_TO_SNAKE = re.compile(r"(?<!^)(?=[A-Z])")
 
     def __init__(self) -> None:
+        """
+        Set the name of this command to the snake-case form of its class name.
+        """
         self.name = self.__RE_CAMEL_TO_SNAKE.sub("_", type(self).__name__).lower()
 
     @abstractmethod
     def get_description(self) -> str:
-        pass
+        """
+        Get a short description of this command, shown in the usage message and the log.
+
+        :return: the description of this command
+        """
 
     @abstractmethod
     def get_dependencies(self) -> tuple[Command, ...]:
-        pass
+        """
+        Get the commands that must run before this command.
+
+        :return: the commands this command directly depends on
+        """
 
     def get_prerequisites(self) -> Iterable[Command]:
+        """
+        Get all commands that must run before this command, in order of execution.
+
+        Each direct dependency is preceded by its own dependencies.
+
+        :return: the commands to run before this command
+        :raise ValueError: if a direct dependency depends on this command
+        """
         dependencies_extended: list[Command] = []
 
         for dependency in self.get_dependencies():
@@ -138,6 +162,9 @@ class Command(metaclass=CommandMeta):
         return dependencies_extended
 
     def run(self) -> None:
+        """
+        Log a banner announcing this command, then run it.
+        """
         command_message = f"Running command {self.name} – {self.get_description()}"
         separator = "=" * len(command_message)
         log("\n".join(["", separator, command_message, separator]))
@@ -154,10 +181,24 @@ class Command(metaclass=CommandMeta):
 
 
 class Clean(Command):
+    """
+    Command that removes the Sphinx build output and the generated API documentation.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: removes the Sphinx build output.
+
+        :return: the description of this command
+        """
         return "remove Sphinx build output"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: none.
+
+        :return: an empty tuple
+        """
         return ()
 
     def _run(self) -> None:
@@ -170,10 +211,24 @@ class Clean(Command):
 
 
 class ApiDoc(Command):
+    """
+    Command that generates the Sphinx API documentation from the package sources.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: generate the Sphinx API docs.
+
+        :return: the description of this command
+        """
         return "generate Sphinx API documentation from sources"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: :class:`Clean`.
+
+        :return: the commands this command directly depends on
+        """
         # noinspection PyRedundantParentheses
         return (Clean(),)
 
@@ -216,10 +271,26 @@ class ApiDoc(Command):
 
 
 class GettingStartedDoc(Command):
+    """
+    Command that generates the getting started page and the release notes.
+
+    Both are generated from ``README.rst`` and ``RELEASE_NOTES.rst``.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: generate the getting started docs.
+
+        :return: the description of this command
+        """
         return "generate getting started documentation from sources"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: :class:`Clean`.
+
+        :return: the commands this command directly depends on
+        """
         # noinspection PyRedundantParentheses
         return (Clean(),)
 
@@ -259,10 +330,27 @@ class GettingStartedDoc(Command):
 
 
 class FetchPkgVersions(Command):
+    """
+    Command that writes the released package versions to ``versions.js``.
+
+    The file lists the versions that have documentation, and is used by the
+    documentation theme.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: fetch the versions with docs.
+
+        :return: the description of this command
+        """
         return "fetch available package versions with docs"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: none.
+
+        :return: an empty tuple
+        """
         return ()
 
     def _run(self) -> None:
@@ -284,10 +372,26 @@ class FetchPkgVersions(Command):
 
 
 class PrepareDocsDeployment(Command):
+    """
+    Command that integrates the new documentation with that of previous versions.
+
+    The result is ready for deployment. Only supported in Azure Pipelines builds.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: integrate previous docs versions.
+
+        :return: the description of this command
+        """
         return "integrate documentation of previous versions"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: none.
+
+        :return: an empty tuple
+        """
         return ()
 
     def _run(self) -> None:
@@ -377,10 +481,27 @@ class PrepareDocsDeployment(Command):
 
 
 class Html(Command):
+    """
+    Command that builds the Sphinx documentation as HTML.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: builds the Sphinx docs as HTML.
+
+        :return: the description of this command
+        """
         return "build Sphinx docs as HTML"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command.
+
+        These are :class:`Clean`, :class:`FetchPkgVersions`, :class:`ApiDoc` and
+        :class:`GettingStartedDoc`.
+
+        :return: the commands this command directly depends on
+        """
         return Clean(), FetchPkgVersions(), ApiDoc(), GettingStartedDoc()
 
     def _run(self) -> None:
@@ -403,10 +524,24 @@ class Html(Command):
 
 
 class Help(Command):
+    """
+    Command that prints the usage message, listing all available commands.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: prints the usage message.
+
+        :return: the description of this command
+        """
         return "print this help message"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: none.
+
+        :return: an empty tuple
+        """
         return ()
 
     def _run(self) -> None:
@@ -419,10 +554,16 @@ class Versions:
     """
 
     def __init__(self, version_tags: Iterable[pkg_version.Version]) -> None:
+        """
+        :param version_tags: the versions that have been released
+        """
         self.version_tags = sorted(version_tags, reverse=True)
 
     @property
     def latest_version(self) -> pkg_version.Version:
+        """
+        The latest released version.
+        """
         return self.version_tags[0]
 
 
@@ -430,6 +571,14 @@ _versions: Versions | None = None
 
 
 def get_versions() -> Versions:
+    """
+    Get the released versions of the package, one per minor version.
+
+    Determined from the git version tags and the version being built, and cached
+    after the first call.
+
+    :return: the released versions
+    """
     global _versions
 
     if _versions is not None:
@@ -549,6 +698,11 @@ def version_string_to_url(version: pkg_version.Version) -> str:
 
 
 def check_sphinx_version() -> None:
+    """
+    Check that the installed version of Sphinx is 4.5 or newer.
+
+    :raise RuntimeError: if the installed Sphinx version is older than 4.5
+    """
     # Sphinx is only needed, and only required to be installed, for building the
     # docs, not for the other make commands
     import sphinx  # noqa: PLC0415
@@ -560,6 +714,9 @@ def check_sphinx_version() -> None:
 
 
 def print_usage() -> None:
+    """
+    Print the usage message, listing all available commands with their descriptions.
+    """
     usage = """Sphinx documentation build script
 =================================
 

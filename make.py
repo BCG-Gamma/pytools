@@ -82,7 +82,16 @@ RE_VERSION = re.compile(
 
 
 class Builder(metaclass=ABCMeta):
+    """
+    Base class of the builders that package a project for a given build system.
+    """
+
     def __init__(self, project: str, dependency_type: str) -> None:
+        """
+        :param project: the name of the project to build
+        :param dependency_type: the type of dependencies to build against; one of
+            :data:`DEP_DEFAULT`, :data:`DEP_MIN` or :data:`DEP_MAX`
+        """  # noqa: D205
         self.project = project
         self.dependency_type = dependency_type
 
@@ -118,6 +127,15 @@ class Builder(metaclass=ABCMeta):
     def for_build_system(
         build_system: str, project: str, dependency_type: str
     ) -> Builder:
+        """
+        Create the builder for the given build system.
+
+        :param build_system: the build system, one of :data:`B_CONDA` or :data:`B_TOX`
+        :param project: the name of the project to build
+        :param dependency_type: the type of dependencies to build against
+        :return: the builder for the build system
+        :raise ValueError: if the build system is unknown
+        """
         if build_system == B_CONDA:
             return CondaBuilder(project=project, dependency_type=dependency_type)
         if build_system == B_TOX:
@@ -128,12 +146,16 @@ class Builder(metaclass=ABCMeta):
     @property
     @abstractmethod
     def build_system(self) -> str:
-        pass
+        """
+        The name of the build system implemented by this builder.
+        """
 
     @property
     @abstractmethod
     def build_path_suffix(self) -> str:
-        pass
+        """
+        The path of the build output folder, relative to the root folder of the project.
+        """
 
     def make_build_path(self) -> str:
         """
@@ -245,7 +267,12 @@ class Builder(metaclass=ABCMeta):
 
     @abstractmethod
     def adapt_version_requirement_syntax(self, version: str) -> str:
-        pass
+        """
+        Convert a version requirement to the syntax expected by the build system.
+
+        :param version: the version requirement, in ``pyproject.toml`` syntax
+        :return: the version requirement in the syntax of the build system
+        """
 
     def expose_package_dependencies(self) -> Mapping[str, str]:
         """
@@ -384,6 +411,11 @@ class Builder(metaclass=ABCMeta):
         """
 
     def print_build_info(self, stage: str) -> None:
+        """
+        Log a banner that announces the given stage of the build.
+
+        :param stage: the stage of the build, e.g., ``STARTING`` or ``COMPLETED``
+        """
         message = (
             f"{stage} {self.build_system.upper()} BUILD FOR {self.project}, "
             f"VERSION {self.package_version}"
@@ -401,6 +433,12 @@ class Builder(metaclass=ABCMeta):
         """
 
     def run(self) -> None:
+        """
+        Run the build.
+
+        Validates the release version, cleans the build folder, exposes the package
+        dependencies as environment variables, and builds the project.
+        """
         self.print_build_info(stage="STARTING")
         self.validate_release_version()
         self.clean()
@@ -409,6 +447,17 @@ class Builder(metaclass=ABCMeta):
 
 
 def validate_pip_version_spec(dependency_type: str, package: str, spec: str) -> str:
+    """
+    Validate a pip version specifier.
+
+    :param dependency_type: the type of dependencies the specifier belongs to,
+        used in the error message
+    :param package: the name of the package the specifier belongs to,
+        used in the error message
+    :param spec: the version specifier to validate
+    :return: the version specifier, if it is valid
+    :raise ValueError: if the version specifier is invalid
+    """
     if re.fullmatch(RE_VERSION, spec):
         return spec
     msg = f"invalid version spec in {dependency_type} dependency {package}{spec}"
@@ -416,7 +465,16 @@ def validate_pip_version_spec(dependency_type: str, package: str, spec: str) -> 
 
 
 class CondaBuilder(Builder):
+    """
+    Builder that creates a conda package of a project using rattler-build.
+    """
+
     def __init__(self, project: str, dependency_type: str):
+        """
+        :param project: the name of the project to build
+        :param dependency_type: the type of dependencies to build against; one of
+            :data:`DEP_DEFAULT`, :data:`DEP_MIN` or :data:`DEP_MAX`
+        """  # noqa: D205
         super().__init__(project, dependency_type)
 
         if " " in self.projects_root_path:
@@ -429,17 +487,32 @@ class CondaBuilder(Builder):
 
     @property
     def build_system(self) -> str:
+        """
+        The name of the build system implemented by this builder: conda.
+        """
         return B_CONDA
 
     @property
     def build_path_suffix(self) -> str:
+        """
+        The path of the conda build output folder, relative to the project root.
+        """
         return CONDA_BUILD_PATH_SUFFIX
 
     def adapt_version_requirement_syntax(self, version: str) -> str:
+        """
+        Convert a version requirement to conda syntax (``=`` instead of ``==``).
+
+        :param version: the version requirement, in ``pyproject.toml`` syntax
+        :return: the version requirement in conda syntax
+        """
         # CONDA expects = instead of ==
         return version.replace("==", "=")
 
     def clean(self) -> None:
+        """
+        Remove obsolete conda-build folders and broken packages from the build path.
+        """
         build_path = self.make_build_path()
         # purge pre-existing build directories
         package_dist_name = self.get_package_dist_name()
@@ -495,6 +568,10 @@ class CondaBuilder(Builder):
 
 
 class ToxBuilder(Builder):
+    """
+    Builder that creates a source distribution of a project using tox.
+    """
+
     # the suffix of the tox build file
     SUFFIX_TOX_INI = ".ini"
     # the name of the tox build file
@@ -506,19 +583,38 @@ class ToxBuilder(Builder):
 
     @property
     def build_system(self) -> str:
+        """
+        The name of the build system implemented by this builder: tox.
+        """
         return B_TOX
 
     @property
     def build_path_suffix(self) -> str:
+        """
+        The path of the tox build output folder, relative to the project root.
+        """
         return TOX_BUILD_PATH_SUFFIX
 
     def adapt_version_requirement_syntax(self, version: str) -> str:
+        """
+        Return the version requirement unchanged.
+
+        Tox accepts the syntax used by ``pyproject.toml``.
+
+        :param version: the version requirement, in ``pyproject.toml`` syntax
+        :return: the version requirement, unchanged
+        """
         return version
 
     def clean(self) -> None:
+        """
+        Do nothing.
+
+        A new ``.tar.gz`` of the same version replaces the existing one, and the
+        ``.tox`` folder is worth keeping.
+        """
         # nothing to do – .tar.gz of same version will simply be replaced and
         # .tox is useful to keep
-        pass
 
     def build(self, exposed_package_dependencies: Mapping[str, str]) -> None:
         """
@@ -659,6 +755,14 @@ class ToxBuilder(Builder):
 
 
 def get_projects_root_path() -> str:
+    """
+    Get the path of the folder that contains the working directories of the projects.
+
+    Defaults to the parent folder of this script, and exports the path as
+    environment variable :data:`FACET_PATH_ENV` unless it is already set.
+
+    :return: the path of the projects root folder
+    """
     if os.environ.get(FACET_PATH_ENV):
         facet_path = os.environ[FACET_PATH_ENV]
     else:
@@ -669,6 +773,11 @@ def get_projects_root_path() -> str:
 
 
 def get_known_projects() -> set[str]:
+    """
+    Get the names of all known projects.
+
+    :return: the names of the folders in the projects root folder
+    """
     dir_entries: Iterator[os.DirEntry] = cast(
         "Iterator[os.DirEntry]", os.scandir(get_projects_root_path())
     )
@@ -703,6 +812,12 @@ Example usage:
 
 
 def export_environment_variable(name: str, value: str) -> None:
+    """
+    Set an environment variable of this process, and log the assignment.
+
+    :param name: the name of the environment variable
+    :param value: the value to assign to the environment variable
+    """
     log(f"Exporting {name}={value!r}")
     os.environ[name] = value
 

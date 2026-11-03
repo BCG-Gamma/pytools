@@ -1,5 +1,9 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
+"""
+Bootstrap script that downloads the shared Sphinx build files from pytools.
+"""
+
 # PLC0415 (import-outside-top-level) is disabled for this module: the projects using
 # pytools to build their documentation download this script and run it with exec() in
 # the globals of their own make script, so it must be self-contained. Its imports are
@@ -9,6 +13,13 @@
 
 
 def run_make(*, branch: str, working_directory: str) -> None:
+    """
+    Download the shared Sphinx build files from pytools, then run the make script.
+
+    :param branch: the branch of the pytools repository to download the files from
+    :param working_directory: the Sphinx folder of the project to build; the files
+        are downloaded into its ``base`` subfolder
+    """
 
     class Bootstrapper:
         # URI of pytools raw file storage on GitHub
