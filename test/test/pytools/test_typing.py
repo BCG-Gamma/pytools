@@ -20,8 +20,8 @@ Iterator_typing = typing.Iterator
 
 
 T = TypeVar("T")
-T_arg = TypeVar("T_arg", contravariant=True)
-T_ret = TypeVar("T_ret", covariant=True)
+T_arg_contra = TypeVar("T_arg_contra", contravariant=True)
+T_ret_co = TypeVar("T_ret_co", covariant=True)
 
 
 class A:
@@ -36,13 +36,13 @@ class B(A, Generic[T]):
     """
 
 
-class BArg(Generic[T_arg]):
+class BArg(Generic[T_arg_contra]):
     """
     Generic class with a contravariant type parameter.
     """
 
 
-class BRet(Generic[T_ret]):
+class BRet(Generic[T_ret_co]):
     """
     Generic class with a covariant type parameter.
     """
@@ -54,13 +54,13 @@ class C(B[int]):
     """
 
 
-class CArg(BArg[T_arg], Generic[T_arg]):
+class CArg(BArg[T_arg_contra], Generic[T_arg_contra]):
     """
     Generic class that passes on its contravariant type parameter to its base.
     """
 
 
-class CRet(BRet[T_ret], Generic[T_ret]):
+class CRet(BRet[T_ret_co], Generic[T_ret_co]):
     """
     Generic class that passes on its covariant type parameter to its base.
     """

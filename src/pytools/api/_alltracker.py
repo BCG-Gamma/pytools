@@ -4,6 +4,7 @@
 Core implementation of :mod:`pytools.api`.
 """
 
+import contextlib
 import logging
 import re
 import sys
@@ -127,7 +128,7 @@ class AllTracker:
             self._module = module = globals_["__name__"]
         except KeyError:
             msg = "arg globals_ does not define module name in __name__"
-            raise ValueError(msg)
+            raise ValueError(msg) from None
 
         if not public_module:
             public_module = public_module_prefix(module)
@@ -181,7 +182,7 @@ class AllTracker:
                     obj_module = None
                 else:
                     msg = f"exporting a global constant is not permitted: {obj!r}"
-                    raise AssertionError(msg)
+                    raise AssertionError(msg) from None
 
             if (
                 forbid_imported_definitions
@@ -202,11 +203,9 @@ class AllTracker:
                 raise AssertionError(msg)
 
             # set public module field
-            try:
+            # objects without a __dict__ will not permit setting the public module
+            with contextlib.suppress(AttributeError):
                 obj.__publicmodule__ = public_module
-            except AttributeError:
-                # objects without a __dict__ will not permit setting the public module
-                pass
 
     def get_tracked(self) -> list[str]:
         """

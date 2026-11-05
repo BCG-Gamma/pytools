@@ -168,7 +168,7 @@ def get_common_generic_subclass(classes: Iterable[type[T]]) -> type[T]:
         common_class = next(iter_classes)
     except StopIteration:
         msg = "get_common_generic_subclass() requires at least one class, but got none"
-        raise TypeError(msg)
+        raise TypeError(msg) from None
 
     for cls in iter_classes:
         if issubclass_generic(cls, common_class):

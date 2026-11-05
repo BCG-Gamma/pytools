@@ -61,8 +61,10 @@ def test_dendrogram_drawer_text(linkage_matrix: npt.NDArray[np.float64]) -> None
             max_distance=1,
         )
     assert value_error.value.args == (
-        "arg max_distance=1 must be equal to or greater than the maximum distance "
-        "(= 4.0) in the linkage tree",
+        (
+            "arg max_distance=1 must be equal to or greater than the maximum distance "
+            "(= 4.0) in the linkage tree"
+        ),
     )
 
     linkage_tree = LinkageTree(

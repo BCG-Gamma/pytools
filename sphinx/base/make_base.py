@@ -167,7 +167,7 @@ class Command(metaclass=CommandMeta):
         """
         command_message = f"Running command {self.name} – {self.get_description()}"
         separator = "=" * len(command_message)
-        log("\n".join(["", separator, command_message, separator]))
+        log(f"\n{separator}\n{command_message}\n{separator}")
         self._run()
 
     @abstractmethod

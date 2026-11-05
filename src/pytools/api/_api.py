@@ -90,8 +90,7 @@ def as_tuple(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> tuple[T, ...]:
-    """See below for implementation."""
+) -> tuple[T, ...]: ...
 
 
 @overload
@@ -101,8 +100,7 @@ def as_tuple(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> tuple[T, ...]:
-    """See below for implementation."""
+) -> tuple[T, ...]: ...
 
 
 def as_tuple(
@@ -150,8 +148,7 @@ def as_list(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> list[T]:
-    """See below for implementation."""
+) -> list[T]: ...
 
 
 @overload
@@ -161,8 +158,7 @@ def as_list(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> list[T]:
-    """See below for implementation."""
+) -> list[T]: ...
 
 
 @subsdoc(pattern="tuple", replacement="list", using=as_tuple)
@@ -191,8 +187,7 @@ def as_set(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> set[T]:
-    """See below for implementation."""
+) -> set[T]: ...
 
 
 @overload
@@ -202,8 +197,7 @@ def as_set(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> set[T]:
-    """See below for implementation."""
+) -> set[T]: ...
 
 
 @subsdoc(pattern="tuple", replacement="set", using=as_tuple)
@@ -232,8 +226,7 @@ def as_collection(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> Collection[T]:
-    """See below for implementation."""
+) -> Collection[T]: ...
 
 
 @overload
@@ -243,8 +236,7 @@ def as_collection(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> Collection[T]:
-    """See below for implementation."""
+) -> Collection[T]: ...
 
 
 @subsdoc(pattern="iterable other than a collection", replacement="iterable")
@@ -436,13 +428,11 @@ def _raise_type_mismatch(
 
 
 @overload
-def deprecated(function: T_Callable) -> T_Callable:
-    """See overloads."""
+def deprecated(function: T_Callable) -> T_Callable: ...
 
 
 @overload
-def deprecated(*, message: str) -> Callable[[T_Callable], T_Callable]:
-    """See overloads."""
+def deprecated(*, message: str) -> Callable[[T_Callable], T_Callable]: ...
 
 
 def deprecated(

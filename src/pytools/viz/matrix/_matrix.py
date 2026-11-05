@@ -4,6 +4,7 @@
 Core implementation of :mod:`pytools.viz.matrix`.
 """
 
+import itertools
 import logging
 from collections.abc import Callable, Iterable
 from typing import Any, TextIO, TypeVar, cast
@@ -25,7 +26,6 @@ from pytools.data import Matrix
 from pytools.viz import ColorbarMatplotStyle, Drawer, TextStyle
 from pytools.viz.color import MatplotColorScheme, RgbColor
 from pytools.viz.util import FittedText, PercentageFormatter
-import itertools
 
 log = logging.getLogger(__name__)
 
@@ -286,9 +286,6 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         # only draw cell labels if a cell formatter is defined, and minimal height/width
         # is available
         if self.cell_formatter is not None:
-            # draw the axis to ensure we'll get correct coordinates
-            # ax.draw(self.renderer)
-
             # get the cell formatter as a local field
             cell_formatter = self.cell_formatter
 
@@ -371,7 +368,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             ax.set_xlabel(xlabel_name, color=self.colors.foreground)
 
         # hide spines
-        for _, spine in ax.spines.items():
+        for spine in ax.spines.values():
             spine.set_visible(False)
 
 

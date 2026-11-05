@@ -87,11 +87,11 @@ class FittableMixin(Generic[T_Data], metaclass=ABCMeta):
     """
 
     @abstractmethod
-    def fit(self: T_Self, __x: T_Data, **fit_params: Any) -> T_Self:
+    def fit(self: T_Self, x: T_Data, /, **fit_params: Any) -> T_Self:
         """
         Fit this object to the given data.
 
-        :param __x: the data to fit this object to
+        :param x: the data to fit this object to
         :param fit_params: optional fitting parameters
         :return: self
         """
@@ -105,20 +105,19 @@ class FittableMixin(Generic[T_Data], metaclass=ABCMeta):
 
 
 @overload
-def fitted_only(__method: T_Callable) -> T_Callable:
-    """See overloads."""
+def fitted_only(method: T_Callable, /) -> T_Callable: ...
 
 
 @overload
 def fitted_only(
     *,
     not_fitted_error: type[Exception] = NotFittedError,
-) -> Callable[[T_Callable], T_Callable]:
-    """See overloads."""
+) -> Callable[[T_Callable], T_Callable]: ...
 
 
 def fitted_only(
-    __method: T_Callable | None = None,
+    method: T_Callable | None = None,
+    /,
     *,
     not_fitted_error: type[Exception] = NotFittedError,
 ) -> T_Callable | Callable[[T_Callable], T_Callable]:
@@ -146,21 +145,21 @@ def fitted_only(
           def is_fitted(self) -> bool:
               return self._is_fitted
 
-    :param __method: the method to decorate
+    :param method: the method to decorate
     :param not_fitted_error: the type of exception to raise if the object is not fitted;
         defaults to :class:`.NotFittedError`
     :return: the decorated method
     """
-    if __method is None:
+    if method is None:
         return functools.partial(fitted_only, not_fitted_error=not_fitted_error)
-    method: T_Callable = __method
+    decorated: T_Callable = method
 
-    @functools.wraps(method)
+    @functools.wraps(decorated)
     def _wrapper(self: FittableMixin[Any], *args: Any, **kwargs: Any) -> object:
         if not self.is_fitted:
             msg = f"{type(self).__name__} is not fitted"
             raise not_fitted_error(msg)
-        return method(self, *args, **kwargs)
+        return decorated(self, *args, **kwargs)
 
     return cast("T_Callable", _wrapper)
 

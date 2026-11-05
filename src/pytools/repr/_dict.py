@@ -229,7 +229,7 @@ def _from_json_like(obj: object, **kwargs: Any) -> object:
                     f"Expected key {KEY_DICT!r} in object representation but got: "
                     f"{obj!r}"
                 )
-                raise ValueError(msg)
+                raise ValueError(msg) from None
             for key in dict_:
                 if not isinstance(key, str):
                     # JSON only has string keys, so this is malformed data, not an

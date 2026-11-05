@@ -284,7 +284,7 @@ class ColorScheme(HasExpressionRepr):
 
         # preserve alpha channel of the fill color, if present
         if len(fill_color) > 3:
-            return RgbaColor(*(contrast_color + (cast("RgbaColor", fill_color)[3],)))
+            return RgbaColor(*(*contrast_color, cast("RgbaColor", fill_color)[3]))
         return contrast_color
 
     def to_expression(self) -> Expression:

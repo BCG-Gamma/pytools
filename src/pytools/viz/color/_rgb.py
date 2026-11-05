@@ -7,7 +7,7 @@ Core implementation of :mod:`pytools.viz.color`.
 from __future__ import annotations
 
 import logging
-from typing import Any, TypeAlias, cast, overload
+from typing import Any, Self, TypeAlias, cast, overload
 
 from matplotlib.colors import to_rgb
 
@@ -95,7 +95,7 @@ class _RgbBase(tuple):  # type: ignore[type-arg]
         The hexadecimal representation of this color.
         """
         # convert floats to bytes in the range 0-255
-        return "#" + "".join(f"{int(round(c * 255)):02x}" for c in self)
+        return "#" + "".join(f"{round(c * 255):02x}" for c in self)
 
 
 class RgbColor(_RgbBase):
@@ -111,7 +111,7 @@ class RgbColor(_RgbBase):
     def __new__(cls, c: str) -> RgbColor:
         pass
 
-    def __new__(cls, *args: Any, **kwargs: Any) -> RgbColor:
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
         """
         :param r: the luminosity value for the *red* channel
         :param g: the luminosity value for the *green* channel
@@ -145,7 +145,7 @@ class RgbaColor(_RgbBase):
     def __new__(cls, c: str, alpha: float | None = None) -> RgbaColor:
         pass
 
-    def __new__(cls, *args: Any, **kwargs: Any) -> RgbaColor:
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
         """
         :param r: the luminosity value for the *red* channel
         :param g: the luminosity value for the *green* channel
@@ -206,7 +206,7 @@ def _to_rgba(
         msg = "mixed use of named color and color channels"
         raise ValueError(msg)
 
-    # case 1: named color
+    # handle the named color case
 
     if args and isinstance(args[0], str):
         if len(args) == 1:
@@ -224,7 +224,7 @@ def _to_rgba(
         msg = f"single color argument must be a string but is: {c!r}"
         raise ValueError(msg)
 
-    # case 2: color channels
+    # handle the color channels case
 
     rgb: TupleRgb
 

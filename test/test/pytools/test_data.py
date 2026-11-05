@@ -238,7 +238,7 @@ def test_matrix_resize() -> None:
         m.resize((-4, 5))
 
     with pytest.raises(
-        ValueError, match="column size must not be greater than 1.0, but is 1.5"
+        ValueError, match=r"column size must not be greater than 1\.0, but is 1\.5"
     ):
         m.resize((None, 1.5))
 

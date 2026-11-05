@@ -7,7 +7,7 @@ Matplot styles for the GAMMA visualization library.
 import logging
 from abc import ABCMeta
 from collections.abc import Callable, Iterable
-from typing import Any, cast, overload
+from typing import TYPE_CHECKING, Any, cast, overload
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -18,13 +18,15 @@ from matplotlib.backend_bases import FigureCanvasBase, RendererBase
 from matplotlib.colorbar import ColorbarBase, make_axes
 from matplotlib.colors import Normalize
 from matplotlib.font_manager import fontManager
-from matplotlib.legend import Legend
 from matplotlib.ticker import Formatter
 from packaging.version import Version
 
 from ._viz import ColoredStyle
 from .color import MatplotColorScheme, RgbaColor
 from pytools.api import AllTracker, as_list, inheritdoc
+
+if TYPE_CHECKING:
+    from matplotlib.legend import Legend
 
 log = logging.getLogger(__name__)
 
@@ -154,7 +156,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
                 "get_renderer() is not supported "
                 f"for canvas type {type(canvas).__name__}"
             )
-            raise TypeError(msg)
+            raise TypeError(msg) from None
         return canvas_get_renderer()
 
     def start_drawing(self, *, title: str, **kwargs: Any) -> None:
@@ -303,12 +305,12 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
     )
 
     @overload
-    def color_for_value(self, z: float) -> RgbaColor:
-        """See overloads."""
+    def color_for_value(self, z: float) -> RgbaColor: ...
 
     @overload
-    def color_for_value(self, z: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        """See overloads."""
+    def color_for_value(
+        self, z: npt.NDArray[np.float64]
+    ) -> npt.NDArray[np.float64]: ...
 
     def color_for_value(
         self, z: float | npt.NDArray[np.float64]

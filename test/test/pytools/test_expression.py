@@ -169,7 +169,7 @@ def test_expression() -> None:
         ) == len(expected_str)
 
     with pytest.raises(
-        TypeError, match="^set literals must have at least one element$"
+        TypeError, match=r"^set literals must have at least one element$"
     ):
         # Set literals must have at least one element
         SetLiteral()
@@ -226,7 +226,7 @@ def test_comparison_expressions() -> None:
     assert repr(x <= y) == "x <= y"
 
     assert freeze(x) != freeze(y)
-    assert not freeze(x) == freeze(y)  # NOSONAR
+    assert freeze(x) != freeze(y)  # NOSONAR
 
     a: Expression = make_expression([(x + (y * 3)), {freeze(y): x}])
     a_copy: Expression = make_expression([(x + (y * 3)), {freeze(y): x}])
