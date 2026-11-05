@@ -152,8 +152,9 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
             msg = f"Expected a subclass of {cls}, but got {cls_target}"
             raise TypeError(msg)
 
-        # create an instance of the class with the parameters
-        return cls_target(**cls_target._params_from_dict(params, **kwargs))
+        # create an instance of the class with the parameters; _params_from_dict is a
+        # protected hook that subclasses may override
+        return cls_target(**cls_target._params_from_dict(params, **kwargs))  # noqa: SLF001
 
     def _get_params(self) -> dict[str, Any]:
         """

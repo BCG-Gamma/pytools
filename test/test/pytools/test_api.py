@@ -67,12 +67,12 @@ def test_subsdoc() -> None:
 
     class _A:
         @subsdoc(pattern=r"a(\d)c", replacement=r"A\1C")
-        def _f(self) -> None:
+        def f(self) -> None:
             """a5c aac a3c"""  # noqa: D415
 
-    assert _A._f.__doc__ == "A5C aac A3C"
+    assert _A.f.__doc__ == "A5C aac A3C"
 
-    @subsdoc(pattern="A5C", replacement="Foo", using=_A._f)
+    @subsdoc(pattern="A5C", replacement="Foo", using=_A.f)
     def _g() -> None:
         # empty function
         pass

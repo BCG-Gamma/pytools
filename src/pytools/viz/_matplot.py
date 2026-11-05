@@ -185,7 +185,9 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
         # set the figure background color
         try:
             # does the axes' background color conflict with the figure background color?
-            if ax.figure.__pytools_viz_background != bg_color:
+            # SLF001: the background color is stored as a private attribute on the
+            # matplotlib figure, which has no other way of holding it
+            if ax.figure.__pytools_viz_background != bg_color:  # noqa: SLF001
                 log.warning(
                     "subplots have conflicting color schemes; setting background color "
                     f'according to color scheme {self.colors!r} of chart "{title}"'
@@ -194,7 +196,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
             pass
 
         ax.figure.set_facecolor(bg_color)
-        ax.figure.__pytools_viz_background = bg_color
+        ax.figure.__pytools_viz_background = bg_color  # noqa: SLF001
 
     def finalize_drawing(self, **kwargs: Any) -> None:
         """See superclass."""

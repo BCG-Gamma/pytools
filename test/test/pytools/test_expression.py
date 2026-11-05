@@ -196,11 +196,11 @@ def test_expression_setting() -> None:
 
     # we do not get an Attr expression for names with leading "_"
     with pytest.raises(AttributeError):
-        x._private_a(3)
+        x._private_a(3)  # noqa: SLF001
 
     # ... but we can assign private fields to the expression
-    x._private_b = 3
-    assert x._private_b == 3
+    x._private_b = 3  # noqa: SLF001
+    assert x._private_b == 3  # noqa: SLF001
 
     # we cannot assign values to public fields
     with pytest.raises(TypeError):

@@ -1,5 +1,10 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
+# SLF001 (private-member-access) is disabled for this module: class Drawer drives the
+# protected lifecycle state of class DrawingStyle (its lock, status and status
+# constants), which the two classes of this module share by design.
+# ruff: noqa: SLF001
+
 """
 The GAMMA visualization library.
 

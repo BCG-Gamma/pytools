@@ -455,10 +455,10 @@ def public_module_prefix(module_name: str) -> str:
 __tracker = AllTracker(globals())
 # we forget that class AllTracker itself is already defined, because we want to include
 # it in the __all__ statement
-# noinspection PyProtectedMember
-__tracker._imported.remove(AllTracker.__name__)
-# noinspection PyProtectedMember
-__tracker._imported.remove(public_module_prefix.__name__)
+# SLF001: the tracker is a module-level helper of this module, and the symbols defined
+# above are not imports, so the module adjusts the tracker's record of imports directly
+__tracker._imported.remove(AllTracker.__name__)  # noqa: SLF001
+__tracker._imported.remove(public_module_prefix.__name__)  # noqa: SLF001
 
 
 def update_forward_references(

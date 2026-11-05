@@ -240,7 +240,12 @@ class BinaryOperation(InfixExpression, Operation):
                 isinstance(first_operand, BinaryOperation)
                 and first_operand.operator_ == self.operator_
             ):
-                return (*first_operand._flattened_operands(), *operands[1:])
+                # the operand is a BinaryOperation too, so this accesses a private
+                # method of the same class
+                return (
+                    *first_operand._flattened_operands(),  # noqa: SLF001
+                    *operands[1:],
+                )
 
         return operands
 

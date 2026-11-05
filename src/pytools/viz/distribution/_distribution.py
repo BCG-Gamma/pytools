@@ -199,8 +199,8 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
     def _draw(self, data: Sequence[float] | ArrayLike) -> None:
         ecdf = self._ecdf(data=data)
         x_label = getattr(data, "name", "value")
-        # noinspection PyProtectedMember
-        self.style._draw_ecdf(
+        # _draw_ecdf is the protected hook of the style that this drawer calls
+        self.style._draw_ecdf(  # noqa: SLF001
             ecdf=ecdf,
             x_label=x_label,
             iqr_multiple=self.iqr_multiple,

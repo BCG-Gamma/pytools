@@ -303,15 +303,17 @@ class ColorScheme(HasExpressionRepr):
     _SUPPORTED_COLORS: set[str]
 
 
-ColorScheme._SUPPORTED_COLORS = {
+# SLF001: the supported colors can only be determined once the class body is complete,
+# so this class setup happens at module level, after the class definition
+ColorScheme._SUPPORTED_COLORS = {  # noqa: SLF001
     v
     for k, v in vars(ColorScheme).items()
     if k.startswith("_COLOR_")
     and (
         k
         not in {
-            ColorScheme._COLOR_FOREGROUND,
-            ColorScheme._COLOR_BACKGROUND,
+            ColorScheme._COLOR_FOREGROUND,  # noqa: SLF001
+            ColorScheme._COLOR_BACKGROUND,  # noqa: SLF001
         }
     )
 }
@@ -319,7 +321,9 @@ ColorScheme._SUPPORTED_COLORS = {
 # noinspection PyProtectedMember
 ColorScheme.__init__.__doc__ = ColorScheme.__init__.__doc__.replace(  # type: ignore[union-attr]
     "%COLORS%",
-    ", ".join(sorted(f"``{code}``" for code in ColorScheme._SUPPORTED_COLORS)),
+    ", ".join(
+        sorted(f"``{code}``" for code in ColorScheme._SUPPORTED_COLORS)  # noqa: SLF001
+    ),
 )
 
 
@@ -387,15 +391,15 @@ class _FacetColorScheme(MatplotColorScheme, metaclass=_FacetColorSchemeMeta):
             background=background,
             colormap=_COLORMAP_FACET,
             **{
-                ColorScheme._COLOR_FILL_1: _RGB_LIGHT_GREY,
-                ColorScheme._COLOR_FILL_2: _RGB_GREY,
-                ColorScheme._COLOR_FILL_3: _RGB_DARK_GREY,
-                ColorScheme._COLOR_ACCENT_1: _RGB_LIGHT_GREEN,
-                ColorScheme._COLOR_ACCENT_2: _RGB_LIGHT_BLUE,
-                ColorScheme._COLOR_ACCENT_3: _RGB_DARK_BLUE,
-                ColorScheme._COLOR_STATUS_OK: _RGB_GREEN,
-                ColorScheme._COLOR_STATUS_WARNING: _RGB_AMBER,
-                ColorScheme._COLOR_STATUS_CRITICAL: _RGB_RED,
+                self._COLOR_FILL_1: _RGB_LIGHT_GREY,
+                self._COLOR_FILL_2: _RGB_GREY,
+                self._COLOR_FILL_3: _RGB_DARK_GREY,
+                self._COLOR_ACCENT_1: _RGB_LIGHT_GREEN,
+                self._COLOR_ACCENT_2: _RGB_LIGHT_BLUE,
+                self._COLOR_ACCENT_3: _RGB_DARK_BLUE,
+                self._COLOR_STATUS_OK: _RGB_GREEN,
+                self._COLOR_STATUS_WARNING: _RGB_AMBER,
+                self._COLOR_STATUS_CRITICAL: _RGB_RED,
             },
         )
 
