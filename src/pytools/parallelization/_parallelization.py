@@ -317,7 +317,7 @@ class JobRunner(ParallelizableMixin):
         return [
             queue.aggregate(results[first_job:last_job])
             for queue, first_job, last_job in zip(
-                queues_seq, [0, *queue_ends], queue_ends
+                queues_seq, [0, *queue_ends], queue_ends, strict=False
             )
         ]
 

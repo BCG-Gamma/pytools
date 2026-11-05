@@ -269,7 +269,9 @@ def get_generic_instance(subclass: type, base: type) -> list[type]:
             # Get substitutions
             base_bindings = {
                 param: _apply_bindings(arg)
-                for param, arg in zip(ti.get_parameters(origin), get_args(subclass_))
+                for param, arg in zip(
+                    ti.get_parameters(origin), get_args(subclass_), strict=False
+                )
             }
             # Get bases, substituting original bases where available
             for base_ in origin.__bases__:
@@ -465,7 +467,9 @@ def issubclass_generic(subclass: object, base: object) -> bool:
         arg: type
         base_param: TypeVar | EllipsisType
         base_arg: type
-        for arg, base_param, base_arg in zip(args, base_params, base_args):
+        for arg, base_param, base_arg in zip(
+            args, base_params, base_args, strict=False
+        ):
             if isinstance(base_param, EllipsisType):  # pragma: no cover
                 msg = f"Unexpected Ellipsis type parameter in base class: {base}"
                 raise TypeError(msg)

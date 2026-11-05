@@ -174,7 +174,10 @@ class ColorScheme(HasExpressionRepr):
         if not defined explicitly.
         """
         return self._colors.get(ColorScheme._COLOR_FILL_1) or RgbColor(
-            *((f + b) / 2 for f, b in zip(self.foreground, self.background))
+            *(
+                (f + b) / 2
+                for f, b in zip(self.foreground, self.background, strict=True)
+            )
         )
 
     @property

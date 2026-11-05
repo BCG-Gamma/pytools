@@ -141,7 +141,9 @@ class LinkageTree(HasExpressionRepr):
         self._nodes: list[Node] = [
             *[
                 LeafNode(index=index, name=label, weight=weight)
-                for index, (label, weight) in enumerate(zip(leaf_names, leaf_weights))
+                for index, (label, weight) in enumerate(
+                    zip(leaf_names, leaf_weights, strict=False)
+                )
             ],
             *[
                 LinkageNode(

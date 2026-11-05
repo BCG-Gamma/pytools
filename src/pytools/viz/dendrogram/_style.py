@@ -403,7 +403,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         self._n_labels = n_labels
         name_width = self.__weight_column
         label_width = self._label_width
-        for row, name, weight in zip(range(n_labels), names, weights):
+        for row, name, weight in zip(range(n_labels), names, weights, strict=False):
             matrix[row, :name_width] = name + " "
             matrix[row, name_width:label_width] = f"{weight * 100:3.0f}%"
 

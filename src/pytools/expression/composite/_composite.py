@@ -254,7 +254,7 @@ class BinaryOperation(InfixExpression, Operation):
             self_operands_ = self._flattened_operands()
             other_operands_ = other._flattened_operands()
             return len(self_operands_) == len(other_operands_) and all(
-                a.eq_(b) for a, b in zip(self_operands_, other_operands_)
+                a.eq_(b) for a, b in zip(self_operands_, other_operands_, strict=True)
             )
         return False
 

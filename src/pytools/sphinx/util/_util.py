@@ -784,6 +784,7 @@ class _TypeVarBindings:
                 for param, arg in zip(
                     typing_inspect.get_parameters(cls_origin),
                     typing.get_args(cls),
+                    strict=False,
                 )
             }
             cls = cls_origin

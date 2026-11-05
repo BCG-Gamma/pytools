@@ -25,6 +25,7 @@ from pytools.data import Matrix
 from pytools.viz import ColorbarMatplotStyle, Drawer, TextStyle
 from pytools.viz.color import MatplotColorScheme, RgbColor
 from pytools.viz.util import FittedText, PercentageFormatter
+import itertools
 
 log = logging.getLogger(__name__)
 
@@ -170,7 +171,8 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         weights_columns: npt.NDArray[np.float64]
         # replace undefined weights with all ones
         weights_rows, weights_columns = tuple(
-            np.ones(n) if w is None else w for w, n in zip(weights, data.shape)
+            np.ones(n) if w is None else w
+            for w, n in zip(weights, data.shape, strict=False)
         )
 
         # calculate the horizontal and vertical matrix cell bounds based on the
@@ -201,8 +203,8 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         }
 
         # draw the matrix cells
-        for c, (x0, x1) in enumerate(zip(column_bounds, column_bounds[1:])):
-            for r, (y1, y0) in enumerate(zip(row_bounds, row_bounds[1:])):
+        for c, (x0, x1) in enumerate(itertools.pairwise(column_bounds)):
+            for r, (y1, y0) in enumerate(itertools.pairwise(row_bounds)):
                 color: npt.NDArray[np.float64] = cell_colors[r, c]
                 ax.add_patch(
                     Rectangle(
@@ -292,8 +294,12 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
 
             # render the text for every box where the text fits
 
-            for r, (y, height) in enumerate(zip(y_tick_locations, weights_rows)):
-                for c, (x, width) in enumerate(zip(x_tick_locations, weights_columns)):
+            for r, (y, height) in enumerate(
+                zip(y_tick_locations, weights_rows, strict=False)
+            ):
+                for c, (x, width) in enumerate(
+                    zip(x_tick_locations, weights_columns, strict=False)
+                ):
                     cell_value = data[r, c]
                     label = cell_formatter(cell_value)
                     ax.add_artist(
@@ -481,12 +487,12 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
 
             return (
                 f"{name} ({weight:g})"
-                for name, weight in zip(axis_names_iter, axis_weights)
+                for name, weight in zip(axis_names_iter, axis_weights, strict=False)
             )
 
         row_labels, column_labels = (
             _axis_marks(axis_names, axis_weights)
-            for axis_names, axis_weights in zip(names, weights)
+            for axis_names, axis_weights in zip(names, weights, strict=False)
         )
 
         pd.DataFrame(data, index=row_labels, columns=column_labels).to_string(

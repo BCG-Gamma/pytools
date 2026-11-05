@@ -140,7 +140,7 @@ class CharacterMatrix:
                 for pos in positions:
                     line[pos] = value
             else:
-                for pos, char in zip(positions, value):
+                for pos, char in zip(positions, value, strict=False):
                     line[pos] = char
 
 
@@ -208,7 +208,7 @@ def format_table(
             raise ValueError(msg)
         return [
             _formatted(item, format_string)
-            for item, format_string in zip(items, formats_seq)
+            for item, format_string in zip(items, formats_seq, strict=False)
         ]
 
     body_rows: list[list[str]] = [_make_row(items) for items in _iterate_row_data()]
@@ -222,7 +222,8 @@ def format_table(
                     headings,
                     *[_make_row(items) for items in _iterate_row_data()],
                 )
-            )
+            ),
+            strict=False,
         )
     ]
 
@@ -234,7 +235,7 @@ def format_table(
                 (
                     f"{item:{align_char if align else ''}{column_width}s}"
                     for item, align_char, column_width in zip(
-                        row, alignment_seq, column_widths
+                        row, alignment_seq, column_widths, strict=False
                     )
                 )
             )
