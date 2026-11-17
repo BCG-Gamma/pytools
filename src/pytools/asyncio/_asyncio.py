@@ -200,7 +200,8 @@ def arun(coroutine: Coroutine[Any, Any, T]) -> T:
         # There is no running loop. Run the coroutine in the current thread.
         log.debug(
             "arun: creating a new event loop in the current thread to run "
-            f"coroutine {coroutine_name}()"
+            "coroutine %s()",
+            coroutine_name,
         )
         try:
             return asyncio.run(coroutine)
@@ -213,8 +214,8 @@ def arun(coroutine: Coroutine[Any, Any, T]) -> T:
     else:
         # Create a new event loop to run the coroutine in a new thread
         log.debug(
-            "arun: creating a new event loop in a new thread to run coroutine "
-            f"{coroutine_name}()"
+            "arun: creating a new event loop in a new thread to run coroutine %s()",
+            coroutine_name,
         )
         new_loop = asyncio.new_event_loop()
 

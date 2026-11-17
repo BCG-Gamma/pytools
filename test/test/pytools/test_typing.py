@@ -196,8 +196,10 @@ def test_get_generic_instance() -> None:
 
 def test_special_generic_bases() -> None:
     """
-    Test that the special cases of generic bases are consistent with the class
-    hierarchy, i.e., each special generic base is the only base of its origin.
+    Test that the special cases of generic bases are consistent.
+
+    They must agree with the class hierarchy, i.e., each special generic base is the
+    only base of its origin.
     """
     for origin, special_generic_base in _SPECIAL_GENERIC_BASES.items():
         assert origin.__bases__ == (special_generic_base,)

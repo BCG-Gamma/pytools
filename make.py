@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import warnings
+import xml.etree.ElementTree as ET
 from abc import ABCMeta, abstractmethod
 from collections.abc import Collection, Iterator, Mapping
 from glob import glob
@@ -22,7 +23,6 @@ from traceback import print_exc
 from typing import Any, cast
 from urllib import request
 from urllib.error import HTTPError
-from xml.etree import ElementTree
 
 import toml
 from packaging.version import Version
@@ -254,7 +254,7 @@ class Builder(metaclass=ABCMeta):
                 log("Package does not yet exist.")
                 return []
 
-        tree = ElementTree.fromstring(releases_xml)
+        tree = ET.fromstring(releases_xml)
         releases_nodes = tree.findall(path=".//channel//item//title")
 
         released_versions: list[Version] = sorted(
@@ -482,7 +482,8 @@ class CondaBuilder(Builder):
                 f"The build base path '{self.projects_root_path}' contains spaces – "
                 f"this causes issues with conda-build. "
                 f"Consider to set a different path using the "
-                f"environment variable {FACET_PATH_ENV} ahead of running make.py."
+                f"environment variable {FACET_PATH_ENV} ahead of running make.py.",
+                stacklevel=2,
             )
 
     @property
@@ -839,7 +840,7 @@ def run_make() -> None:
     try:
         if len(sys.argv) < 3:
             print_usage()
-            exit(1)
+            sys.exit(1)
 
         project = sys.argv[1]
         build_system = sys.argv[2]
@@ -860,14 +861,14 @@ def run_make() -> None:
                     f"Wrong value for {arg_name} argument: "
                     f"got {arg_value} but expected one of {', '.join(valid_values)}"
                 )
-                exit(1)
+                sys.exit(1)
 
         Builder.for_build_system(
             build_system=build_system, project=project, dependency_type=dependency_type
         ).run()
     except BaseException:  # NOSONAR
         print_exc(file=sys.stderr)
-        exit(1)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

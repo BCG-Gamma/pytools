@@ -91,8 +91,10 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
 
         if not match_found:
             log.warning(
-                f"{inheritdoc.__name__}:"
-                f"no match found for docstring {match!r} in class {_cls.__name__}"
+                "%s: no match found for docstring %r in class %s",
+                inheritdoc.__name__,
+                match,
+                _cls.__name__,
             )
 
         return _cls
@@ -172,8 +174,9 @@ def appenddoc(
         # do not change the docstring if the other method has no docstring
         if not other_doc:
             log.warning(
-                f"@appenddoc: {to.__qualname__} has no docstring, nothing to append to "
-                f"{method.__qualname__}"
+                "@appenddoc: %s has no docstring, nothing to append to %s",
+                to.__qualname__,
+                method.__qualname__,
             )
             return method
 

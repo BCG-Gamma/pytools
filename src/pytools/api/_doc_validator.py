@@ -235,12 +235,12 @@ class DocValidator:
     def _log_validation_errors(self) -> None:
         if self.validation_errors:
             log.error(
-                "\n"
-                + "\n".join(
+                "\n%s",
+                "\n".join(
                     f"{full_name}: {error}"
                     for full_name, errors in self.validation_errors.items()
                     for error in errors
-                )
+                ),
             )
 
     def _load_modules(self) -> list[ModuleType]:

@@ -36,7 +36,7 @@ def validate__all__declarations(root_module: ModuleType) -> None:  # pragma: no 
     root_dir = Path(root_file).parent
 
     # recursively get all Python files in the root directory
-    log.debug(f"scanning .py files in path: {root_dir}")
+    log.debug("scanning .py files in path: %s", root_dir)
     module_names = _iter_module_names(root_dir)
 
     # validate the __all__ declaration for each module

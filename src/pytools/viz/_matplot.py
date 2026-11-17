@@ -9,7 +9,7 @@ from abc import ABCMeta
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, cast, overload
 
-import matplotlib
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import numpy.typing as npt
@@ -40,7 +40,7 @@ __all__ = [
 ]
 
 
-__matplotlib_version__ = Version(matplotlib.__version__)
+__matplotlib_version__ = Version(mpl.__version__)
 __matplotlib_3_6__ = Version("3.6")
 
 #
@@ -93,8 +93,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
         self._ax = ax
 
         default_font_family: list[str] = (
-            MatplotStyle._DEFAULT_FONT
-            + matplotlib.rcParams[MatplotStyle._DEFAULT_FONT_FAMILY]
+            MatplotStyle._DEFAULT_FONT + mpl.rcParams[MatplotStyle._DEFAULT_FONT_FAMILY]
         )
 
         if font_family is not None:
@@ -171,8 +170,8 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
         super().start_drawing(title=title, **kwargs)
 
         if self._font_family:
-            self._font_family_original = matplotlib.rcParams["font.family"]
-            matplotlib.rcParams["font.family"] = self._font_family
+            self._font_family_original = mpl.rcParams["font.family"]
+            mpl.rcParams["font.family"] = self._font_family
 
         ax = self.ax
 
@@ -192,7 +191,9 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
             if ax.figure.__pytools_viz_background != bg_color:  # noqa: SLF001
                 log.warning(
                     "subplots have conflicting color schemes; setting background color "
-                    f'according to color scheme {self.colors!r} of chart "{title}"'
+                    'according to color scheme %r of chart "%s"',
+                    self.colors,
+                    title,
                 )
         except AttributeError:
             pass
@@ -218,7 +219,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
                     text.set_color(fg_color)
 
             if self._font_family_original:
-                matplotlib.rcParams["font.family"] = self._font_family_original
+                mpl.rcParams["font.family"] = self._font_family_original
 
         finally:
             super().finalize_drawing(**kwargs)

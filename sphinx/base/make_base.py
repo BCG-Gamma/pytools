@@ -635,7 +635,7 @@ def make() -> None:
     if unknown_commands:
         log(f"Unknown build commands: {' '.join(unknown_commands)}\n")
         print_usage()
-        exit(1)
+        sys.exit(1)
 
     # set up the Python path
     module_paths = [os.path.abspath(os.path.join(DIR_REPO_ROOT, "src"))]

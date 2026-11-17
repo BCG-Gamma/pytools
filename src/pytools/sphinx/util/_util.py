@@ -12,7 +12,6 @@ import itertools
 import logging
 import re
 import sys
-import traceback
 import typing
 from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Generator, Iterable, Mapping
@@ -546,7 +545,7 @@ class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
     ) -> bool | None:
         """See superclass."""
         if not skip and what == "module" and name.startswith("_"):
-            log.info(f"skipping: {what}: {name}")
+            log.info("skipping: %s: %s", what, name)
             return False
 
         return None
@@ -592,7 +591,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
                 mod_name, obj_name, _ = mod_obj_attr
                 obj = getattr(importlib.import_module(mod_name), obj_name)
             else:
-                log.debug(f"could not determine module for {name}")
+                log.debug("could not determine module for %s", name)
                 return
 
         elif what == "property":
@@ -603,7 +602,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
             # module
             obj_module = getattr(obj, "__objclass__", obj).__module__
         except AttributeError:
-            log.debug(f"could not determine module for {name}")
+            log.debug("could not determine module for %s", name)
             return
 
         name_root_package = self.__root_package(name)
@@ -624,7 +623,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
                     internal_function_or_method,
                 ),
             ):
-                log.warning(f"{obj!r}:{type(obj)} is not a function or method")
+                log.warning("%r:%s is not a function or method", obj, type(obj))
                 return
 
             if not obj_module or obj_module == "builtins":
@@ -985,8 +984,10 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
             # namespace - this is likely an inherited method where the parent class
             # sits in a different module
             log.debug(
-                f"failed to find container '{method.__module__}.{method_container}' "
-                f"of method '{method.__name__}'"
+                "failed to find container '%s.%s' of method '%s'",
+                method.__module__,
+                method_container,
+                method.__name__,
             )
             return None
 
@@ -1002,8 +1003,9 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         except AttributeError:
             # this should not happen, but we try to handle this gracefully
             log.warning(
-                f"failed to look up method {func.__name__!r} "
-                f"in class {defining_class.__name__}"
+                "failed to look up method %r in class %s",
+                func.__name__,
+                defining_class.__name__,
             )
         return METHOD_TYPE_DYNAMIC
 
@@ -1095,7 +1097,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
         if bindings is None or bindings.current_class is not cls:
             # we're visiting a new class
-            log.debug(f"visiting new class {cls.__name__}")
+            log.debug("visiting new class %s", cls.__name__)
 
             # create a TypeVar bindings object for this class
             bindings = self._current_class_bindings = _TypeVarBindings(cls)
@@ -1232,11 +1234,9 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
         if what == "class":
             try:
                 update_forward_references(cast("type", obj))
-            except Exception as e:
-                log.error(f"failed to update forward references for {name}: {e}")
-                # print the traceback to the console
-                traceback.print_exc()
-
+            except Exception:
+                # log.exception also logs the traceback
+                log.exception("failed to update forward references for %s", name)
                 raise
 
 

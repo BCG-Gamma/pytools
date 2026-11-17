@@ -183,7 +183,7 @@ class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
                 app=app, domain=domain, objtype=objtype, contentnode=contentnode
             )
         except Exception as e:
-            log.error(repr(e))
+            log.exception(repr(e))
             raise
 
 
@@ -238,7 +238,7 @@ class AutodocProcessDocstring(SphinxCallback, metaclass=ABCMeta):
                 app=app, what=what, name=name, obj=obj, options=options, lines=lines
             )
         except Exception as e:
-            log.error(repr(e))
+            log.exception(repr(e))
             raise
 
 
@@ -270,7 +270,7 @@ class AutodocBeforeProcessSignature(SphinxCallback, metaclass=ABCMeta):
         try:
             return self.process(app=app, obj=obj, bound_method=bound_method)
         except Exception as e:
-            log.error(repr(e))
+            log.exception(repr(e))
             raise
 
 
@@ -338,7 +338,7 @@ class AutodocProcessSignature(SphinxCallback, metaclass=ABCMeta):
                 return_annotation=return_annotation,
             )
         except Exception as e:
-            log.error(repr(e))
+            log.exception(repr(e))
             raise
 
 
@@ -399,7 +399,7 @@ class AutodocSkipMember(SphinxCallback, metaclass=ABCMeta):
                 app=app, what=what, name=name, obj=obj, skip=skip, options=options
             )
         except Exception as e:
-            log.error(repr(e))
+            log.exception(repr(e))
             raise
 
 
@@ -439,7 +439,7 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
         try:
             self.process(app=app, name=name, obj=obj, options=options, bases=bases)
         except Exception as e:
-            log.error(repr(e))
+            log.exception(repr(e))
             raise
 
 

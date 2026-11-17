@@ -4,10 +4,10 @@
 Tests for package pytools.viz.matrix.
 """
 
-import matplotlib
+import matplotlib as mpl
 import numpy as np
 
-matplotlib.use("Agg")
+mpl.use("Agg")
 
 from pytools.data import Matrix
 from pytools.viz.matrix import MatrixDrawer, MatrixMatplotStyle
