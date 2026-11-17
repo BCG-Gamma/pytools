@@ -85,7 +85,8 @@ def run_make(*, branch: str, working_directory: str) -> None:
                 f"{'/'.join(path)}/{filename}?raw=true"
             )
             print(f"downloading {url} to {target_file}")
-            with request.urlopen(url) as response:
+            # the URL is https, composed of a fixed GitHub root and the branch name
+            with request.urlopen(url) as response:  # noqa: S310
                 file_content = response.read()
 
             os.makedirs(target_path, exist_ok=True)

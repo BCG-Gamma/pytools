@@ -983,7 +983,8 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         try:
             return cast(
                 "type[Any]",
-                eval(
+                # method_container is derived from the method's own __qualname__
+                eval(  # noqa: S307
                     method_container,
                     importlib.import_module(method.__module__).__dict__,
                 ),

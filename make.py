@@ -255,7 +255,8 @@ class Builder(metaclass=ABCMeta):
                 log("Package does not yet exist.")
                 return []
 
-        tree = ET.fromstring(releases_xml)
+        # the feed comes from pypi.org over https, a trusted source
+        tree = ET.fromstring(releases_xml)  # noqa: S314
         releases_nodes = tree.findall(path=".//channel//item//title")
 
         released_versions: list[Version] = sorted(
@@ -566,7 +567,9 @@ class CondaBuilder(Builder):
             f"Build path: {build_path}\n"
             f"Build Command: {build_cmd}"
         )
-        subprocess.run(args=build_cmd, shell=True, check=True)
+        # the command is composed from our own build configuration, with quoted paths;
+        # it needs a shell to run the conda build tool as configured
+        subprocess.run(args=build_cmd, shell=True, check=True)  # noqa: S602
 
 
 class ToxBuilder(Builder):
@@ -650,7 +653,9 @@ class ToxBuilder(Builder):
             # run tox
             build_cmd = f"tox -c '{path_tox_ini}' -e {tox_env} -v"
             log(f"Build Command: {build_cmd}")
-            subprocess.run(args=build_cmd, shell=True, check=True)
+            # the command is composed from our own build configuration, with quoted
+            # paths
+            subprocess.run(args=build_cmd, shell=True, check=True)  # noqa: S602
             log("Tox build completed – creating local PyPi index")
 
             # Create/update a local PyPI PEP 503 (the simple repository API) compliant

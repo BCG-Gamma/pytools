@@ -252,21 +252,18 @@ class ApiDoc(Command):
         os.makedirs(os.path.dirname(FILE_AUTOSUMMARY_TEMPLATE), exist_ok=True)
         with open(FILE_AUTOSUMMARY_TEMPLATE, "w") as f:
             f.writelines(autosummary_rst)
-        autogen_options = " ".join(
-            [
+        # the command and its arguments are our own constants, not external input
+        subprocess.run(  # noqa: S603
+            args=[
+                CMD_SPHINX_AUTOGEN,
                 # template path
                 "-t",
-                quote_path(DIR_SPHINX_TEMPLATES),
+                DIR_SPHINX_TEMPLATES,
                 # include imports
                 "-i",
                 # the autosummary source file
-                quote_path(FILE_AUTOSUMMARY_TEMPLATE),
-            ]
-        )
-
-        subprocess.run(
-            args=f"{CMD_SPHINX_AUTOGEN} {autogen_options}",
-            shell=True,
+                FILE_AUTOSUMMARY_TEMPLATE,
+            ],
             check=True,
         )
 
@@ -511,15 +508,15 @@ class Html(Command):
 
         os.makedirs(DIR_SPHINX_BUILD, exist_ok=True)
 
-        sphinx_html_opts = [
-            "-M html",
-            quote_path(DIR_SPHINX_SOURCE),
-            quote_path(DIR_SPHINX_BUILD),
-        ]
-
-        subprocess.run(
-            args=f"{CMD_SPHINX_BUILD} {' '.join(sphinx_html_opts)}",
-            shell=True,
+        # the command and its arguments are our own constants, not external input
+        subprocess.run(  # noqa: S603
+            args=[
+                CMD_SPHINX_BUILD,
+                "-M",
+                "html",
+                DIR_SPHINX_SOURCE,
+                DIR_SPHINX_BUILD,
+            ],
             check=True,
         )
 
@@ -585,8 +582,7 @@ def get_versions() -> Versions:
         pkg_version.parse(s)
         for s in (
             subprocess.run(
-                args='git tag -l "*.*.*"',
-                shell=True,
+                args=["git", "tag", "-l", "*.*.*"],  # noqa: S607
                 check=True,
                 stdout=subprocess.PIPE,
             )
@@ -658,15 +654,6 @@ def log(message: object) -> None:
     :param message: the message to write
     """
     print(str(message), file=sys.stderr)
-
-
-def quote_path(path: str) -> str:
-    """
-    Quote a file path if it contains whitespace.
-    """
-    if " " in path or "\t" in path:
-        return f'"{path}"'
-    return path
 
 
 def is_azure_build() -> bool:

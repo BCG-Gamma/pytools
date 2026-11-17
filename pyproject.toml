@@ -94,6 +94,8 @@ typing_extensions = "~=4.4"
 line-length = 88
 target-version = "py311"
 src = ["src", "test"]
+# .claude holds local tooling for the Claude Code workflow, not library code
+extend-exclude = [".claude"]
 
 [tool.ruff.format]
 exclude = ["data", "docs", "notebooks", "sphinx"]
@@ -172,8 +174,11 @@ ban-relative-imports = "parents"
 #
 # T201 (print): the build scripts are command-line tools that report progress, usage and
 # errors on stdout/stderr
+#
+# INP001 (implicit-namespace-package): the folders under sphinx/ hold standalone scripts
+# that are run directly or downloaded by other projects, and must not become packages
 "make.py" = ["PTH", "T201"]
-"sphinx/**" = ["PTH", "T201"]
+"sphinx/**" = ["PTH", "T201", "INP001"]
 
 [tool.ruff.lint.isort]
 known-local-folder = ["pytools", "test"]
