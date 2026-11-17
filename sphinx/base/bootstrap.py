@@ -20,7 +20,6 @@ def run_make(*, branch: str, working_directory: str) -> None:
     :param working_directory: the Sphinx folder of the project to build; the files
         are downloaded into its ``base`` subfolder
     """
-
     from typing import Final
 
     class Bootstrapper:

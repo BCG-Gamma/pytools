@@ -14,7 +14,7 @@ from typing import TypeVar, cast
 from matplotlib import cm
 from matplotlib.colors import Colormap, LinearSegmentedColormap
 
-from ._rgb import RgbColor, RgbaColor
+from ._rgb import _RGBA_CHANNELS, _RGB_CHANNELS, RgbColor, RgbaColor
 from pytools.api import AllTracker, inheritdoc, validate_element_types, validate_type
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
@@ -264,12 +264,12 @@ class ColorScheme(HasExpressionRepr):
         :param fill_color: RGB or RGBA encoded fill color to maximise contrast with
         :return: the matching contrast color
         """
-        if not 3 <= len(fill_color) <= 4:
+        if not _RGB_CHANNELS <= len(fill_color) <= _RGBA_CHANNELS:
             msg = f"arg fill_color={fill_color!r} must be an RGB(A) color"
             raise ValueError(msg)
 
         def _luminance(c: RgbColor | RgbaColor) -> float:
-            return cast("float", sum(c[:3]))
+            return cast("float", sum(c[:_RGB_CHANNELS]))
 
         # find the color that maximises contrast
         fill_luminance = _luminance(fill_color)
@@ -283,8 +283,10 @@ class ColorScheme(HasExpressionRepr):
         )
 
         # preserve alpha channel of the fill color, if present
-        if len(fill_color) > 3:
-            return RgbaColor(*(*contrast_color, cast("RgbaColor", fill_color)[3]))
+        if len(fill_color) > _RGB_CHANNELS:
+            return RgbaColor(
+                *(*contrast_color, cast("RgbaColor", fill_color)[_RGB_CHANNELS])
+            )
         return contrast_color
 
     def to_expression(self) -> Expression:

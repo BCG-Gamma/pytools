@@ -86,15 +86,16 @@ def sim_data(
     :param seed_val: set a seed for reproducibility
     :return: data frame containing the simulated features and target for classification
     """
-    # set seed
-    np.random.seed(seed=seed_val)
+    # use a local random state, seeded for reproducibility; it produces the same
+    # numbers as the legacy global generator seeded with the same value
+    rng = np.random.RandomState(seed=seed_val)
 
     # add two correlated normal features for use in creating an interaction term in the
     # linear predictor
     sigma = np.array([[2, 1.3], [1.3, 2]])
     mu = [0, 0]
     tmp_data = pd.DataFrame(
-        np.random.multivariate_normal(mu, sigma, size=n),
+        rng.multivariate_normal(mu, sigma, size=n),
         columns=["TwoFactor1", "TwoFactor2"],
     )
 
@@ -104,7 +105,7 @@ def sim_data(
         tmp_data = pd.concat(
             [
                 tmp_data,
-                pd.DataFrame(np.random.normal(size=(n, linear_vars)), columns=lin_cols),
+                pd.DataFrame(rng.normal(size=(n, linear_vars)), columns=lin_cols),
             ],
             axis=1,
         )
@@ -112,12 +113,12 @@ def sim_data(
         lin_cols = None
 
     # add non-linear features that contribute to the linear predictor
-    tmp_data["Nonlinear1"] = pd.Series(np.random.uniform(low=-1.0, high=1.0, size=n))
+    tmp_data["Nonlinear1"] = pd.Series(rng.uniform(low=-1.0, high=1.0, size=n))
     tmp_data = pd.concat(
         [
             tmp_data,
             pd.DataFrame(
-                np.random.uniform(size=(n, 2)), columns=["Nonlinear2", "Nonlinear3"]
+                rng.uniform(size=(n, 2)), columns=["Nonlinear2", "Nonlinear3"]
             ),
         ],
         axis=1,
@@ -129,9 +130,7 @@ def sim_data(
         tmp_data = pd.concat(
             [
                 tmp_data,
-                pd.DataFrame(
-                    np.random.normal(size=(n, noise_vars)), columns=noise_cols
-                ),
+                pd.DataFrame(rng.normal(size=(n, noise_vars)), columns=noise_cols),
             ],
             axis=1,
         )
@@ -155,7 +154,7 @@ def sim_data(
             [
                 tmp_data,
                 pd.DataFrame(
-                    np.random.multivariate_normal(np.zeros(corr_vars), vc, size=n),
+                    rng.multivariate_normal(np.zeros(corr_vars), vc, size=n),
                     columns=corr_cols,
                 ),
             ],
@@ -164,13 +163,13 @@ def sim_data(
 
     # add a surrogate linear feature that does not contribute to the linear predictor
     if linear_vars > 0:
-        tmp_data["Linear1_prime"] = tmp_data["Linear1"] + np.random.normal(
+        tmp_data["Linear1_prime"] = tmp_data["Linear1"] + rng.normal(
             0, surg_err, size=n
         )
 
     # add a binary feature that contributes to the linear predictor
     if bin_var_p > 0:
-        tmp_data["Binary1"] = np.where(np.random.uniform(size=n) <= bin_var_p, 0, 1)
+        tmp_data["Binary1"] = np.where(rng.uniform(size=n) <= bin_var_p, 0, 1)
 
     # generate linear predictor
     if two_way_coef is None:
@@ -214,15 +213,15 @@ def sim_data(
         prob = 1 / (1 + np.exp(-lp))
 
         # generate target
-        tmp_data["target"] = np.where(prob <= np.random.uniform(size=n), 0, 1)
+        tmp_data["target"] = np.where(prob <= rng.uniform(size=n), 0, 1)
 
     # create regression outcome
     elif outcome == "regression":
         # continuous outcome based on linear predictor
         tmp_data["target"] = (
-            np.random.normal(lp, size=n)
+            rng.normal(lp, size=n)
             if regression_err is None
-            else np.random.normal(lp, regression_err, size=n)
+            else rng.normal(lp, regression_err, size=n)
         )
 
     return tmp_data

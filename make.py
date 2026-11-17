@@ -19,6 +19,7 @@ import xml.etree.ElementTree as ET
 from abc import ABCMeta, abstractmethod
 from collections.abc import Collection, Iterator, Mapping
 from glob import glob
+from http import HTTPStatus
 from traceback import print_exc
 from typing import Any, cast
 from urllib import request
@@ -245,12 +246,12 @@ class Builder(metaclass=ABCMeta):
         try:
             with request.urlopen(releases_uri) as response:
                 http_response = response.getcode()
-                if http_response != 200:
+                if http_response != HTTPStatus.OK:
                     msg = f"Error getting releases from PyPi ({http_response})"
                     raise RuntimeError(msg)
                 releases_xml = response.read()
         except HTTPError as e:
-            if e.code == 404:
+            if e.code == HTTPStatus.NOT_FOUND:
                 log("Package does not yet exist.")
                 return []
 
@@ -835,14 +836,14 @@ def run_make() -> None:
     """
     # noinspection PyBroadException
     try:
-        if len(sys.argv) < 3:
+        if len(sys.argv) < 3:  # noqa: PLR2004
             print_usage()
             sys.exit(1)
 
         project = sys.argv[1]
         build_system = sys.argv[2]
 
-        dependency_type = sys.argv[3] if len(sys.argv) > 3 else DEP_DEFAULT
+        dependency_type = sys.argv[3] if len(sys.argv) > 3 else DEP_DEFAULT  # noqa: PLR2004
 
         # sanitize input
         for arg_name, arg_value, valid_values in (

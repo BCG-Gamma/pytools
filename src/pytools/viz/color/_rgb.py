@@ -22,6 +22,12 @@ log = logging.getLogger(__name__)
 
 ALPHA_DEFAULT = 1.0
 
+#: the number of channels of an RGB color
+_RGB_CHANNELS = 3
+
+#: the number of channels of an RGBA color
+_RGBA_CHANNELS = 4
+
 
 #
 # Exported names
@@ -213,7 +219,7 @@ def _to_rgba(
     if args and isinstance(args[0], str):
         if len(args) == 1:
             c = args[0]
-        elif len(args) == 2 and alpha is None:
+        elif len(args) == 2 and alpha is None:  # noqa: PLR2004
             c, alpha = args
 
     if not (alpha is None or isinstance(alpha, (float, int))):
@@ -237,12 +243,12 @@ def _to_rgba(
             msg = f"all color arguments must be numeric, but are: {args}"
             raise ValueError(msg)
 
-        if len(args) == 3:
+        if len(args) == _RGB_CHANNELS:
             rgb = cast("TupleRgb", args)
-        elif len(args) == 4:
-            rgb = cast("TupleRgb", args[:3])
+        elif len(args) == _RGBA_CHANNELS:
+            rgb = cast("TupleRgb", args[:_RGB_CHANNELS])
             if alpha is None:
-                alpha = args[3]
+                alpha = args[_RGB_CHANNELS]
             else:
                 msg = f"need 3 RGB values but got {args}"
                 raise ValueError(msg)

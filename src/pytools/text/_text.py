@@ -113,7 +113,7 @@ class CharacterMatrix:
                 return slice(index, index + 1)
             return index
 
-        if not isinstance(key, tuple) or len(key) != 2:
+        if not isinstance(key, tuple) or len(key) != 2:  # noqa: PLR2004
             msg = f"expected (row, column) tuple but got {key}"
             raise ValueError(msg)
 

@@ -83,8 +83,6 @@ def test_dendrogram_drawer_text(linkage_matrix: npt.NDArray[np.float64]) -> None
         dd.draw(data=linkage_tree.sort_by_weight(), title="Test")
         report_str = str(out.getvalue())
         log.debug("\n%s", report_str)
-
-        print(report_str)
     report_str_expected = (
         r"""
 ===================================== Test =====================================
@@ -117,8 +115,6 @@ D 11% ------------------------------------/
         dd.draw(data=linkage_tree.sort_by_weight(), title="Test")
         report_str = str(out.getvalue())
         log.debug("\n%s", report_str)
-
-        print(report_str)
     report_str_expected = (
         r"""
 ===================================== Test =====================================

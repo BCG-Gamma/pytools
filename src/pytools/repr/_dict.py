@@ -239,7 +239,7 @@ def _from_json_like(obj: object, **kwargs: Any) -> object:
                     msg = f"Mapping keys must be strings, but got: {key!r}"
                     raise ValueError(msg)  # noqa: TRY004 (malformed data, see above)
             return {k: _from_json_like(v) for k, v in dict_.items()}
-        if len(obj) == 2:
+        if len(obj) == 2:  # noqa: PLR2004
             return HasDictRepr.from_dict(obj, **kwargs)
         msg = f"Invalid object representation: {obj}"
         raise ValueError(msg)

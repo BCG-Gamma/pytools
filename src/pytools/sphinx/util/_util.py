@@ -596,7 +596,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
             # we cannot determine docstrings for attributes, as the object represents
             # the value of the attribute, and not the attribute itself
             mod_obj_attr = name.rsplit(".", 2)
-            if len(mod_obj_attr) == 3:
+            if len(mod_obj_attr) == 3:  # noqa: PLR2004
                 mod_name, obj_name, _ = mod_obj_attr
                 obj = getattr(importlib.import_module(mod_name), obj_name)
             else:
@@ -1182,7 +1182,7 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
         except AttributeError:
             return
 
-        if len(containers) < 2:
+        if len(containers) < 2:  # noqa: PLR2004
             return
 
         private_prefix = f"_{containers[-2]}__"

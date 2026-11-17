@@ -618,7 +618,7 @@ def make() -> None:
     """
     Run this make script with the given arguments.
     """
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2:  # noqa: PLR2004
         print_usage()
 
     commands_passed = sys.argv[1:]

@@ -160,15 +160,20 @@ ban-relative-imports = "parents"
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F403"]  # public modules are re-exported via star imports
-"test/**" = ["S101"]  # pytest tests are written using assert statements
+# S101: pytest tests are written using assert statements
+# PLR2004: tests compare against literal expected values
+"test/**" = ["S101", "PLR2004"]
 
 # PTH (use pathlib instead of os.path): the build scripts below are shared with sklearndf
 # and facet, which download sphinx/base at build time and reuse make.py through a sibling
 # checkout; their paths flow into environment variables, sys.path and subprocess
 # arguments as strings, so converting them to pathlib needs to be coordinated across
 # all three projects
-"make.py" = ["PTH"]
-"sphinx/**" = ["PTH"]
+#
+# T201 (print): the build scripts are command-line tools that report progress, usage and
+# errors on stdout/stderr
+"make.py" = ["PTH", "T201"]
+"sphinx/**" = ["PTH", "T201"]
 
 [tool.ruff.lint.isort]
 known-local-folder = ["pytools", "test"]

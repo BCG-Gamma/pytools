@@ -25,6 +25,15 @@ log = logging.getLogger(__name__)
 
 
 #
+# Constants
+#
+
+#: from this weight percentage upwards, labels round to whole percentages, since
+#: rounding to two significant digits would otherwise display 100%
+_WEIGHT_PERCENT_ROUND_THRESHOLD = 99.5
+
+
+#
 # Exported names
 #
 
@@ -294,7 +303,7 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
 
         label = (
             f"{weight_percent:.2g}%"
-            if weight_percent < 99.5
+            if weight_percent < _WEIGHT_PERCENT_ROUND_THRESHOLD
             else f"{round(weight_percent):.3g}%"
         )
 

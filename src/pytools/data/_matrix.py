@@ -98,7 +98,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
                 f"but got a {type(values).__name__}"
             )
             raise TypeError(msg)
-        if values.ndim != 2:
+        if values.ndim != 2:  # noqa: PLR2004
             msg = (
                 "arg values expected to be a 2d numpy array, "
                 f"but got a {values.ndim}d array"
@@ -121,7 +121,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
                     f"{type(arg).__name__}"
                 )
                 raise TypeError(msg)
-            if len(arg) != 2:
+            if len(arg) != 2:  # noqa: PLR2004
                 msg = (
                     f"optional arg {arg_name} expected to be 2-tuple, "
                     f"but got a {len(arg)}-tuple"
@@ -261,7 +261,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
 
         if (
             isinstance(size, tuple)
-            and len(size) == 2
+            and len(size) == 2  # noqa: PLR2004
             and all((x is None or isinstance(x, (int, float))) for x in size)
         ):
             rows, columns = size

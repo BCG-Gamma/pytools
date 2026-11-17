@@ -188,7 +188,7 @@ class BinaryOperation(InfixExpression, Operation):
             msg = f"arg operator={operator} must be an BinaryOperator"
             raise TypeError(msg)
 
-        if len(operands) < 2:
+        if len(operands) < 2:  # noqa: PLR2004
             msg = "operation requires at least two operands"
             raise ValueError(msg)
 
