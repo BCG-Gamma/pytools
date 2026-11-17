@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from abc import ABCMeta, abstractmethod
 from dataclasses import dataclass
-from typing import Any, NamedTuple
+from typing import Any, Final, NamedTuple
 
 from typing_extensions import override
 
@@ -487,7 +487,7 @@ class InfixForm(ComplexForm):
     PADDING_RIGHT = "right"
     PADDING_BOTH = "both"
 
-    __PADDING_SPACES = {PADDING_NONE: 0, PADDING_RIGHT: 1, PADDING_BOTH: 2}
+    __PADDING_SPACES: Final = {PADDING_NONE: 0, PADDING_RIGHT: 1, PADDING_BOTH: 2}
 
     def __init__(
         self,

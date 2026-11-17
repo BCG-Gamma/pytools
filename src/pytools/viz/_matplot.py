@@ -7,7 +7,7 @@ Matplot styles for the GAMMA visualization library.
 import logging
 from abc import ABCMeta
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Any, cast, overload
+from typing import TYPE_CHECKING, Any, Final, cast, overload
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -64,7 +64,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
     _TEXT_PADDING_RATIO = 0.1
     _DEFAULT_FONT_FAMILY = "font.monospace"
     # noinspection SpellCheckingInspection
-    _DEFAULT_FONT = [
+    _DEFAULT_FONT: Final = [
         ".SF NS Mono",
         "Lucida Console",
         "Lucida Sans Typewriter",

@@ -100,6 +100,10 @@ exclude = ["data", "docs", "notebooks", "sphinx"]
 
 [tool.ruff.lint]
 select = ["ALL"]
+# RUF001/RUF002/RUF003 (ambiguous-unicode-character) still apply to all other lookalike
+# characters; but the EN DASH is allowed, as we use it deliberately as punctuation in
+# strings, docstrings and comments
+allowed-confusables = ["–"]
 # we enable all rules, and disable only the following:
 ignore = [
     # rules that are mutually exclusive with another rule or with the formatter

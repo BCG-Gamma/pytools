@@ -18,7 +18,16 @@ from collections.abc import Callable, Generator, Iterable, Mapping
 from inspect import getattr_static
 from re import Pattern
 from types import FunctionType, GenericAlias, MethodType, UnionType
-from typing import Any, ForwardRef, Generic, TypeVar, Union, cast, get_type_hints
+from typing import (
+    Any,
+    Final,
+    ForwardRef,
+    Generic,
+    TypeVar,
+    Union,
+    cast,
+    get_type_hints,
+)
 
 import typing_inspect
 from typing_extensions import override
@@ -562,7 +571,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
 
     __RE_ROOT_PACKAGE = re.compile(r"\w+(?=\.)")
 
-    __RST_DIRECTIVE = {
+    __RST_DIRECTIVE: Final = {
         "module": "mod",
         "class": "class",
         "exception": "exception",

@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from abc import ABCMeta
 from collections.abc import MutableMapping
-from typing import Generic, TypeVar
+from typing import ClassVar, Generic, TypeVar
 from weakref import WeakValueDictionary
 
 from pytools.api import AllTracker, inheritdoc
@@ -73,7 +73,7 @@ class Lit(AtomicExpression[T_Literal], Generic[T_Literal]):
 
 
 class _IdentifierMeta(ABCMeta):
-    _identifiers: MutableMapping[str, Id] = WeakValueDictionary()
+    _identifiers: ClassVar[MutableMapping[str, Id]] = WeakValueDictionary()
 
     def __getattr__(cls, name: str) -> Id:
         if name.startswith("_") or name.endswith("_") or name == "Id":

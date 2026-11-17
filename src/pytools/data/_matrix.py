@@ -313,6 +313,9 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
             weight_label=self.value_label,
         )
 
+    # matrices are mutable and compared by value, so they are not hashable
+    __hash__ = None  # type: ignore[assignment]
+
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Matrix):
             raise TypeError

@@ -21,19 +21,21 @@ def run_make(*, branch: str, working_directory: str) -> None:
         are downloaded into its ``base`` subfolder
     """
 
+    from typing import Final
+
     class Bootstrapper:
         # URI of pytools raw file storage on GitHub
         GITHUB_ROOT_URL = "https://raw.githubusercontent.com/BCG-X-Official/pytools"
 
         # paths relative to pytools/sphinx
-        PATH_MAKE_BASE = ["base"]
-        PATH_STATIC_BASE = [*PATH_MAKE_BASE, "_static"]
-        PATH_CSS = [*PATH_STATIC_BASE, "css"]
-        PATH_JS = [*PATH_STATIC_BASE, "js"]
-        PATH_TEMPLATES_BASE = [*PATH_MAKE_BASE, "_templates"]
+        PATH_MAKE_BASE: Final = ["base"]
+        PATH_STATIC_BASE: Final = [*PATH_MAKE_BASE, "_static"]
+        PATH_CSS: Final = [*PATH_STATIC_BASE, "css"]
+        PATH_JS: Final = [*PATH_STATIC_BASE, "js"]
+        PATH_TEMPLATES_BASE: Final = [*PATH_MAKE_BASE, "_templates"]
 
         # path/filename pairs of files to load from the pytools repo
-        FILES_TO_LOAD: list[tuple[list[str], str]] = [
+        FILES_TO_LOAD: Final[list[tuple[list[str], str]]] = [
             (PATH_MAKE_BASE, "conf_base.py"),
             (PATH_MAKE_BASE, "make_base.py"),
             (PATH_MAKE_BASE, "make_util.py"),

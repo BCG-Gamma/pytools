@@ -28,6 +28,9 @@ class A(HasDictRepr):
         """
         self.x = x
 
+    # compared by value, so not hashable
+    __hash__ = None  # type: ignore[assignment]
+
     def __eq__(self, other: object) -> bool:
         """
         Compare by value.
@@ -50,6 +53,9 @@ class B(HasDictRepr):
         """  # noqa: D205
         self.y = y
         self.a = a
+
+    # compared by value, so not hashable
+    __hash__ = None  # type: ignore[assignment]
 
     def __eq__(self, other: object) -> bool:
         """
