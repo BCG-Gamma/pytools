@@ -178,10 +178,7 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
         """
         if title is None:
             name = getattr(data, "name", None)
-            if name:
-                title = f"ECDF: {name}"
-            else:
-                title = "ECDF"
+            title = f"ECDF: {name}" if name else "ECDF"
         super().draw(data=data, title=title)
 
     @classmethod
@@ -223,7 +220,7 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
         """
         # x-data for the ECDF: x
         if isinstance(data, pd.Series):
-            data = data.values
+            data = data.to_numpy()
         if not isinstance(data, np.ndarray):
             data = np.array(data)
         x = np.sort(data[~np.isnan(data)])

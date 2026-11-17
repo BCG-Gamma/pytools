@@ -88,8 +88,8 @@ _log.info(f"sys.path = {sys.path}")
 
 # -- Project information -----------------------------------------------------
 
-# noinspection PyShadowingBuiltins
-copyright = "2022, Boston Consulting Group (BCG)"
+# Sphinx requires this exact variable name, so we must shadow the builtin
+copyright = "2026, Boston Consulting Group (BCG)"  # noqa: A001
 author = "FACET Team"
 
 # -- General configuration ---------------------------------------------------

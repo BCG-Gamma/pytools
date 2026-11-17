@@ -75,11 +75,14 @@ class MissingClassMeta(type):
     def __new__(
         cls,
         name: str,
-        base: tuple[type, ...],
-        namespace: dict[str, Any],
+        bases: tuple[type, ...],  # noqa: ARG004
+        namespace: dict[str, Any],  # noqa: ARG004
         *,
-        module: str,
+        module: str,  # noqa: ARG004
     ) -> MissingClassMeta:
+        # type.__call__ passes the same arguments to __new__ and __init__, so the
+        # signature must match __init__; however, the class is created empty here,
+        # and bases, namespace and module are only applied in __init__
         return super().__new__(cls, name, (), {})
 
     @override

@@ -62,6 +62,8 @@ class TupleWithExpressionRepr(HasExpressionRepr, tuple[*Ts], Generic[*Ts]):
     A tuple that formats its string representation as an expression.
     """
 
+    __slots__ = ()
+
     def to_expression(self) -> Expression:
         """See superclass."""
         return TupleLiteral(*self)

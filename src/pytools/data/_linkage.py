@@ -228,9 +228,9 @@ class LinkageTree(HasExpressionRepr):
                 # n is a leaf
                 return n.weight, 1
 
-            l, r = children
+            left, r = children
 
-            weight_left, leaves_left = _sort_node(l)
+            weight_left, leaves_left = _sort_node(left)
             weight_right, leaves_right = _sort_node(r)
 
             if weight_left / leaves_left < weight_right / leaves_right:
@@ -265,8 +265,8 @@ class LinkageTree(HasExpressionRepr):
             else:
                 if inner:
                     yield n
-                l, r = children
-                yield from _iter(l)
+                left, r = children
+                yield from _iter(left)
                 yield from _iter(r)
 
         yield from _iter(self.root)
@@ -285,8 +285,8 @@ class LinkageTree(HasExpressionRepr):
             if children is None:
                 # n is a leaf
                 return n.to_expression()
-            l, r = children
-            return n.to_expression()[_expr(l), _expr(r)]
+            left, r = children
+            return n.to_expression()[_expr(left), _expr(r)]
 
         return Id(type(self))(
             _expr(self.root),

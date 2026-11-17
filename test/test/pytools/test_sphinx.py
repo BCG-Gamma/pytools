@@ -223,7 +223,9 @@ def test_type_alias_substitution() -> None:
     Test that exported aliases are replaced by forward references to themselves.
     """
 
-    def substitute_type_vars(type_expression: Any) -> Any:
+    def substitute_type_vars(
+        type_expression: type[Any] | TypeVar,
+    ) -> type[Any] | TypeVar:
         # recurse into the type arguments, as the callers of the function do
         return _substitute_generic_type_arguments(type_expression, substitute_type_vars)
 

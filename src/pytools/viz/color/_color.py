@@ -363,7 +363,7 @@ class MatplotColorScheme(ColorScheme):
             self._colormap = cm.get_cmap(name=colormap)
         else:
             msg = "arg colormap must be a Colormap or a string"
-            raise ValueError(msg)
+            raise TypeError(msg)
 
     __doc_lines = cast("str", ColorScheme.__init__.__doc__).split("\n")
     __doc_lines.insert(-2, cast("str", __init__.__doc__)[1:])

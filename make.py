@@ -469,7 +469,7 @@ class CondaBuilder(Builder):
     Builder that creates a conda package of a project using rattler-build.
     """
 
-    def __init__(self, project: str, dependency_type: str):
+    def __init__(self, project: str, dependency_type: str) -> None:
         """
         :param project: the name of the project to build
         :param dependency_type: the type of dependencies to build against; one of
@@ -624,10 +624,7 @@ class ToxBuilder(Builder):
         :param exposed_package_dependencies: package/version mapping of the dependencies
             that have been exposed as environment variables
         """
-        if self.dependency_type == DEP_DEFAULT:
-            tox_env = "py3"
-        else:
-            tox_env = "py3-custom-deps"
+        tox_env = "py3" if self.dependency_type == DEP_DEFAULT else "py3-custom-deps"
 
         original_dir = os.getcwd()
 
@@ -845,10 +842,7 @@ def run_make() -> None:
         project = sys.argv[1]
         build_system = sys.argv[2]
 
-        if len(sys.argv) > 3:
-            dependency_type = sys.argv[3]
-        else:
-            dependency_type = DEP_DEFAULT
+        dependency_type = sys.argv[3] if len(sys.argv) > 3 else DEP_DEFAULT
 
         # sanitize input
         for arg_name, arg_value, valid_values in (
@@ -866,7 +860,9 @@ def run_make() -> None:
         Builder.for_build_system(
             build_system=build_system, project=project, dependency_type=dependency_type
         ).run()
-    except BaseException:  # NOSONAR
+    # catch everything, including KeyboardInterrupt, so that any failure is
+    # reported on stderr and results in a non-zero exit code
+    except BaseException:  # NOSONAR  # noqa: BLE001
         print_exc(file=sys.stderr)
         sys.exit(1)
 

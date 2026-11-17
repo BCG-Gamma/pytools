@@ -53,7 +53,9 @@ def test_dendrogram_drawer_text(linkage_matrix: npt.NDArray[np.float64]) -> None
     leaf_names = list("ABCDEFGH")
     leaf_weights = [(w + 1) / 36 for w in range(8)]
 
-    with pytest.raises(ValueError) as value_error:
+    with pytest.raises(
+        ValueError, match=r"arg max_distance=1 must be equal to or greater than"
+    ) as value_error:
         LinkageTree(
             scipy_linkage_matrix=linkage_matrix,
             leaf_names=leaf_names,

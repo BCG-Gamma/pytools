@@ -40,6 +40,11 @@ Python |nbsp| 3.11.
     :class:`ValueError` instead of a :class:`KeyError`
   - the Sphinx utilities in :mod:`pytools.sphinx.util` raise a :class:`RuntimeError`
     or :class:`TypeError` when they encounter inconsistent states or arguments
+- API: arguments of the wrong type now raise a :class:`TypeError` instead of a
+  :class:`ValueError` in :func:`.deprecated` (non-callable objects, or a message not
+  passed as a keyword argument), :func:`.subsdoc` (a non-string ``pattern`` or
+  ``replacement``, or a docstring that is not a string) and the ``colormap``
+  argument of the colour scheme classes in :mod:`pytools.viz.color`
 - API: the type hints of parameters that accept arbitrary objects, e.g., the operands
   of :class:`.Expression` operators and the arguments of :func:`.is_list_like` and
   :func:`.issubclass_generic`, now use ``object`` instead of ``Any``; the accepted

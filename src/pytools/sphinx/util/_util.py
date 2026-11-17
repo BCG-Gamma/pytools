@@ -1058,7 +1058,8 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                     f"is not a subclass of the class of unbound method "
                     f"{obj.__qualname__}, class={defining_class}"
                 )
-                raise RuntimeError(msg)
+                # an inconsistent state rather than an invalid argument type
+                raise RuntimeError(msg)  # noqa: TRY004
 
             self._resolve_function_signature(bindings=bindings, func=obj)
 

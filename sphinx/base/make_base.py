@@ -7,6 +7,7 @@ Sphinx documentation build script.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -567,9 +568,7 @@ class Versions:
         return self.version_tags[0]
 
 
-_versions: Versions | None = None
-
-
+@functools.cache
 def get_versions() -> Versions:
     """
     Get the released versions of the package, one per minor version.
@@ -579,11 +578,6 @@ def get_versions() -> Versions:
 
     :return: the released versions
     """
-    global _versions
-
-    if _versions is not None:
-        return _versions
-
     os.makedirs(DIR_SPHINX_BUILD, exist_ok=True)
     start_from_version_tag: pkg_version.Version = pkg_version.Version("1.0")
 
@@ -617,8 +611,7 @@ def get_versions() -> Versions:
 
     log(f"Found minor versions: {', '.join(map(str, minor_versions))}")
 
-    _versions = Versions(minor_versions)
-    return _versions
+    return Versions(minor_versions)
 
 
 def make() -> None:

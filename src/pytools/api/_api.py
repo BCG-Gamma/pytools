@@ -403,10 +403,7 @@ def _raise_type_mismatch(
     mismatched_type: type,
     is_single: bool,
 ) -> None:
-    if name:
-        message_head = f"{name} requires"
-    else:
-        message_head = "expected"
+    message_head = f"{name} requires" if name else "expected"
 
     if isinstance(expected_type, type):
         expected_type_str = expected_type.__name__
@@ -465,7 +462,7 @@ def deprecated(
     def _validate_function(func: T_Callable) -> None:
         if not callable(func):
             msg = "Deprecated object must be callable"
-            raise ValueError(msg)
+            raise TypeError(msg)
 
     def _deprecated_inner(func: T_Callable) -> T_Callable:
         _validate_function(func)
@@ -495,7 +492,7 @@ def deprecated(
             "Deprecation message not provided as a keyword argument. "
             f'Usage: @{deprecated.__name__}(message="...")'
         )
-        raise ValueError(msg)
+        raise TypeError(msg)
     _validate_function(function)
     return _deprecated_inner(function)
 

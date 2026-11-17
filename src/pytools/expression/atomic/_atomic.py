@@ -75,7 +75,7 @@ class Lit(AtomicExpression[T_Literal], Generic[T_Literal]):
 class _IdentifierMeta(ABCMeta):
     _identifiers: MutableMapping[str, Id] = WeakValueDictionary()
 
-    def __getattr__(self, name: str) -> Id:
+    def __getattr__(cls, name: str) -> Id:
         if name.startswith("_") or name.endswith("_") or name == "Id":
             # we do not allow creating identifiers with leading or trailing underscores
             # we also disallow "Id" to avoid a compatibility issue with sphinx

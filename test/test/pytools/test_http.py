@@ -27,7 +27,7 @@ def test_fetch_url() -> None:
     # Example URL
     example_url = "http://www.example.com/my_test"
 
-    with patch("http.client.HTTPConnection") as MockHTTPConnection:
+    with patch("http.client.HTTPConnection") as mock_http_connection:
         # Mock the response object
         mock_response = Mock()
         mock_response.read.return_value = b"<!doctype html><html>...</html>\n"
@@ -36,7 +36,7 @@ def test_fetch_url() -> None:
         # Set up the mock connection object
         mock_conn = Mock()
         mock_conn.getresponse.return_value = mock_response
-        MockHTTPConnection.return_value = mock_conn
+        mock_http_connection.return_value = mock_conn
 
         # Configure the mock connection to return the mock response based on the URL
         def mock_request() -> Mock | None:
@@ -65,9 +65,9 @@ def test_fetch_url_403() -> None:
     # Non-existent example URL
     example_url = "http://example.com/nonexistent"
 
-    with patch("http.client.HTTPConnection") as MockHTTPConnection:
+    with patch("http.client.HTTPConnection") as mock_http_connection:
         # Create a mock HTTPConnection instance
-        mock_conn = MockHTTPConnection.return_value
+        mock_conn = mock_http_connection.return_value
 
         # Create a mock response with status code 403
         mock_response = Mock()

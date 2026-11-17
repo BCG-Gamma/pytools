@@ -128,7 +128,7 @@ def subsdoc(
         docstring_original = _get_docstring(origin)
         if not isinstance(docstring_original, str):
             msg = f"docstring of {origin!r} is not a string: {docstring_original!r}"
-            raise ValueError(msg)
+            raise TypeError(msg)
         docstring_dedented = textwrap.dedent(docstring_original)
         docstring_substituted, n = re.subn(pattern, replacement, docstring_dedented)
         if not n:
@@ -142,10 +142,10 @@ def subsdoc(
 
     if not (isinstance(pattern, str)):
         msg = "arg pattern must be a string"
-        raise ValueError(msg)
+        raise TypeError(msg)
     if not (isinstance(replacement, str)):
         msg = "arg replacement must be a string"
-        raise ValueError(msg)
+        raise TypeError(msg)
     return _decorate
 
 
