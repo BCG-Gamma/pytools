@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -551,25 +552,27 @@ class CondaBuilder(Builder):
             "bcgx",
             "conda-forge",
         ]
-        # Construct the build command, including the channels
-        channel_args = f"-c {' -c '.join(channels)}"
-
-        # Add output directory to rattler-build command
-        build_cmd = (
-            f"rattler-build build {channel_args} "
-            f"--output-dir {build_path} "
-            f"--recipe {recipe_path}"
-        )
+        # Construct the build command, including the channels and the output directory
+        build_cmd = [
+            "rattler-build",
+            "build",
+            *(arg for channel in channels for arg in ("-c", channel)),
+            "--output-dir",
+            build_path,
+            "--recipe",
+            recipe_path,
+        ]
 
         # Run the build command
         log(
             f"Building: {self.project}\n"
             f"Build path: {build_path}\n"
-            f"Build Command: {build_cmd}"
+            f"Build Command: {shlex.join(build_cmd)}"
         )
-        # the command is composed from our own build configuration, with quoted paths;
-        # it needs a shell to run the conda build tool as configured
-        subprocess.run(args=build_cmd, shell=True, check=True)  # noqa: S602
+        # the command and its arguments are composed from our own build configuration,
+        # not from external input; the executable is looked up on the PATH of the
+        # active conda environment
+        subprocess.run(args=build_cmd, check=True)  # noqa: S603
 
 
 class ToxBuilder(Builder):
@@ -651,11 +654,12 @@ class ToxBuilder(Builder):
             export_environment_variable("FACET_PYTHON_EXECUTABLE", python_exec)
 
             # run tox
-            build_cmd = f"tox -c '{path_tox_ini}' -e {tox_env} -v"
-            log(f"Build Command: {build_cmd}")
-            # the command is composed from our own build configuration, with quoted
-            # paths
-            subprocess.run(args=build_cmd, shell=True, check=True)  # noqa: S602
+            build_cmd = ["tox", "-c", path_tox_ini, "-e", tox_env, "-v"]
+            log(f"Build Command: {shlex.join(build_cmd)}")
+            # the command and its arguments are composed from our own build
+            # configuration, not from external input; the executable is looked up on
+            # the PATH of the active environment
+            subprocess.run(args=build_cmd, check=True)  # noqa: S603
             log("Tox build completed – creating local PyPi index")
 
             # Create/update a local PyPI PEP 503 (the simple repository API) compliant
