@@ -182,8 +182,9 @@ class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
             self.process(
                 app=app, domain=domain, objtype=objtype, contentnode=contentnode
             )
-        except Exception as e:
-            log.exception(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -237,8 +238,9 @@ class AutodocProcessDocstring(SphinxCallback, metaclass=ABCMeta):
             self.process(
                 app=app, what=what, name=name, obj=obj, options=options, lines=lines
             )
-        except Exception as e:
-            log.exception(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -269,8 +271,9 @@ class AutodocBeforeProcessSignature(SphinxCallback, metaclass=ABCMeta):
     ) -> tuple[str, str] | None:
         try:
             return self.process(app=app, obj=obj, bound_method=bound_method)
-        except Exception as e:
-            log.exception(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -337,8 +340,9 @@ class AutodocProcessSignature(SphinxCallback, metaclass=ABCMeta):
                 signature=signature,
                 return_annotation=return_annotation,
             )
-        except Exception as e:
-            log.exception(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -398,8 +402,9 @@ class AutodocSkipMember(SphinxCallback, metaclass=ABCMeta):
             return self.process(
                 app=app, what=what, name=name, obj=obj, skip=skip, options=options
             )
-        except Exception as e:
-            log.exception(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -438,8 +443,9 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
     ) -> None:
         try:
             self.process(app=app, name=name, obj=obj, options=options, bases=bases)
-        except Exception as e:
-            log.exception(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
