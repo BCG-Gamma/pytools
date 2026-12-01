@@ -130,6 +130,20 @@ def test_format_table_data_types(
     )
 
 
+def test_format_table_iterables() -> None:
+    """
+    Test that the data can be a generator or an iterator that is read only once.
+
+    The second row is wider than the first, so the column widths are wrong if the
+    data is read for the widths, but not for the items.
+    """
+    expected = _lines("A    B ", "===  ==", "1    2 ", "100  44")
+
+    assert format_table(["A", "B"], ([1, 2], [100, 44])) == expected
+    assert format_table(["A", "B"], iter([[1, 2], [100, 44]])) == expected
+    assert format_table(["A", "B"], (row for row in [[1, 2], [100, 44]])) == expected
+
+
 def test_format_table_empty() -> None:
     """
     Test tables without rows and without columns.

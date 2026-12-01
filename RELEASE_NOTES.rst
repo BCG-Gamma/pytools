@@ -85,6 +85,10 @@ Python |nbsp| 3.11.
   names, and no axis labels; previously this failed with an ``AssertionError``
 - FIX: the error message for an invalid foreground color in :class:`.ColorScheme` now
   reads ``arg foreground`` instead of ``arg p``
+- API: parameter ``data`` of :func:`.format_table` now accepts any iterable of rows,
+  e.g., a generator, in addition to data frames and numpy arrays; :func:`.format_table`
+  reads the data only once. Previously, an iterator was accepted at run time, but gave
+  columns that were too narrow for their items
 - DOC: fix typos in the documentation of :class:`.ColorScheme`, :class:`.MatplotStyle`
   and :class:`.LinkageTree`, and rework many docstrings so that they have a one-line
   summary in the imperative mood, followed by a description

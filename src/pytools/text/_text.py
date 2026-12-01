@@ -149,7 +149,7 @@ _ALIGNMENT_OPTIONS = ["<", "^", ">"]
 
 def format_table(
     headings: Sequence[str],
-    data: pd.DataFrame | npt.NDArray[Any] | Sequence[Sequence[Any]],
+    data: pd.DataFrame | npt.NDArray[Any] | Iterable[Sequence[Any]],
     formats: Sequence[str | None] | None = None,
     alignment: Sequence[str] | None = None,
 ) -> str:
@@ -157,7 +157,8 @@ def format_table(
     Print a formatted text table.
 
     :param headings: the table headings
-    :param data: the table data, as an array-like with shape `[n_rows, n_columns]`
+    :param data: the table data, as a data frame, a numpy array or an iterable of
+        rows, with shape `[n_rows, n_columns]`; the data is read once
     :param formats: formatting strings for data in each row (optional);
         uses ``str()`` conversion for any formatting strings stated as ``None``
     :param alignment: text alignment for each column (optional); use ``"<"`` to align
@@ -227,7 +228,7 @@ def _validated_alignment(
 
 
 def _iterate_rows(
-    data: pd.DataFrame | npt.NDArray[Any] | Sequence[Sequence[Any]],
+    data: pd.DataFrame | npt.NDArray[Any] | Iterable[Sequence[Any]],
 ) -> Iterator[Sequence[Any] | pd.Series]:
     # iterate the rows of the table data, which we do exactly once
     if isinstance(data, pd.DataFrame):
