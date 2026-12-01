@@ -52,6 +52,8 @@ Python |nbsp| 3.11.
   :meth:`.ExpressionFormatter.default` and :class:`.PythonExpressionFormatter`,
   ``collapse_private_modules`` of :class:`.CollapseModulePaths` and its subclasses,
   and ``hide_far_outliers`` of :class:`.ECDFDrawer`
+- API: all parameters of :func:`.sim_data` except ``n`` are now keyword-only; this
+  breaks calls that passed them positionally
 - API: the type hints of parameters that accept arbitrary objects, e.g., the operands
   of :class:`.Expression` operators and the arguments of :func:`.is_list_like` and
   :func:`.issubclass_generic`, now use ``object`` instead of ``Any``; the accepted

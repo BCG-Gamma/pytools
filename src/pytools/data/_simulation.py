@@ -20,8 +20,11 @@ __all__ = ["sim_data"]
 __tracker = AllTracker(globals())
 
 
-def sim_data(  # noqa: PLR0913, PLR0917
+# sim_data mirrors the many parameters of caret's twoClassSim; all but the first are
+# keyword-only, which keeps the call sites readable
+def sim_data(  # noqa: PLR0913
     n: int = 100,
+    *,
     intercept: float = -5,
     two_way_coef: tuple[float, float, float] | None = None,
     linear_vars: int = 10,
