@@ -4,12 +4,14 @@
 Basic test cases for the `pytools.data` module.
 """
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from pytools.data import Matrix
+from pytools.data import Matrix, sim_data
 
 MSG_GOT_A_3_TUPLE = r"got a 3-tuple"
 MSG_GOT_A_3D_ARRAY = r"got a 3d array"
@@ -258,3 +260,98 @@ def test_matrix_resize_without_weights() -> None:
 
     with pytest.raises(ValueError, match=r"weights are required"):
         m.resize((None, 0.5))
+
+
+_SIM_DATA_KWARGS: dict[str, Any] = {
+    "n": 3,
+    "linear_vars": 2,
+    "noise_vars": 1,
+    "corr_vars": 2,
+    "corr_type": "exch",
+    "corr_value": 0.4,
+    "bin_var_p": 0.3,
+    "bin_coef": 1.5,
+    "two_way_coef": (1.0, -2.0, 0.5),
+    "seed_val": 7,
+}
+
+# Reference values, generated with the implementation before it was split into
+# helper functions. They pin down both the columns and the order of the random draws.
+_SIM_DATA_EXPECTED = {
+    "TwoFactor1": [-1.89587, -0.283248, 1.01217],
+    "TwoFactor2": [-2.44717, 0.198932, 1.01461],
+    "Linear1": [-0.000890386, 1.01766, -0.625429],
+    "Linear2": [-1.75472, 0.600499, -0.171548],
+    "Nonlinear1": [-0.423709, 0.819187, -0.573229],
+    "Nonlinear2": [0.452124, 0.0248992, 0.95013],
+    "Nonlinear3": [0.931206, 0.600549, 0.230303],
+    "Noise1": [0.873894, 0.103574, 0.0706606],
+    "Corr1": [0.491288, -0.198307, 1.40676],
+    "Corr2": [1.36127, -1.77063, -1.14436],
+    "Linear1_prime": [-0.00931602, 0.905141, -0.644389],
+    "Binary1": [1.0, 1.0, 1.0],
+    "Binary1_prime": [0.0, 0.0, 0.0],
+}
+
+
+def test_sim_data_classification() -> None:
+    """
+    Test the simulated features and classification target for a fixed seed.
+    """
+    expected = pd.DataFrame({**_SIM_DATA_EXPECTED, "target": [1.0, 0.0, 0.0]})
+    assert_frame_equal(
+        sim_data(**_SIM_DATA_KWARGS),
+        expected,
+        check_dtype=False,
+        rtol=1e-4,
+    )
+
+
+def test_sim_data_regression() -> None:
+    """
+    Test that the regression target is drawn after the features, with the given error.
+    """
+    expected = pd.DataFrame(
+        {**_SIM_DATA_EXPECTED, "target": [4.69508, -1.17272, -9.3252]}
+    )
+    assert_frame_equal(
+        sim_data(**_SIM_DATA_KWARGS, outcome="regression", regression_err=2.0),
+        expected,
+        check_dtype=False,
+        rtol=1e-4,
+    )
+
+
+def test_sim_data_columns_and_reproducibility() -> None:
+    """
+    Test the columns of the minimal and the AR1 configuration, and the seeding.
+    """
+    minimal = sim_data(n=5, linear_vars=0)
+    assert list(minimal.columns) == [
+        "TwoFactor1",
+        "TwoFactor2",
+        "Nonlinear1",
+        "Nonlinear2",
+        "Nonlinear3",
+        "target",
+    ]
+
+    ar1 = sim_data(n=5, linear_vars=1, corr_vars=2, corr_type="AR1", corr_value=0.5)
+    assert {"Corr1", "Corr2", "Linear1", "Linear1_prime"} <= set(ar1.columns)
+
+    assert_frame_equal(sim_data(n=5, seed_val=1), sim_data(n=5, seed_val=1))
+    assert not sim_data(n=5, seed_val=1).equals(sim_data(n=5, seed_val=2))
+
+
+def test_sim_data_validation() -> None:
+    """
+    Test that invalid arguments are rejected.
+    """
+    with pytest.raises(ValueError, match="corr_type"):
+        sim_data(n=5, corr_vars=2, corr_type="bad")
+
+    # the correlation type is only used if there are correlated features
+    sim_data(n=5, corr_vars=0, corr_type="bad")
+
+    with pytest.raises(ValueError, match="must be of length 3"):
+        sim_data(n=5, linear_vars=3, linear_var_coef=[1, 2])
