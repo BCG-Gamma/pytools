@@ -88,6 +88,12 @@ Python |nbsp| 3.11.
 - DOC: fix typos in the documentation of :class:`.ColorScheme`, :class:`.MatplotStyle`
   and :class:`.LinkageTree`, and rework many docstrings so that they have a one-line
   summary in the imperative mood, followed by a description
+- DOC: the documentation of parameter ``alignment`` of :func:`.format_table` now names
+  ``"^"`` as the option for centered columns; ``"="``, which it named before, was
+  never accepted
+- API: the type hint of parameter ``alignment`` of :func:`.format_table` no longer
+  includes ``None`` as an item; ``None`` items were never accepted, so this only
+  affects static type checking
 - DOC: the placeholder docstring ``[see superclass]`` used with :func:`.inheritdoc`
   inside *pytools* is now ``See superclass.``; code that uses :func:`.inheritdoc` with
   its own ``match`` argument is not affected

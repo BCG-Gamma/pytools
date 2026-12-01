@@ -153,7 +153,7 @@ def format_table(  # noqa: C901
     headings: Sequence[str],
     data: pd.DataFrame | npt.NDArray[Any] | Sequence[Sequence[Any]],
     formats: Sequence[str | None] | None = None,
-    alignment: Sequence[str | None] | None = None,
+    alignment: Sequence[str] | None = None,
 ) -> str:
     """
     Print a formatted text table.
@@ -163,7 +163,7 @@ def format_table(  # noqa: C901
     :param formats: formatting strings for data in each row (optional);
         uses ``str()`` conversion for any formatting strings stated as ``None``
     :param alignment: text alignment for each column (optional); use ``"<"`` to align
-        left, ``"="`` to center, ``">"`` to align right (defaults to left alignment)
+        left, ``"^"`` to center, ``">"`` to align right (defaults to left alignment)
     :return: the formatted table as a multi-line string
     """
     n_columns = len(headings)
@@ -178,7 +178,7 @@ def format_table(  # noqa: C901
     else:
         formats_seq = formats
 
-    alignment_seq: Sequence[str | None]
+    alignment_seq: Sequence[str]
 
     if alignment is None:
         alignment_seq = ["<"] * n_columns
