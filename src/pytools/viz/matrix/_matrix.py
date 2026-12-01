@@ -154,7 +154,9 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         "str", __init__.__doc__
     )
 
-    def draw_matrix(
+    # the complexity of this function is accepted for now: the tests do not cover it
+    # well enough to refactor it safely
+    def draw_matrix(  # noqa: C901
         self,
         data: npt.NDArray[Any],
         *,
@@ -322,7 +324,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         ax.xaxis.set_minor_locator(FixedLocator(column_bounds[1:-1]))
         ax.yaxis.set_minor_locator(FixedLocator(row_bounds[1:-1]))
 
-        def _grid_visible_kwarg(value: bool) -> dict[str, bool]:
+        def _grid_visible_kwarg(*, value: bool) -> dict[str, bool]:
             if IS_MATPLOTLIB_3_5_OR_LATER:
                 return {"visible": value}
             return {"b": value}
@@ -332,12 +334,12 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             color=colors.background,
             linestyle="-",
             linewidth=0.5,
-            **_grid_visible_kwarg(True),
+            **_grid_visible_kwarg(value=True),
         )
         ax.tick_params(which="minor", bottom=False, left=False)
 
         # make sure we have no major grid, overriding any global settings
-        ax.grid(which="major", **_grid_visible_kwarg(False))
+        ax.grid(which="major", **_grid_visible_kwarg(value=False))
 
     def start_drawing(
         self,

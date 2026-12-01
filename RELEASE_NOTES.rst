@@ -45,6 +45,13 @@ Python |nbsp| 3.11.
   passed as a keyword argument), :func:`.subsdoc` (a non-string ``pattern`` or
   ``replacement``, or a docstring that is not a string) and the ``colormap``
   argument of the colour scheme classes in :mod:`pytools.viz.color`
+- API: boolean flags are now keyword-only parameters, so that call sites state what
+  the flag means; this breaks calls that passed them positionally:
+  ``ignore_default`` and ``ignore_missing`` of :func:`.get_init_params`, ``inner`` of
+  :meth:`.LinkageTree.iter_nodes`, ``single_line`` of
+  :meth:`.ExpressionFormatter.default` and :class:`.PythonExpressionFormatter`,
+  ``collapse_private_modules`` of :class:`.CollapseModulePaths` and its subclasses,
+  and ``hide_far_outliers`` of :class:`.ECDFDrawer`
 - API: the type hints of parameters that accept arbitrary objects, e.g., the operands
   of :class:`.Expression` operators and the arguments of :func:`.is_list_like` and
   :func:`.issubclass_generic`, now use ``object`` instead of ``Any``; the accepted

@@ -132,6 +132,7 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
         style: ECDFStyle | str | None = None,
         iqr_multiple: float | None = 1.5,
         iqr_multiple_far: float | None = 3.0,
+        *,
         hide_far_outliers: bool = False,
     ) -> None:
         """

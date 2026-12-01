@@ -248,7 +248,7 @@ class LinkageTree(HasExpressionRepr):
         linkage_sorted.scipy_linkage_matrix = linkage
         return linkage_sorted
 
-    def iter_nodes(self, inner: bool = True) -> Iterator[Node]:
+    def iter_nodes(self, *, inner: bool = True) -> Iterator[Node]:
         """
         Traverse this linkage tree depth-first and return all nodes.
 

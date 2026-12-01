@@ -5,8 +5,10 @@ Utilities for creating simulated data sets.
 """
 
 from collections.abc import Sequence
+from typing import cast
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from scipy.linalg import toeplitz
 
@@ -18,7 +20,7 @@ __all__ = ["sim_data"]
 __tracker = AllTracker(globals())
 
 
-def sim_data(
+def sim_data(  # noqa: PLR0913, PLR0917
     n: int = 100,
     intercept: float = -5,
     two_way_coef: tuple[float, float, float] | None = None,
@@ -90,33 +92,113 @@ def sim_data(
     # numbers as the legacy global generator seeded with the same value
     rng = np.random.RandomState(seed=seed_val)
 
+    data = _simulate_predictors(
+        rng,
+        n=n,
+        linear_vars=linear_vars,
+        noise_vars=noise_vars,
+        corr_vars=corr_vars,
+        corr_type=corr_type,
+        corr_value=corr_value,
+    )
+    _add_surrogate_and_binary_features(
+        rng, data, linear_vars=linear_vars, surg_err=surg_err, bin_var_p=bin_var_p
+    )
+
+    lp = _linear_predictor(
+        data,
+        intercept=intercept,
+        two_way_coef=two_way_coef,
+        linear_vars=linear_vars,
+        linear_var_coef=linear_var_coef,
+        bin_var_p=bin_var_p,
+        bin_coef=bin_coef,
+    )
+
+    # add the complement of the binary feature
+    if bin_var_p > 0:
+        data["Binary1_prime"] = 1 - data["Binary1"]
+
+    # create classification outcome from linear predictor
+    if outcome == "classification":
+        # convert to a probability
+        prob = 1 / (1 + np.exp(-lp))
+
+        # generate target
+        data["target"] = np.where(prob <= rng.uniform(size=n), 0, 1)
+
+    # create regression outcome
+    elif outcome == "regression":
+        # continuous outcome based on linear predictor
+        data["target"] = (
+            rng.normal(lp, size=n)
+            if regression_err is None
+            else rng.normal(lp, regression_err, size=n)
+        )
+
+    return data
+
+
+def _append_features(
+    data: pd.DataFrame, values: npt.NDArray[np.float64], *, prefix: str
+) -> pd.DataFrame:
+    # append the columns of the given array to the data frame, naming the columns
+    # prefix1, prefix2, ...
+    columns = [f"{prefix}{i}" for i in range(1, values.shape[1] + 1)]
+    return pd.concat([data, pd.DataFrame(values, columns=columns)], axis=1)
+
+
+def _correlation_matrix(
+    *, corr_type: str, corr_value: float, corr_vars: int
+) -> npt.NDArray[np.float64]:
+    # the covariance matrix of the correlated noise features
+    if corr_type == "exch":
+        vc: npt.NDArray[np.float64] = corr_value * np.ones((corr_vars, corr_vars))
+        np.fill_diagonal(vc, 1)
+        return vc
+
+    if corr_type == "AR1":
+        return cast(
+            "npt.NDArray[np.float64]", toeplitz(corr_value ** np.arange(corr_vars))
+        )
+
+    msg = f'arg corr_type must be "exch" or "AR1", but got {corr_type!r}'
+    raise ValueError(msg)
+
+
+def _simulate_predictors(
+    rng: np.random.RandomState,
+    *,
+    n: int,
+    linear_vars: int,
+    noise_vars: int,
+    corr_vars: int,
+    corr_type: str,
+    corr_value: float,
+) -> pd.DataFrame:
+    # Draw the predictors in a fixed order, since the order of the draws determines
+    # the data generated for a given seed.
+
     # add two correlated normal features for use in creating an interaction term in the
     # linear predictor
     sigma = np.array([[2, 1.3], [1.3, 2]])
     mu = [0, 0]
-    tmp_data = pd.DataFrame(
+    data = pd.DataFrame(
         rng.multivariate_normal(mu, sigma, size=n),
         columns=["TwoFactor1", "TwoFactor2"],
     )
 
     # add independent linear features that contribute to the linear predictor
     if linear_vars > 0:
-        lin_cols = ["Linear" + str(x) for x in range(1, linear_vars + 1)]
-        tmp_data = pd.concat(
-            [
-                tmp_data,
-                pd.DataFrame(rng.normal(size=(n, linear_vars)), columns=lin_cols),
-            ],
-            axis=1,
+        data = _append_features(
+            data, rng.normal(size=(n, linear_vars)), prefix="Linear"
         )
-    else:
-        lin_cols = None
 
     # add non-linear features that contribute to the linear predictor
-    tmp_data["Nonlinear1"] = pd.Series(rng.uniform(low=-1.0, high=1.0, size=n))
-    tmp_data = pd.concat(
+    data["Nonlinear1"] = pd.Series(rng.uniform(low=-1.0, high=1.0, size=n))
+    data = pd.concat(
         [
-            tmp_data,
+            data,
             pd.DataFrame(
                 rng.uniform(size=(n, 2)), columns=["Nonlinear2", "Nonlinear3"]
             ),
@@ -126,105 +208,87 @@ def sim_data(
 
     # add independent noise features that do not contribute to the linear predictor
     if noise_vars > 0:
-        noise_cols = ["Noise" + str(x) for x in range(1, noise_vars + 1)]
-        tmp_data = pd.concat(
-            [
-                tmp_data,
-                pd.DataFrame(rng.normal(size=(n, noise_vars)), columns=noise_cols),
-            ],
-            axis=1,
-        )
+        data = _append_features(data, rng.normal(size=(n, noise_vars)), prefix="Noise")
 
     # add correlated noise features that do not contribute to the linear predictor
     if corr_vars > 0:
-        if corr_type == "exch":
-            vc = corr_value * np.ones((corr_vars, corr_vars))
-            np.fill_diagonal(vc, 1)
-
-        elif corr_type == "AR1":
-            vc_values = corr_value ** np.arange(corr_vars)
-            vc = toeplitz(vc_values)
-
-        else:
-            msg = f'arg corr_type must be "exch" or "AR1", but got {corr_type!r}'
-            raise ValueError(msg)
-
-        corr_cols = ["Corr" + str(x) for x in range(1, corr_vars + 1)]
-        tmp_data = pd.concat(
-            [
-                tmp_data,
-                pd.DataFrame(
-                    rng.multivariate_normal(np.zeros(corr_vars), vc, size=n),
-                    columns=corr_cols,
-                ),
-            ],
-            axis=1,
+        vc = _correlation_matrix(
+            corr_type=corr_type, corr_value=corr_value, corr_vars=corr_vars
         )
+        data = _append_features(
+            data,
+            rng.multivariate_normal(np.zeros(corr_vars), vc, size=n),
+            prefix="Corr",
+        )
+
+    return data
+
+
+def _add_surrogate_and_binary_features(
+    rng: np.random.RandomState,
+    data: pd.DataFrame,
+    *,
+    linear_vars: int,
+    surg_err: float,
+    bin_var_p: float,
+) -> None:
+    # continues the sequence of random draws started by _simulate_predictors
+    n = len(data)
 
     # add a surrogate linear feature that does not contribute to the linear predictor
     if linear_vars > 0:
-        tmp_data["Linear1_prime"] = tmp_data["Linear1"] + rng.normal(
-            0, surg_err, size=n
-        )
+        data["Linear1_prime"] = data["Linear1"] + rng.normal(0, surg_err, size=n)
 
     # add a binary feature that contributes to the linear predictor
     if bin_var_p > 0:
-        tmp_data["Binary1"] = np.where(rng.uniform(size=n) <= bin_var_p, 0, 1)
+        data["Binary1"] = np.where(rng.uniform(size=n) <= bin_var_p, 0, 1)
 
-    # generate linear predictor
+
+def _linear_predictor(
+    data: pd.DataFrame,
+    *,
+    intercept: float,
+    two_way_coef: tuple[float, float, float] | None,
+    linear_vars: int,
+    linear_var_coef: Sequence[float] | None,
+    bin_var_p: float,
+    bin_coef: float,
+) -> pd.Series:
     if two_way_coef is None:
         two_way_coef = (4.0, 4.0, 2.0)
 
     lp = (
         intercept
-        - two_way_coef[0] * tmp_data.TwoFactor1
-        + two_way_coef[1] * tmp_data.TwoFactor2
-        + two_way_coef[2] * tmp_data.TwoFactor1 * tmp_data.TwoFactor2
-        + tmp_data.Nonlinear1**3
-        + 2 * np.exp(-6 * (tmp_data.Nonlinear1 - 0.3) ** 2)
-        + 2 * np.sin(np.pi * tmp_data.Nonlinear2 * tmp_data.Nonlinear3)
+        - two_way_coef[0] * data.TwoFactor1
+        + two_way_coef[1] * data.TwoFactor2
+        + two_way_coef[2] * data.TwoFactor1 * data.TwoFactor2
+        + data.Nonlinear1**3
+        + 2 * np.exp(-6 * (data.Nonlinear1 - 0.3) ** 2)
+        + 2 * np.sin(np.pi * data.Nonlinear2 * data.Nonlinear3)
     )
 
     # add independent linear features to the linear predictor if required
     if linear_vars > 0:
+        lin_cols = [f"Linear{i}" for i in range(1, linear_vars + 1)]
         if linear_var_coef is None:
             lin_coef = np.linspace(linear_vars, 1, num=linear_vars) / 4
             neg_idx = list(range(1, linear_vars, 2))
             lin_coef[neg_idx] *= -1
-            lp += tmp_data[lin_cols].dot(lin_coef)
-
-        elif linear_var_coef is not None:
+            lp += data[lin_cols].dot(lin_coef)
+        else:
             if linear_vars != len(linear_var_coef):
                 msg = (
                     "User defined linear feature coefficient list must be of length "
                     f"{linear_vars}"
                 )
                 raise ValueError(msg)
-            lp += tmp_data[lin_cols].dot(linear_var_coef)
+            lp += data[lin_cols].dot(linear_var_coef)
 
     # add binary feature to the linear predictor if required
     if bin_var_p > 0:
-        lp += bin_coef * tmp_data["Binary1"]
-        tmp_data["Binary1_prime"] = 1 - tmp_data["Binary1"]
+        lp += bin_coef * data["Binary1"]
 
-    # create classification outcome from linear predictor
-    if outcome == "classification":
-        # convert to a probability
-        prob = 1 / (1 + np.exp(-lp))
-
-        # generate target
-        tmp_data["target"] = np.where(prob <= rng.uniform(size=n), 0, 1)
-
-    # create regression outcome
-    elif outcome == "regression":
-        # continuous outcome based on linear predictor
-        tmp_data["target"] = (
-            rng.normal(lp, size=n)
-            if regression_err is None
-            else rng.normal(lp, regression_err, size=n)
-        )
-
-    return tmp_data
+    return lp
 
 
 __tracker.validate()

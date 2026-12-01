@@ -199,28 +199,11 @@ def _to_rgba(
     alpha: float | None = None,
     c: str | None = None,
 ) -> tuple[TupleRgb, float | None]:
-    n_rgb_kwargs = (r is not None) + (g is not None) + (b is not None)
-    if n_rgb_kwargs in (1, 2):
-        msg = "incomplete RGB keyword arguments: need to provide r, g, and b"
-        raise ValueError(msg)
-
-    has_rgb_kwargs = n_rgb_kwargs > 0
-    has_c = c is not None
-
-    if args and (has_rgb_kwargs or has_c):
-        msg = "mixed use of positional and keyword arguments for color arguments"
-        raise ValueError(msg)
-    if has_rgb_kwargs and has_c:
-        msg = "mixed use of named color and color channels"
-        raise ValueError(msg)
+    _validate_color_arguments(args, r=r, g=g, b=b, c=c)
 
     # handle the named color case
 
-    if args and isinstance(args[0], str):
-        if len(args) == 1:
-            c = args[0]
-        elif len(args) == 2 and alpha is None:  # noqa: PLR2004
-            c, alpha = args
+    c, alpha = _named_color_from_args(args, c=c, alpha=alpha)
 
     if not (alpha is None or isinstance(alpha, (float, int))):
         msg = f"alpha must be numeric but is: {alpha!r}"
@@ -239,22 +222,7 @@ def _to_rgba(
     if r is not None and g is not None and b is not None:
         rgb = (r, g, b)
     else:
-        if not all(isinstance(x, (float, int)) for x in args):
-            msg = f"all color arguments must be numeric, but are: {args}"
-            raise ValueError(msg)
-
-        if len(args) == _RGB_CHANNELS:
-            rgb = cast("TupleRgb", args)
-        elif len(args) == _RGBA_CHANNELS:
-            rgb = cast("TupleRgb", args[:_RGB_CHANNELS])
-            if alpha is None:
-                alpha = args[_RGB_CHANNELS]
-            else:
-                msg = f"need 3 RGB values but got {args}"
-                raise ValueError(msg)
-        else:
-            msg = f"need 3 RGB values or 4 RGBA values but got: {args}"
-            raise ValueError(msg)
+        rgb, alpha = _channels_from_args(args, alpha=alpha)
 
     if not all(isinstance(x, (float, int)) and 0.0 <= x <= 1.0 for x in rgb):
         msg = f"invalid RGB values: {rgb}"
@@ -265,6 +233,65 @@ def _to_rgba(
         raise ValueError(msg)
 
     return rgb, alpha
+
+
+def _validate_color_arguments(
+    args: tuple[Any, ...],
+    *,
+    r: float | None,
+    g: float | None,
+    b: float | None,
+    c: str | None,
+) -> None:
+    # verify that the arguments use exactly one way of specifying a color
+    n_rgb_kwargs = (r is not None) + (g is not None) + (b is not None)
+    if n_rgb_kwargs in (1, 2):
+        msg = "incomplete RGB keyword arguments: need to provide r, g, and b"
+        raise ValueError(msg)
+
+    has_rgb_kwargs = n_rgb_kwargs > 0
+    has_c = c is not None
+
+    if args and (has_rgb_kwargs or has_c):
+        msg = "mixed use of positional and keyword arguments for color arguments"
+        raise ValueError(msg)
+    if has_rgb_kwargs and has_c:
+        msg = "mixed use of named color and color channels"
+        raise ValueError(msg)
+
+
+def _named_color_from_args(
+    args: tuple[Any, ...], *, c: str | None, alpha: float | None
+) -> tuple[Any, float | None]:
+    # get the named color and alpha value from positional arguments, if they have the
+    # form (name,) or (name, alpha); otherwise, return the arguments unchanged
+    if args and isinstance(args[0], str):
+        if len(args) == 1:
+            return args[0], alpha
+        if len(args) == 2 and alpha is None:  # noqa: PLR2004
+            return args
+    return c, alpha
+
+
+def _channels_from_args(
+    args: tuple[Any, ...], *, alpha: float | None
+) -> tuple[TupleRgb, float | None]:
+    # get the color channels, and the alpha value, from positional arguments
+    if not all(isinstance(x, (float, int)) for x in args):
+        msg = f"all color arguments must be numeric, but are: {args}"
+        raise ValueError(msg)
+
+    if len(args) == _RGB_CHANNELS:
+        return cast("TupleRgb", args), alpha
+
+    if len(args) == _RGBA_CHANNELS:
+        if alpha is not None:
+            msg = f"need 3 RGB values but got {args}"
+            raise ValueError(msg)
+        return cast("TupleRgb", args[:_RGB_CHANNELS]), args[_RGB_CHANNELS]
+
+    msg = f"need 3 RGB values or 4 RGBA values but got: {args}"
+    raise ValueError(msg)
 
 
 # check consistency of __all__

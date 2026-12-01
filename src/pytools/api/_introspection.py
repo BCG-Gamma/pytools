@@ -17,7 +17,7 @@ __all__ = [
 
 
 def get_init_params(
-    obj: object, ignore_default: bool = True, ignore_missing: bool = False
+    obj: object, *, ignore_default: bool = True, ignore_missing: bool = False
 ) -> dict[str, Any]:
     """
     Get the attribute values for parameters of the ``__init__`` method of a class.

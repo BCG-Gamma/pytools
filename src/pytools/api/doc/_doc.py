@@ -219,7 +219,7 @@ class FunctionDefinition(NamedElementDefinition[FunctionType]):
     element: FunctionType
 
     def list_actual_parameters(
-        self, include_return: bool, convert_private: bool
+        self, *, include_return: bool, convert_private: bool
     ) -> list[str]:
         """
         Extract all parameter names from the function signature.

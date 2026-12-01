@@ -242,7 +242,9 @@ class AddInheritance(AutodocProcessDocstring):
         # get the full name of the class, including the module prefix
         return f"{self._class_module(cls)}.{_class_name(cls)}"
 
-    def _class_name_with_generics(self, cls: object) -> str:
+    # the complexity of this function is accepted for now: the tests do not cover it
+    # well enough to refactor it safely
+    def _class_name_with_generics(self, cls: object) -> str:  # noqa: C901
         def _class_tag(
             name: str,
             *,
@@ -345,6 +347,7 @@ class CollapseModulePaths(metaclass=ABCMeta):
     def __init__(
         self,
         collapsible_submodules: Mapping[str, str],
+        *,
         collapse_private_modules: bool = True,
     ) -> None:
         """
@@ -654,12 +657,12 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
 #
 
 
-def _get_bases(subclass: type, include_subclass: bool) -> Generator[type]:
+def _get_bases(subclass: type, *, include_subclass: bool) -> Generator[type]:
     # get the names of the immediate base classes of arg _subclass
 
     visited_classes: set[type] = set()
 
-    def _inner(_subclass: type, _include_subclass: bool) -> Generator[type]:
+    def _inner(_subclass: type, *, _include_subclass: bool) -> Generator[type]:
         # ensure we have the non-generic origin class
         _subclass = typing.get_origin(_subclass) or _subclass
 
@@ -870,7 +873,9 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
         return super().connect(app, priority)
 
-    def _resolve_function_signature(
+    # the complexity of this function is accepted for now: the tests do not cover it
+    # well enough to refactor it safely
+    def _resolve_function_signature(  # noqa: C901
         self, bindings: _TypeVarBindings, func: FunctionType
     ) -> None:
         # get the class in which the method has been defined
@@ -1172,7 +1177,9 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
     """
 
     @override
-    def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
+    # the complexity of this function is accepted for now: the tests do not cover it
+    # well enough to refactor it safely
+    def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:  # noqa: C901
         """See superclass."""
         if not (bound_method or isinstance(obj, FunctionType)):
             return

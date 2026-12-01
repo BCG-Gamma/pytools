@@ -492,29 +492,41 @@ def update_forward_references(
                 local_ns = dict(_obj.__dict__)
                 for member in vars(_obj).values():
                     _update(member, local_ns=local_ns)
-                _update_annotations(_obj, local_ns)
+                _resolve_annotations(
+                    _obj, local_ns, globals_=globals_, keep_unresolved=keep_unresolved
+                )
 
         elif isinstance(_obj, FunctionType) and _obj.__module__ == my_module:
-            _update_annotations(_obj, local_ns)
-
-    def _update_annotations(
-        _obj: type | FunctionType, local_ns: dict[str, Any] | None
-    ) -> None:
-        # unwrap the object to get the underlying function, if applicable
-        while isinstance(_obj, FunctionType):
-            try:
-                _obj = _obj.__wrapped__  # type: ignore[attr-defined]
-            except AttributeError:
-                break
-        annotations = get_type_hints(
-            _obj,
-            globalns=getattr(_obj, "__globals__", globals_),
-            localns=_unresolved_namespace(local_ns, keep_unresolved),
-        )
-        if annotations:
-            _obj.__annotations__ = annotations
+            _resolve_annotations(
+                _obj, local_ns, globals_=globals_, keep_unresolved=keep_unresolved
+            )
 
     _update(obj)
+
+
+def _resolve_annotations(
+    obj: type | FunctionType,
+    local_ns: dict[str, Any] | None,
+    *,
+    globals_: dict[str, Any] | None,
+    keep_unresolved: Collection[str],
+) -> None:
+    # replace the forward references in the annotations of the given class or function
+    # with the classes they refer to
+
+    # unwrap the object to get the underlying function, if applicable
+    while isinstance(obj, FunctionType):
+        try:
+            obj = obj.__wrapped__  # type: ignore[attr-defined]
+        except AttributeError:
+            break
+    annotations = get_type_hints(
+        obj,
+        globalns=getattr(obj, "__globals__", globals_),
+        localns=_unresolved_namespace(local_ns, keep_unresolved),
+    )
+    if annotations:
+        obj.__annotations__ = annotations
 
 
 # the type aliases exported by all modules validated so far, by object id, with their

@@ -92,90 +92,33 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
         :param name_labels: the labels for the row and column axes as a pair of strings
         :param weight_label: the label for the weight axis
         """  # noqa: D205
-        if not isinstance(values, np.ndarray):
-            msg = (
-                "arg values expected to be a numpy array, "
-                f"but got a {type(values).__name__}"
-            )
-            raise TypeError(msg)
-        if values.ndim != 2:  # noqa: PLR2004
-            msg = (
-                "arg values expected to be a 2d numpy array, "
-                f"but got a {values.ndim}d array"
-            )
-            raise ValueError(msg)
+        _validate_values(values)
         self.values = values
 
-        args: list[tuple[Any, str]] = [
+        for arg, arg_name in (
             (names, "names"),
             (weights, "weights"),
             (name_labels, "name_labels"),
-        ]
+        ):
+            _validate_pair_arg(arg, arg_name)
 
-        for arg, arg_name in args:
-            if arg is None:
-                continue
-            if not isinstance(arg, tuple):
-                msg = (
-                    f"arg {arg_name} expected to be tuple, but got a "
-                    f"{type(arg).__name__}"
-                )
-                raise TypeError(msg)
-            if len(arg) != 2:  # noqa: PLR2004
-                msg = (
-                    f"optional arg {arg_name} expected to be 2-tuple, "
-                    f"but got a {len(arg)}-tuple"
-                )
-                raise ValueError(msg)
-
-        def _arg_to_array(
-            axis: int, axis_arg: Iterable[Any] | None, arg_name_: str
-        ) -> npt.NDArray[Any] | None:
-            if axis_arg is None:
-                return None
-            arr = np.asarray(axis_arg)
-            if arr.ndim != 1:
-                msg = (
-                    f"arg {arg_name_}[{axis}] must be a 1d array, but has "
-                    f"shape {arr.shape}"
-                )
-                raise ValueError(msg)
-            if arr.shape != (values.shape[axis],):
-                msg = (
-                    f"arg {arg_name_}[{axis}] must have same length as arg "
-                    f"values.shape[{axis}]={values.shape[axis]}, "
-                    f"but has length {len(arr)}"
-                )
-                raise ValueError(msg)
-            return arr
-
-        if names is None:
-            self.names = (None, None)
-        else:
-            self.names = (
-                _arg_to_array(0, names[0], "names"),
-                _arg_to_array(1, names[1], "names"),
+        self.names = (
+            (None, None)
+            if names is None
+            else (
+                _axis_array(values, 0, names[0], "names"),
+                _axis_array(values, 1, names[1], "names"),
             )
+        )
 
-        if weights is None:
-            self.weights = (None, None)
-        else:
-
-            def _ensure_positive(
-                w: npt.NDArray[np.float64] | None, axis: int
-            ) -> npt.NDArray[np.float64] | None:
-                if w is not None and (w < 0).any():
-                    msg = (
-                        f"arg weights[{axis}] should be all positive, "
-                        "but contains negative weights"
-                    )
-                    raise ValueError(msg)
-                return w
-
-            self.weights = (
-                _ensure_positive(_arg_to_array(0, weights[0], "weights"), axis=0),
-                _ensure_positive(_arg_to_array(1, weights[1], "weights"), axis=1),
+        self.weights = (
+            (None, None)
+            if weights is None
+            else (
+                _ensure_positive(_axis_array(values, 0, weights[0], "weights"), axis=0),
+                _ensure_positive(_axis_array(values, 1, weights[1], "weights"), axis=1),
             )
+        )
 
         self.name_labels = (
             validate_element_types(
@@ -328,6 +271,70 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
             and self.name_labels == other.name_labels
             and self.value_label == other.value_label
         )
+
+
+def _validate_values(values: object) -> None:
+    if not isinstance(values, np.ndarray):
+        msg = (
+            "arg values expected to be a numpy array, "
+            f"but got a {type(values).__name__}"
+        )
+        raise TypeError(msg)
+    if values.ndim != 2:  # noqa: PLR2004
+        msg = (
+            "arg values expected to be a 2d numpy array, "
+            f"but got a {values.ndim}d array"
+        )
+        raise ValueError(msg)
+
+
+def _validate_pair_arg(arg: object, arg_name: str) -> None:
+    # validate an optional argument that must be a pair of values
+    if arg is None:
+        return
+    if not isinstance(arg, tuple):
+        msg = f"arg {arg_name} expected to be tuple, but got a {type(arg).__name__}"
+        raise TypeError(msg)
+    if len(arg) != 2:  # noqa: PLR2004
+        msg = (
+            f"optional arg {arg_name} expected to be 2-tuple, "
+            f"but got a {len(arg)}-tuple"
+        )
+        raise ValueError(msg)
+
+
+def _axis_array(
+    values: npt.NDArray[Any],
+    axis: int,
+    axis_arg: Iterable[Any] | None,
+    arg_name: str,
+) -> npt.NDArray[Any] | None:
+    # convert the names or weights of one axis to an array, and validate its shape
+    if axis_arg is None:
+        return None
+    arr = np.asarray(axis_arg)
+    if arr.ndim != 1:
+        msg = f"arg {arg_name}[{axis}] must be a 1d array, but has shape {arr.shape}"
+        raise ValueError(msg)
+    if arr.shape != (values.shape[axis],):
+        msg = (
+            f"arg {arg_name}[{axis}] must have same length as arg "
+            f"values.shape[{axis}]={values.shape[axis]}, "
+            f"but has length {len(arr)}"
+        )
+        raise ValueError(msg)
+    return arr
+
+
+def _ensure_positive(
+    w: npt.NDArray[np.float64] | None, axis: int
+) -> npt.NDArray[np.float64] | None:
+    if w is not None and (w < 0).any():
+        msg = (
+            f"arg weights[{axis}] should be all positive, but contains negative weights"
+        )
+        raise ValueError(msg)
+    return w
 
 
 def _validate_resize_arg(

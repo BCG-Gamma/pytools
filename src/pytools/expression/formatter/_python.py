@@ -325,7 +325,11 @@ class BracketedForm(ComplexForm):
     """
 
     def __init__(
-        self, brackets: BracketPair, subform: TextualForm, single_line: bool = True
+        self,
+        brackets: BracketPair,
+        subform: TextualForm,
+        *,
+        single_line: bool = True,
     ) -> None:
         """
         :param brackets: the brackets surrounding the subform(s)
@@ -691,7 +695,11 @@ class PythonExpressionFormatter(ExpressionFormatter):
     """
 
     def __init__(
-        self, max_width: int = 80, indent_width: int = 4, single_line: bool = False
+        self,
+        max_width: int = 80,
+        indent_width: int = 4,
+        *,
+        single_line: bool = False,
     ) -> None:
         """
         :param max_width: the maximum line width (ignored when enforcing single-line

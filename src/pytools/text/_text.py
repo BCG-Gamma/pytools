@@ -147,7 +147,9 @@ class CharacterMatrix:
 _ALIGNMENT_OPTIONS = ["<", "^", ">"]
 
 
-def format_table(
+# the complexity of this function is accepted for now: the tests do not cover it
+# well enough to refactor it safely
+def format_table(  # noqa: C901
     headings: Sequence[str],
     data: pd.DataFrame | npt.NDArray[Any] | Sequence[Sequence[Any]],
     formats: Sequence[str | None] | None = None,
@@ -229,7 +231,7 @@ def format_table(
 
     dividers = ["=" * column_width for column_width in column_widths]
 
-    def _format_rows(rows: Sequence[Sequence[str]], align: bool) -> Iterator[str]:
+    def _format_rows(rows: Sequence[Sequence[str]], *, align: bool) -> Iterator[str]:
         return (
             "  ".join(
                 (

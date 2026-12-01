@@ -82,15 +82,11 @@ def test_subsdoc() -> None:
 
 def test_collection_conversions() -> None:
     """
-    Test the collection conversion and validation helpers.
+    Test the collection conversion helpers.
 
     The helpers distinguish three kinds of input: single elements, collections, and
-    iterators. The test covers, in turn: the result for each kind of input; that inputs
-    that already have the target type are returned as is, without copying; the handling
-    of ``None`` with and without ``optional``; and the element type validation, which
-    must fail for single elements and mixed collections, and which must refuse strings
-    and bytes, since they are iterable but are never meant to be collections of
-    characters.
+    iterators. The test covers, in turn: the result for each kind of input, and that
+    inputs that already have the target type are returned as is, without copying.
     """
     assert as_set(1) == {1}
     assert as_list(1) == [1]
@@ -118,6 +114,14 @@ def test_collection_conversions() -> None:
     assert as_collection(my_tuple) is my_tuple  # NOSONAR
     assert as_collection(my_dict) is my_dict  # NOSONAR
 
+
+def test_collection_conversions_of_none() -> None:
+    """
+    Test how the collection conversion helpers handle ``None``.
+
+    With ``optional=True``, ``None`` converts to an empty collection; otherwise, it is
+    an ordinary element.
+    """
     assert as_set(None, optional=True) == set()
     assert as_list(None, optional=True) == []
     assert as_tuple(None, optional=True) == ()
@@ -128,6 +132,15 @@ def test_collection_conversions() -> None:
     assert as_tuple(None) == (None,)
     assert as_collection(None) == (None,)
 
+
+def test_collection_element_type_validation() -> None:
+    """
+    Test the element type validation of the collection helpers.
+
+    Validation must fail for single elements and mixed collections, and must refuse
+    strings and bytes, since they are iterable but are never meant to be collections of
+    characters.
+    """
     with pytest.raises(TypeError):
         as_set(1, element_type=str)
     with pytest.raises(TypeError):

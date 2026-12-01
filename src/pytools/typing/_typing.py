@@ -182,7 +182,9 @@ def get_common_generic_subclass(classes: Iterable[type[T]]) -> type[T]:
     return common_class
 
 
-def get_generic_instance(subclass: type, base: type) -> list[type]:
+# the complexity of this function is accepted for now: the tests do not cover it
+# well enough to refactor it safely
+def get_generic_instance(subclass: type, base: type) -> list[type]:  # noqa: C901
     # noinspection GrazieInspection
     """
     Given a subclass and a generic base class, get the generic instances of the base.
@@ -369,6 +371,53 @@ def issubclass_generic(subclass: object, base: object) -> bool:
     :return: ``True`` if the class is a subclass of the generic instance, ``False``
         otherwise
     """
+    special_case = _issubclass_any_or_never(subclass, base)
+    if special_case is not None:
+        return special_case
+
+    special_case = _issubclass_union_or_tuple(subclass, base)
+    if special_case is not None:
+        return special_case
+
+    # Typehints can contain `None` as a shorthand for `NoneType`; replace it with the
+    # actual type, and replace deprecated types in typing with their canonical
+    # replacements in collections.abc
+    subclass = _normalize_type(subclass)
+    base = _normalize_type(base)
+
+    # Get the non-generic origin of the base class
+    base_origin = _get_origin_type(
+        base,
+        expected="arg 2 must be a type, type-like, or tuple of types or type-likes",
+    )
+
+    # If the non-generic origin of the subclass is not a subclass of the non-generic
+    # origin of the base class, the subclass cannot be a subclass of the base class
+    subclass_origin = _get_origin_type(
+        subclass, expected="arg 1 must be a type or type-like"
+    )
+    if not issubclass(subclass_origin, base_origin):
+        return False
+
+    # If the base class is not a generic class, there are no type arguments to check
+    if not ti.is_generic_type(base):
+        if isinstance(base, GenericAlias):
+            msg = f"Unsupported type construct: {base!r}"
+            raise TypeError(msg)
+        return True
+
+    # both are types or type-likes at this point, as verified above
+    return _type_arguments_compatible(
+        _infer_generic_types(cast("type", subclass)),
+        _infer_generic_types(cast("type", base)),
+        base_origin=base_origin,
+    )
+
+
+def _issubclass_any_or_never(subclass: object, base: object) -> bool | None:
+    # Handle the special cases of the types `Any` and `Never`; return None if neither
+    # applies
+
     # As a special case, type `Any` is a superclass of anything
     if base is Any:
         return True
@@ -380,6 +429,13 @@ def issubclass_generic(subclass: object, base: object) -> bool:
         return True
     if base is Never:
         return False
+
+    return None
+
+
+def _issubclass_union_or_tuple(subclass: object, base: object) -> bool | None:
+    # Handle the special cases of union types and tuples of base classes; return None
+    # if neither applies
 
     # Special case: if the subclass is a union type, check if all types in the union are
     # subclasses of the base class
@@ -403,51 +459,31 @@ def issubclass_generic(subclass: object, base: object) -> bool:
             )
             raise TypeError(msg) from e
 
-    # Typehints can contain `None` as a shorthand for `NoneType`; replace it with the
-    # actual type
-    if subclass is None:
-        subclass = NoneType
-    if base is None:
-        base = NoneType
+    return None
 
-    # Replace deprecated types in typing with their canonical replacements in
-    # collections.abc
-    subclass = _replace_deprecated_type(subclass)
-    base = _replace_deprecated_type(base)
 
-    # Get the non-generic origin of the base class
-    base_origin = get_origin(base) or base
-    if not isinstance(base_origin, type):
-        msg = (
-            f"isinstance_generic() arg 2 must be a type, type-like, or tuple of types "
-            f"or type-likes, but got {base!r}"
-        )
+def _normalize_type(tp: object) -> object:
+    # replace `None` with `NoneType`, and deprecated types in typing with their
+    # canonical replacements in collections.abc
+    if tp is None:
+        tp = NoneType
+    return _replace_deprecated_type(tp)
+
+
+def _get_origin_type(tp: object, *, expected: str) -> type:
+    # get the non-generic origin of a type, or raise a TypeError if it is not a type
+    origin = get_origin(tp) or tp
+    if not isinstance(origin, type):
+        msg = f"isinstance_generic() {expected}, but got {tp!r}"
         raise TypeError(msg)
+    return origin
 
-    # If the non-generic origin of the subclass is not a subclass of the non-generic
-    # origin of the base class, the subclass cannot be a subclass of the base class
-    subclass_origin = get_origin(subclass) or subclass
-    if not isinstance(subclass_origin, type):
-        msg = (
-            f"isinstance_generic() arg 1 must be a type or type-like, but got "
-            f"{subclass!r}"
-        )
-        raise TypeError(msg)
-    if not issubclass(subclass_origin, base_origin):
-        return False
 
-    # If the base class is not a generic class, there are no type arguments to check
-    if not ti.is_generic_type(base):
-        if isinstance(base, GenericAlias):
-            msg = f"Unsupported type construct: {base!r}"
-            raise TypeError(msg)
-        return True
+def _type_arguments_compatible(
+    subclass: type, base: type, *, base_origin: type
+) -> bool:
+    # Check the type arguments at the level of the base class
 
-    # both are types or type-likes at this point, as verified above
-    subclass = _infer_generic_types(cast("type", subclass))
-    base = _infer_generic_types(cast("type", base))
-
-    # Get the type arguments at the level of the base class
     for base_generic in get_generic_instance(subclass, base_origin):
         args: tuple[type, ...] = get_args(base_generic)
         # Get the type parameters of the base class
@@ -470,18 +506,24 @@ def issubclass_generic(subclass: object, base: object) -> bool:
         for arg, base_param, base_arg in zip(
             args, base_params, base_args, strict=False
         ):
-            if isinstance(base_param, EllipsisType):  # pragma: no cover
-                msg = f"Unexpected Ellipsis type parameter in base class: {base}"
-                raise TypeError(msg)
-            if base_param.__covariant__:
-                if not issubclass_generic(arg, base_arg):
-                    return False
-            elif base_param.__contravariant__:
-                if not issubclass_generic(base_arg, arg):
-                    return False
-            elif arg != base_arg:
+            if not _type_argument_compatible(arg, base_param, base_arg, base=base):
                 return False
     return True
+
+
+def _type_argument_compatible(
+    arg: type, base_param: TypeVar | EllipsisType, base_arg: type, *, base: object
+) -> bool:
+    # Check a single type argument against the corresponding type argument of the base
+    # class, depending on the variance of the type parameter
+    if isinstance(base_param, EllipsisType):  # pragma: no cover
+        msg = f"Unexpected Ellipsis type parameter in base class: {base}"
+        raise TypeError(msg)
+    if base_param.__covariant__:
+        return issubclass_generic(arg, base_arg)
+    if base_param.__contravariant__:
+        return issubclass_generic(base_arg, arg)
+    return bool(arg == base_arg)
 
 
 def isinstance_generic(obj: object, base: type) -> bool:

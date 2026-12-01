@@ -78,7 +78,7 @@ class ExpressionFormatter(metaclass=ABCMeta):
         """
 
     @staticmethod
-    def default(single_line: bool) -> ExpressionFormatter:
+    def default(*, single_line: bool) -> ExpressionFormatter:
         """
         Get the default expression formatter.
 
@@ -489,7 +489,9 @@ class FrozenExpression(HasExpressionRepr):
         return self._expression.hash_()
 
 
-def make_expression(value: object) -> Expression:
+# the complexity of this function is accepted for now: the tests do not cover it
+# well enough to refactor it safely
+def make_expression(value: object) -> Expression:  # noqa: C901, PLR0911, PLR0912
     """
     Convert a Python :class:`object` into an expression.
 
