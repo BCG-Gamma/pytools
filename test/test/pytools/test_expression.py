@@ -6,10 +6,16 @@ Tests for module pytools.expression.
 
 import logging
 
+import numpy as np
 import pytest
 
-from pytools.expression import Expression, freeze, make_expression
-from pytools.expression.atomic import Id, Lit
+from pytools.expression import (
+    Expression,
+    HasExpressionRepr,
+    freeze,
+    make_expression,
+)
+from pytools.expression.atomic import Epsilon, Id, Lit
 from pytools.expression.composite import (
     BinaryOperation,
     Call,
@@ -267,6 +273,121 @@ def test_make_expression() -> None:
     assert freeze(make_expression([1, 2, ...])) == freeze(
         ListLiteral(Lit(1), Lit(2), Ellipsis)
     )
+
+
+def test_make_expression_literals() -> None:
+    """
+    Test that strings, numbers and other plain values become literals.
+
+    Booleans, ``None`` and bytes are not special cases, and nor are objects that are
+    neither named nor convertible: they are all treated as literals holding the very
+    same object.
+    """
+
+    # an object that has a name attribute, but an empty one, is not an identifier
+    class _EmptyName:
+        __name__ = ""
+
+    for value in ["text", "", 3, 2.5, True, None, b"x", 1 + 2j, object(), _EmptyName()]:
+        expression = make_expression(value)
+        assert isinstance(expression, Lit)
+        assert expression.value_ is value
+
+
+def test_make_expression_expressions() -> None:
+    """
+    Test that expressions and objects with an expression representation pass through.
+    """
+    expression = Id.x + 1
+    assert make_expression(expression) is expression
+
+    class _HasRepr(HasExpressionRepr):
+        def to_expression(self) -> Expression:
+            return Id.custom(1)
+
+    assert freeze(make_expression(_HasRepr())) == freeze(Id.custom(1))
+
+
+def test_make_expression_nested() -> None:
+    """
+    Test that the elements of containers are converted recursively.
+    """
+    assert freeze(make_expression([1, [2, (3,)], {"a": {4}}])) == freeze(
+        ListLiteral(
+            Lit(1),
+            ListLiteral(Lit(2), TupleLiteral(Lit(3))),
+            DictLiteral((Lit("a"), SetLiteral(Lit(4)))),
+        )
+    )
+
+    # expressions in containers are kept as they are
+    assert freeze(make_expression([Id.x, 1])) == freeze(ListLiteral(Id.x, Lit(1)))
+
+    # empty containers
+    assert freeze(make_expression([])) == freeze(ListLiteral())
+    assert freeze(make_expression(())) == freeze(TupleLiteral())
+    assert freeze(make_expression({})) == freeze(DictLiteral())
+    assert freeze(make_expression(frozenset())) == freeze(Id(frozenset)())
+
+
+def test_make_expression_numpy() -> None:
+    """
+    Test that numpy arrays become ``array(...)`` calls with nested lists.
+
+    Arrays without dimensions are passed on as their single value, one-dimensional
+    arrays become lists, and the rows of higher-dimensional arrays are converted
+    recursively.
+    """
+    assert freeze(make_expression(np.array(5))) == freeze(Id.array(5))
+    assert freeze(make_expression(np.array([1, 2]))) == freeze(
+        Id.array(ListLiteral(Lit(1), Lit(2)))
+    )
+    assert freeze(make_expression(np.array([[1, 2], [3, 4]]))) == freeze(
+        Id.array(ListLiteral(ListLiteral(Lit(1), Lit(2)), ListLiteral(Lit(3), Lit(4))))
+    )
+    assert freeze(make_expression(np.array([]))) == freeze(Id.array(ListLiteral()))
+
+
+def test_make_expression_slices() -> None:
+    """
+    Test that slices become slice operations, with missing bounds left empty.
+
+    A step is only included if the slice has one.
+    """
+    slice_ = BinaryOperator.SLICE
+    assert freeze(make_expression(slice(1, 2))) == freeze(
+        BinaryOperation(slice_, Lit(1), Lit(2))
+    )
+    assert freeze(make_expression(slice(1, 2, 3))) == freeze(
+        BinaryOperation(slice_, Lit(1), Lit(2), Lit(3))
+    )
+    assert freeze(make_expression(slice(None, 3))) == freeze(
+        BinaryOperation(slice_, Epsilon(), Lit(3))
+    )
+    assert freeze(make_expression(slice(1, None))) == freeze(
+        BinaryOperation(slice_, Lit(1), Epsilon())
+    )
+    assert freeze(make_expression(slice(None))) == freeze(
+        BinaryOperation(slice_, Epsilon(), Epsilon())
+    )
+    assert freeze(make_expression(slice(None, None, 2))) == freeze(
+        BinaryOperation(slice_, Epsilon(), Epsilon(), Lit(2))
+    )
+
+
+def test_make_expression_names() -> None:
+    """
+    Test that the ellipsis and named objects become identifiers.
+
+    Named objects are classes and functions, whether built in or user-defined.
+    """
+    assert freeze(make_expression(...)) == freeze(Id("..."))
+
+    def _function() -> None:
+        pass
+
+    for named in [len, int, _function, make_expression]:
+        assert freeze(make_expression(named)) == freeze(Id(named))
 
 
 def test_expression_operators() -> None:
