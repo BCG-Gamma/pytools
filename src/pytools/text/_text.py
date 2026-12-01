@@ -147,9 +147,7 @@ class CharacterMatrix:
 _ALIGNMENT_OPTIONS = ["<", "^", ">"]
 
 
-# the complexity of this function is accepted for now: the tests do not cover it
-# well enough to refactor it safely
-def format_table(  # noqa: C901
+def format_table(
     headings: Sequence[str],
     data: pd.DataFrame | npt.NDArray[Any] | Sequence[Sequence[Any]],
     formats: Sequence[str | None] | None = None,
@@ -168,88 +166,107 @@ def format_table(  # noqa: C901
     """
     n_columns = len(headings)
 
-    formats_seq: Sequence[str | None]
+    formats_seq = _validated_formats(formats, n_columns=n_columns)
+    alignment_seq = _validated_alignment(alignment, n_columns=n_columns)
 
+    body_rows: list[list[str]] = [
+        _format_row(items, formats=formats_seq, n_columns=n_columns)
+        for items in _iterate_rows(data)
+    ]
+
+    column_widths: list[int] = [
+        max(len(item) for item in column)
+        for column in zip(headings, *body_rows, strict=True)
+    ]
+
+    dividers = ["=" * column_width for column_width in column_widths]
+
+    return "\n".join(
+        (
+            *_layout_rows(
+                [headings, dividers],
+                column_widths=column_widths,
+                alignment=[""] * n_columns,
+            ),
+            *_layout_rows(
+                body_rows, column_widths=column_widths, alignment=alignment_seq
+            ),
+            "",
+        )
+    )
+
+
+def _validated_formats(
+    formats: Sequence[str | None] | None, *, n_columns: int
+) -> Sequence[str | None]:
+    # the formatting strings for all columns; None stands for str() conversion
     if formats is None:
-        formats_seq = [None] * n_columns
-    elif len(formats) != n_columns:
+        return [None] * n_columns
+    if len(formats) != n_columns:
         msg = "arg formats must have the same length as arg headings"
         raise ValueError(msg)
-    else:
-        formats_seq = formats
+    return formats
 
-    alignment_seq: Sequence[str]
 
+def _validated_alignment(
+    alignment: Sequence[str] | None, *, n_columns: int
+) -> Sequence[str]:
+    # the alignment characters for all columns; the default is to align left
     if alignment is None:
-        alignment_seq = ["<"] * n_columns
-    elif len(alignment) != n_columns:
+        return ["<"] * n_columns
+    if len(alignment) != n_columns:
         msg = "arg alignment must have the same length as arg headings"
         raise ValueError(msg)
-    elif not all(align in _ALIGNMENT_OPTIONS for align in alignment):
+    if not all(align in _ALIGNMENT_OPTIONS for align in alignment):
         msg = (
             f"arg alignment must only contain alignment options "
             f"{', '.join(_ALIGNMENT_OPTIONS)}"
         )
         raise ValueError(msg)
-    else:
-        alignment_seq = alignment
+    return alignment
 
-    def _formatted(item: object, format_string: str | None) -> str:
-        if format_string is None:
-            return str(item)
-        return f"{item:{format_string}}"
 
-    def _iterate_row_data() -> Iterable[Sequence[Any]] | Iterable[pd.Series]:
-        if isinstance(data, pd.DataFrame):
-            return (row for _, row in data.iterrows())
-        return iter(data)
+def _iterate_rows(
+    data: pd.DataFrame | npt.NDArray[Any] | Sequence[Sequence[Any]],
+) -> Iterator[Sequence[Any] | pd.Series]:
+    # iterate the rows of the table data, which we do exactly once
+    if isinstance(data, pd.DataFrame):
+        return (row for _, row in data.iterrows())
+    return iter(data)
 
-    def _make_row(items: Sequence[Any] | pd.Series) -> list[str]:
-        if len(items) != n_columns:
-            msg = "rows in data matrix must have the same length as arg headings"
-            raise ValueError(msg)
-        return [
-            _formatted(item, format_string)
-            for item, format_string in zip(items, formats_seq, strict=False)
-        ]
 
-    body_rows: list[list[str]] = [_make_row(items) for items in _iterate_row_data()]
-
-    column_widths: list[int] = [
-        max(column_lengths)
-        for column_lengths in zip(
-            *(
-                (len(item) for item in row)
-                for row in (
-                    headings,
-                    *[_make_row(items) for items in _iterate_row_data()],
-                )
-            ),
-            strict=False,
-        )
+def _format_row(
+    items: Sequence[Any] | pd.Series,
+    *,
+    formats: Sequence[str | None],
+    n_columns: int,
+) -> list[str]:
+    # convert the items of a row to strings, using the formats of their columns
+    if len(items) != n_columns:
+        msg = "rows in data matrix must have the same length as arg headings"
+        raise ValueError(msg)
+    return [
+        str(item) if format_string is None else f"{item:{format_string}}"
+        for item, format_string in zip(items, formats, strict=True)
     ]
 
-    dividers = ["=" * column_width for column_width in column_widths]
 
-    def _format_rows(rows: Sequence[Sequence[str]], *, align: bool) -> Iterator[str]:
-        return (
-            "  ".join(
-                (
-                    f"{item:{align_char if align else ''}{column_width}s}"
-                    for item, align_char, column_width in zip(
-                        row, alignment_seq, column_widths, strict=False
-                    )
-                )
+def _layout_rows(
+    rows: Sequence[Sequence[str]],
+    *,
+    column_widths: Sequence[int],
+    alignment: Sequence[str],
+) -> Iterator[str]:
+    # pad the items of the rows to the column widths, using the alignment characters
+    # of their columns, and join them into lines
+    return (
+        "  ".join(
+            f"{item:{align_char}{column_width}s}"
+            for item, align_char, column_width in zip(
+                row, alignment, column_widths, strict=True
             )
-            for row in rows
         )
-
-    return "\n".join(
-        (
-            *(_format_rows(rows=[headings, dividers], align=False)),
-            *(_format_rows(rows=body_rows, align=True)),
-            "",
-        )
+        for row in rows
     )
 
 
