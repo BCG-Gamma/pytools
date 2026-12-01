@@ -85,6 +85,9 @@ class TestCategory(Category):
     Minimal concrete category that is identified by its name.
     """
 
+    # not a test class, despite its name: keep pytest from trying to collect it
+    __test__ = False
+
     #: The name of the category.
     _name: str
 
