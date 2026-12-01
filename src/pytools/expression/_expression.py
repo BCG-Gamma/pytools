@@ -15,9 +15,12 @@ Implementation of :mod:`pytools.expression` and subpackages.
 
 from __future__ import annotations
 
+import functools
 import logging
 from abc import ABCMeta, abstractmethod
-from typing import Any, TypeVar
+from collections.abc import Callable, Iterable
+from types import EllipsisType
+from typing import Any, TypeAlias, TypeVar
 
 import numpy as np
 import numpy.typing as npt
@@ -489,9 +492,11 @@ class FrozenExpression(HasExpressionRepr):
         return self._expression.hash_()
 
 
-# the complexity of this function is accepted for now: the tests do not cover it
-# well enough to refactor it safely
-def make_expression(value: object) -> Expression:  # noqa: C901, PLR0911, PLR0912
+#: A function that converts an object to an expression.
+_ElementConverter: TypeAlias = Callable[[object], Expression]
+
+
+def make_expression(value: object, *, strict: bool = False) -> Expression:
     """
     Convert a Python :class:`object` into an expression.
 
@@ -499,82 +504,178 @@ def make_expression(value: object) -> Expression:  # noqa: C901, PLR0911, PLR091
 
     - Instances of :class:`HasExpressionRepr` are converted by calling method
       :meth:`~.HasExpressionRepr.to_expression`
-    - Python literals (strings, numbers) are converted to :class:`Lit` expressions
+    - Python literals (:class:`bool`, :class:`int`, :class:`float`, :class:`complex`,
+      :class:`str`, :class:`bytes`) are converted to :class:`Lit` expressions; numpy
+      scalars are first converted to the equivalent Python literals
+    - ``None`` and ``...`` are converted to :class:`Id` expressions
     - Python tuples, lists, sets, and dictionaries are converted to equivalent
       expressions, and all elements are converted to expressions recursively
     - Numpy arrays are converted to ``array(…)`` expressions, and all elements
       are converted to expressions recursively
     - Other objects implementing the ``__name__`` attribute are converted to an
       :class:`Id` expression with the same name
-    - All other values are converted to a :class:`Lit` expression
+    - All other values are converted to a :class:`Lit` expression, which is rendered
+      using :func:`repr`, unless ``strict`` is ``True``
 
     :param value: value to convert to an expression
+    :param strict: if ``True``, raise a :class:`TypeError` for values that have no
+        expression representation, instead of converting them to a :class:`Lit`
+        expression; this applies to all values that are converted recursively,
+        i.e., the elements of containers (default: ``False``)
     :return: the resulting expression
+    :raises TypeError: if ``strict`` is ``True`` and the value cannot be converted to
+        an expression
     """
-    if isinstance(value, HasExpressionRepr):
-        return value.to_expression()
-    if isinstance(value, str):
-        from .atomic import Lit
+    # the elements of containers are converted with the same strictness
+    element: _ElementConverter = functools.partial(make_expression, strict=strict)
 
-        return Lit(value)
-    if isinstance(value, list):
-        from .composite import ListLiteral
+    for value_type, convert in _EXPRESSION_CONVERTERS:
+        if isinstance(value, value_type):
+            return convert(value, element)
 
-        return ListLiteral(*value)
-    if isinstance(value, tuple):
-        from .composite import TupleLiteral
-
-        return TupleLiteral(*value)
-    if isinstance(value, set):
-        from .atomic import Id
-        from .composite import SetLiteral
-
-        return SetLiteral(*value) if value else Id(set)()
-    if isinstance(value, frozenset):
-        from .atomic import Id
-
-        return Id.frozenset(*value)
-    if isinstance(value, dict):
-        from .composite import DictLiteral
-
-        return DictLiteral(*value.items())
-    if value is Ellipsis:
-        from .atomic import Id
-
-        return Id("...")
-    if isinstance(value, np.ndarray):
-        from .atomic import Id
-        from .composite import ListLiteral
-
-        def _ndarray_to_expression(array: npt.NDArray[Any]) -> Expression:
-            if array.ndim == 1:
-                return ListLiteral(*array)
-            return ListLiteral(*map(_ndarray_to_expression, array))
-
-        if value.ndim == 0:
-            return Id.array(value[()])
-        return Id.array(_ndarray_to_expression(value))
-
-    if isinstance(value, slice):
-        from .atomic import Epsilon
-        from .composite import BinaryOperation
-
-        args = [
-            Epsilon() if value is None else value
-            for value in (value.start, value.stop, value.step)
-        ]
-        if value.step is not None:
-            return BinaryOperation(BinaryOperator.SLICE, *args)
-        return BinaryOperation(BinaryOperator.SLICE, args[0], args[1])
     name: str | None = getattr(value, "__name__", None)
     if name:
         from .atomic import Id
 
         return Id(value)
+
+    if strict:
+        msg = (
+            f"cannot convert an object of type {type(value).__name__} to an expression"
+        )
+        raise TypeError(msg)
+
     from .atomic import Lit
 
-    # any other object is treated as a literal, which Lit validates at runtime
+    # any other object is rendered using its repr; Lit does not validate the type
     return Lit(value)  # type: ignore[type-var]
+
+
+def _elements(values: Iterable[Any], element: _ElementConverter) -> list[Expression]:
+    # convert the elements of a container
+    return [element(value) for value in values]
+
+
+def _from_expression_repr(
+    value: HasExpressionRepr, _element: _ElementConverter
+) -> Expression:
+    return value.to_expression()
+
+
+def _from_numpy_scalar(value: np.generic, element: _ElementConverter) -> Expression:
+    # numpy scalars are not necessarily instances of the Python types they resemble,
+    # e.g., np.int64 is not an int; convert them to the equivalent Python literals
+    return element(value.item())
+
+
+def _from_literal(
+    value: complex | str | bytes, _element: _ElementConverter
+) -> Expression:
+    # complex also covers bool, int and float for the type checker
+    from .atomic import Lit
+
+    # mypy cannot match a union of the literal types to the constrained type variable
+    return Lit(value)  # type: ignore[type-var]
+
+
+def _from_none(_value: None, _element: _ElementConverter) -> Expression:
+    from .atomic import Id
+
+    return Id("None")
+
+
+def _from_list(value: list[Any], element: _ElementConverter) -> Expression:
+    from .composite import ListLiteral
+
+    return ListLiteral(*_elements(value, element))
+
+
+def _from_tuple(value: tuple[Any, ...], element: _ElementConverter) -> Expression:
+    from .composite import TupleLiteral
+
+    return TupleLiteral(*_elements(value, element))
+
+
+def _from_set(value: set[Any], element: _ElementConverter) -> Expression:
+    from .atomic import Id
+    from .composite import SetLiteral
+
+    # an empty set has no literal form
+    return SetLiteral(*_elements(value, element)) if value else Id(set)()
+
+
+def _from_frozenset(value: frozenset[Any], element: _ElementConverter) -> Expression:
+    from .atomic import Id
+
+    return Id.frozenset(*_elements(value, element))
+
+
+def _from_dict(value: dict[Any, Any], element: _ElementConverter) -> Expression:
+    from .composite import DictLiteral
+
+    return DictLiteral(*((element(key), element(val)) for key, val in value.items()))
+
+
+def _from_ellipsis(_value: EllipsisType, _element: _ElementConverter) -> Expression:
+    from .atomic import Id
+
+    return Id("...")
+
+
+def _from_ndarray(value: npt.NDArray[Any], element: _ElementConverter) -> Expression:
+    from .atomic import Id
+
+    if value.ndim == 0:
+        return Id.array(element(value[()]))
+    return Id.array(_ndarray_to_list_literal(value, element))
+
+
+def _ndarray_to_list_literal(
+    array: npt.NDArray[Any], element: _ElementConverter
+) -> Expression:
+    # convert an array with at least one dimension to nested lists, one per dimension
+    from .composite import ListLiteral
+
+    if array.ndim == 1:
+        return ListLiteral(*_elements(array, element))
+    return ListLiteral(
+        *(_ndarray_to_list_literal(subarray, element) for subarray in array)
+    )
+
+
+def _from_slice(value: slice, element: _ElementConverter) -> Expression:
+    from .atomic import Epsilon
+    from .composite import BinaryOperation
+
+    # missing bounds are left empty
+    args = [
+        Epsilon() if bound is None else element(bound)
+        for bound in (value.start, value.stop, value.step)
+    ]
+    if value.step is not None:
+        return BinaryOperation(BinaryOperator.SLICE, *args)
+    return BinaryOperation(BinaryOperator.SLICE, args[0], args[1])
+
+
+# The converters of make_expression, tried in this order: the first entry whose type
+# matches the value is used. Each converter accepts the value and a function that
+# converts the elements of containers.
+_EXPRESSION_CONVERTERS: tuple[
+    tuple[type | tuple[type, ...], Callable[[Any, _ElementConverter], Expression]], ...
+] = (
+    (HasExpressionRepr, _from_expression_repr),
+    (np.generic, _from_numpy_scalar),
+    ((bool, int, float, complex, str, bytes), _from_literal),
+    (type(None), _from_none),
+    (list, _from_list),
+    (tuple, _from_tuple),
+    (set, _from_set),
+    (frozenset, _from_frozenset),
+    (dict, _from_dict),
+    (EllipsisType, _from_ellipsis),
+    (np.ndarray, _from_ndarray),
+    (slice, _from_slice),
+)
 
 
 def freeze(expression: Expression) -> FrozenExpression:

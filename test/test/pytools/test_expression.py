@@ -277,21 +277,144 @@ def test_make_expression() -> None:
 
 def test_make_expression_literals() -> None:
     """
-    Test that strings, numbers and other plain values become literals.
+    Test that strings, numbers and bytes become literals holding the very same object.
 
-    Booleans, ``None`` and bytes are not special cases, and nor are objects that are
-    neither named nor convertible: they are all treated as literals holding the very
-    same object.
+    Booleans are not a special case, and nor are subclasses of the literal types.
     """
 
-    # an object that has a name attribute, but an empty one, is not an identifier
-    class _EmptyName:
-        __name__ = ""
+    class _Text(str):
+        __slots__ = ()
 
-    for value in ["text", "", 3, 2.5, True, None, b"x", 1 + 2j, object(), _EmptyName()]:
+    for value in ["text", "", 3, 2.5, True, b"x", 1 + 2j, _Text("x")]:
         expression = make_expression(value)
         assert isinstance(expression, Lit)
         assert expression.value_ is value
+
+
+def test_make_expression_none() -> None:
+    """
+    Test that ``None`` becomes an identifier, as it is not a valid literal.
+    """
+    assert freeze(make_expression(None)) == freeze(Id("None"))
+    assert freeze(make_expression([None])) == freeze(ListLiteral(Id("None")))
+
+
+def test_make_expression_numpy_scalars() -> None:
+    """
+    Test that numpy scalars become literals holding the equivalent Python values.
+
+    Not all numpy scalars are instances of the Python types they resemble, e.g.,
+    ``np.int64`` is not an ``int``.
+    """
+    for value, expected in [
+        (np.int64(5), 5),
+        (np.int32(5), 5),
+        (np.float32(1.5), 1.5),
+        (np.float64(1.5), 1.5),
+        (np.True_, True),
+        (np.complex128(1 + 2j), 1 + 2j),
+        (np.str_("x"), "x"),
+        (np.bytes_(b"x"), b"x"),
+    ]:
+        expression = make_expression(value)
+        assert isinstance(expression, Lit)
+        assert expression.value_ == expected
+        assert type(expression.value_) in (bool, int, float, complex, str, bytes)
+
+
+class _Unsupported:
+    """
+    An object that has no expression representation.
+    """
+
+    def __repr__(self) -> str:
+        return "<unsupported>"
+
+
+class _EmptyName:
+    """
+    An object that has an empty name, so it cannot be converted to an identifier.
+    """
+
+    __name__ = ""
+
+    def __repr__(self) -> str:
+        return "<empty name>"
+
+
+def test_make_expression_unsupported() -> None:
+    """
+    Test that objects without an expression representation are rendered by their repr.
+
+    These are unnamed objects that are neither literals, nor containers, nor
+    expressions, including objects that have an empty name. They are converted to
+    literals that are rendered using their repr, also as elements of containers.
+    """
+    formatter = PythonExpressionFormatter(single_line=True)
+
+    for value, expected in [
+        (_Unsupported(), "<unsupported>"),
+        (_EmptyName(), "<empty name>"),
+        (range(3), "range(0, 3)"),
+        ([1, _Unsupported()], "[1, <unsupported>]"),
+        ((_Unsupported(),), "(<unsupported>,)"),
+        ({"key": _Unsupported()}, "{'key': <unsupported>}"),
+    ]:
+        expression = make_expression(value)
+        assert formatter.to_text(expression) == expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        object(),
+        _Unsupported(),
+        _EmptyName(),
+        range(3),
+        [1, _Unsupported()],
+        (1, [_Unsupported()]),
+        {_Unsupported()},
+        frozenset({_Unsupported()}),
+        {"key": _Unsupported()},
+        {_Unsupported(): 1},
+        np.array([_Unsupported()], dtype=object),
+        np.array([[_Unsupported()]], dtype=object),
+        np.array(_Unsupported(), dtype=object),
+        slice(1, _Unsupported()),
+    ],
+)
+def test_make_expression_strict(value: object) -> None:
+    """
+    Test that strict conversion rejects objects without an expression representation.
+
+    The objects are rejected also if they are elements of containers, dictionary keys
+    or values, elements of arrays, or bounds of slices.
+    """
+    with pytest.raises(TypeError, match="cannot convert an object of type"):
+        make_expression(value, strict=True)
+
+
+def test_make_expression_strict_supported() -> None:
+    """
+    Test that strict conversion gives the same result for supported values.
+    """
+    for value in [
+        1,
+        "a",
+        None,
+        ...,
+        np.int64(3),
+        [1, (2, {3})],
+        {"a": [1, 2], 5: None},
+        np.array([[1, 2], [3, 4]]),
+        np.array(5),
+        slice(1, 2, 3),
+        int,
+        Id.x + 1,
+    ]:
+        assert freeze(make_expression(value, strict=True)) == freeze(
+            make_expression(value)
+        )
 
 
 def test_make_expression_expressions() -> None:

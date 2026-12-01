@@ -54,6 +54,16 @@ Python |nbsp| 3.11.
   and ``hide_far_outliers`` of :class:`.ECDFDrawer`
 - API: all parameters of :func:`.sim_data` except ``n`` are now keyword-only; this
   breaks calls that passed them positionally
+- API: :func:`.make_expression` has a new keyword-only argument ``strict``; if
+  ``True``, it raises a :class:`TypeError` for values that have no expression
+  representation, e.g., instances of arbitrary classes, including such values that are
+  elements of containers. By default (``strict=False``), these values are converted to
+  :class:`.Lit` expressions that are rendered using :func:`repr`, as before.
+  ``None`` is now converted to ``Id("None")`` instead of ``Lit(None)``, which renders
+  identically but is a different expression, so it no longer compares equal to
+  ``Lit(None)``, and numpy scalars are converted to the equivalent Python literals, so
+  that numpy arrays render as ``array([1, 2])`` instead of
+  ``array([np.int64(1), np.int64(2)])``
 - API: the type hints of parameters that accept arbitrary objects, e.g., the operands
   of :class:`.Expression` operators and the arguments of :func:`.is_list_like` and
   :func:`.issubclass_generic`, now use ``object`` instead of ``Any``; the accepted
