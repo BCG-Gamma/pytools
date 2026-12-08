@@ -184,7 +184,7 @@ def get_common_generic_subclass(classes: Iterable[type[T]]) -> type[T]:
 
 # the complexity of this function is accepted for now: the tests do not cover it
 # well enough to refactor it safely
-def get_generic_instance(subclass: type, base: type) -> list[type]:  # noqa: C901
+def get_generic_instance(subclass: type, base: type) -> list[type]:
     # noinspection GrazieInspection
     """
     Given a subclass and a generic base class, get the generic instances of the base.
@@ -219,71 +219,6 @@ def get_generic_instance(subclass: type, base: type) -> list[type]:  # noqa: C90
     :raises TypeError: if arg base is not a generic class, or if arg subclass is not a
         subclass of arg base
     """
-
-    def _walk_bases(subclass_: type, bindings: dict[TypeVar, type]) -> Iterator[type]:
-
-        def _apply_bindings(tp: TypeVar | type) -> type:
-            if isinstance(tp, TypeVar):
-                # We have a type variable, apply bindings
-                bound_type = bindings.get(tp)
-                if bound_type is None:
-                    # If the type variable is not bound, try to derive the type from
-                    # constraints or bounds
-                    return _infer_type_var(tp)
-                return bound_type
-            if ti.is_generic_type(tp):
-                # Recursively apply bindings to unbound parameters of the type argument
-                bound_args: tuple[type, ...] = tuple(
-                    _apply_bindings(arg_) for arg_ in ti.get_parameters(tp)
-                )
-                return (
-                    cast(
-                        "type",
-                        tp[bound_args],  # type: ignore[index]
-                    )
-                    if bound_args
-                    else tp
-                )
-            # We have a concrete type, no need to apply bindings
-            return tp
-
-        # infer types for unbound type variables
-        for param in ti.get_parameters(subclass_):
-            if param not in bindings:
-                bindings[param] = _infer_type_var(param)
-
-        # Substitute parameter values
-        args_subs = tuple(bindings[param] for param in ti.get_parameters(subclass_))
-
-        origin = get_origin(subclass_) or subclass_
-
-        if origin is base:
-            # We have found the generic base
-            yield (
-                subclass_[args_subs] if args_subs else subclass_  # type: ignore[index]
-            )
-        else:
-            # Map bases to original bases
-            base_to_orig = {
-                get_origin(base_): base_
-                for base_ in get_generic_bases(generic_instance=subclass_)
-            }
-            # Get substitutions
-            base_bindings = {
-                param: _apply_bindings(arg)
-                for param, arg in zip(
-                    ti.get_parameters(origin), get_args(subclass_), strict=False
-                )
-            }
-            # Get bases, substituting original bases where available
-            for base_ in origin.__bases__:
-                if base_ is Generic:
-                    continue
-                yield from _walk_bases(
-                    subclass_=base_to_orig.get(base_, base_),
-                    bindings=base_bindings,
-                )
-
     if typing.get_origin(base) is not None and get_args(base):
         msg = f"arg base must not be a generic instance, but got {base}"
         raise TypeError(msg)
@@ -296,8 +231,79 @@ def get_generic_instance(subclass: type, base: type) -> list[type]:  # noqa: C90
 
     return list(
         # eliminate duplicates by converting to a set, then convert to a list
-        set(_walk_bases(_replace_deprecated_type(subclass), bindings={}))
+        set(_walk_bases(_replace_deprecated_type(subclass), base, bindings={}))
     )
+
+
+def _apply_bindings(tp: TypeVar | type, bindings: dict[TypeVar, type]) -> type:
+    # Substitute the type variables in a type argument with their bindings
+    if isinstance(tp, TypeVar):
+        # We have a type variable, apply bindings
+        bound_type = bindings.get(tp)
+        if bound_type is None:
+            # If the type variable is not bound, try to derive the type from
+            # constraints or bounds
+            return _infer_type_var(tp)
+        return bound_type
+    if ti.is_generic_type(tp):
+        # Recursively apply bindings to unbound parameters of the type argument
+        bound_args: tuple[type, ...] = tuple(
+            _apply_bindings(arg_, bindings) for arg_ in ti.get_parameters(tp)
+        )
+        return (
+            cast(
+                "type",
+                tp[bound_args],  # type: ignore[index]
+            )
+            if bound_args
+            else tp
+        )
+    # We have a concrete type, no need to apply bindings
+    return tp
+
+
+def _walk_bases(
+    subclass: type, base: type, bindings: dict[TypeVar, type]
+) -> Iterator[type]:
+    # Walk the class hierarchy of the given subclass and yield the generic instances
+    # of the given base, substituting type arguments along the way.
+    # Unbound type variables in the bindings are inferred and added to the bindings.
+
+    # infer types for unbound type variables
+    parameters = ti.get_parameters(subclass)
+    for param in parameters:
+        if param not in bindings:
+            bindings[param] = _infer_type_var(param)
+
+    origin = get_origin(subclass) or subclass
+
+    if origin is base:
+        # We have found the generic base
+        # Substitute parameter values
+        args_subs = tuple(bindings[param] for param in parameters)
+        yield subclass[args_subs] if args_subs else subclass  # type: ignore[index]
+        return
+
+    # Map bases to original bases
+    base_to_orig = {
+        get_origin(base_): base_
+        for base_ in get_generic_bases(generic_instance=subclass)
+    }
+    # Get substitutions
+    base_bindings = {
+        param: _apply_bindings(arg, bindings)
+        for param, arg in zip(
+            ti.get_parameters(origin), get_args(subclass), strict=False
+        )
+    }
+    # Get bases, substituting original bases where available
+    for base_ in origin.__bases__:
+        if base_ is not Generic:
+            yield from _walk_bases(
+                subclass=base_to_orig.get(base_, base_),
+                base=base,
+                bindings=base_bindings,
+            )
 
 
 def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
