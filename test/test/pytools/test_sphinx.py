@@ -5,6 +5,7 @@ Tests for the Sphinx extensions that resolve and document type information.
 """
 
 import collections.abc
+import inspect
 import logging
 import sys
 import typing
@@ -18,6 +19,7 @@ from pytools.repr import JsonLike
 from pytools.sphinx.util import (
     AddInheritance,
     DocumentTypeAliases,
+    RenamePrivateArguments,
     ResolveTypeVariables,
     TrackCurrentClass,
     format_type_alias,
@@ -481,6 +483,128 @@ def test_class_name_with_generics_evaluated_forward_reference() -> None:
     assert _class_name_with_generics(forward_ref) == (
         f":obj:`~{_MODULE}.Container` [:class:`~typing.Any`, :class:`~typing.Any`]"
     )
+
+
+def _module_level_function(_module_level_function__x: int) -> int:
+    return _module_level_function__x
+
+
+def _rename_private_arguments(obj: object, *, bound_method: bool = False) -> None:
+    RenamePrivateArguments().process(
+        app=type("Sphinx", (object,), {})(), obj=obj, bound_method=bound_method
+    )
+
+
+def test_rename_private_arguments() -> None:
+    """
+    Test that mangled argument and variable names are restored in a method.
+
+    The annotations and the code object are updated, so the signature shows the
+    original names.
+    """
+
+    class Mangled:
+        def method(self, __x: int, y: str) -> int:  # noqa: PYI063
+            __tmp = __x + len(y)
+            return __tmp * 2
+
+    function = Mangled.method
+    assert function.__code__.co_varnames == (
+        "self",
+        "_Mangled__x",
+        "y",
+        "_Mangled__tmp",
+    )
+
+    _rename_private_arguments(function)
+
+    assert function.__annotations__ == {"__x": int, "y": str, "return": int}
+    assert function.__code__.co_varnames == ("self", "__x", "y", "__tmp")
+    assert list(inspect.signature(function).parameters) == ["self", "__x", "y"]
+
+
+def test_rename_private_arguments_public_names() -> None:
+    """
+    Test that methods without private names are left unchanged.
+    """
+
+    class Public:
+        def method(self, x: int, __dunder__: str) -> int:
+            return x + len(__dunder__)
+
+    function = Public.method
+    annotations = dict(function.__annotations__)
+    code = function.__code__
+
+    _rename_private_arguments(function)
+
+    assert function.__annotations__ == annotations
+    assert function.__code__ is code
+
+
+def test_rename_private_arguments_bound_method() -> None:
+    """
+    Test that the annotations of a bound method are renamed, but not its code.
+
+    The code object of a bound method is read-only, so only the shared annotations
+    are updated.
+    """
+
+    class Bound:
+        def method(self, __x: int) -> int:  # noqa: PYI063
+            return __x
+
+    _rename_private_arguments(Bound().method, bound_method=True)
+
+    assert Bound.method.__annotations__ == {"return": int, "__x": int}
+    assert Bound.method.__code__.co_varnames == ("self", "_Bound__x")
+
+
+def test_rename_private_arguments_ignored_objects() -> None:
+    """
+    Test that objects that are not functions, or that have no class, are skipped.
+    """
+    # module-level functions have no containing class
+    _rename_private_arguments(_module_level_function)
+    assert _module_level_function.__annotations__ == {
+        "_module_level_function__x": int,
+        "return": int,
+    }
+
+    # neither a function nor a bound method
+    unchanged = type("Unchanged", (), {})
+    attributes = dict(vars(unchanged))
+    _rename_private_arguments(unchanged)
+    assert vars(unchanged) == attributes
+
+    # a bound method with no qualified name
+    _rename_private_arguments(object(), bound_method=True)
+
+    # a bound method with a qualified name, but neither annotations nor code
+    fake = type("Fake", (), {})()
+    fake.__qualname__ = "Mangled.method"
+    _rename_private_arguments(fake, bound_method=True)
+    assert not hasattr(fake, "__annotations__")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="the leading underscores of a class name are not part of the mangled name",
+)
+def test_rename_private_arguments_private_class() -> None:
+    """
+    Test that private names are restored in methods of a class with a private name.
+
+    Python strips leading underscores from the class name when it mangles names, so
+    ``__x`` in class ``_Private`` becomes ``_Private__x``.
+    """
+
+    class _Private:
+        def method(self, __x: int) -> int:  # noqa: PYI063
+            return __x
+
+    _rename_private_arguments(_Private.method)
+    assert _Private.method.__annotations__ == {"__x": int, "return": int}
 
 
 def test_copy_generic_type_with_arguments_not_generic() -> None:
