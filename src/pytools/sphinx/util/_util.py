@@ -243,41 +243,14 @@ class AddInheritance(AutodocProcessDocstring):
         # get the full name of the class, including the module prefix
         return f"{self._class_module(cls)}.{_class_name(cls)}"
 
-    # the complexity of this function is accepted for now: the tests do not cover it
-    # well enough to refactor it safely
-    def _class_name_with_generics(self, cls: object) -> str:  # noqa: C901
-        def _class_tag(
-            name: str,
-            *,
-            is_class: bool = True,
-            is_local: bool = False,
-            is_short: bool = False,
-        ) -> str:
-            if is_local:
-                name = f".{name}"
-            if is_short:
-                name = f"~{name}"
-            if is_class:
-                return f":class:`{name}`"
-            return f":obj:`{name}`"
-
+    def _class_name_with_generics(self, cls: object) -> str:
         if isinstance(cls, TypeVar):
             return str(cls)
 
         if isinstance(cls, ForwardRef):
             forward_arg = cls.__forward_arg__
-            if sys.version_info >= (3, 14):
-                # ForwardRef no longer caches its value; evaluate it on demand, and
-                # get the unresolved reference back if it cannot be evaluated
-                # annotationlib only exists on Python 3.14 and later
-                import annotationlib  # noqa: PLC0415
-
-                cls = cls.evaluate(format=annotationlib.Format.FORWARDREF)
-                if isinstance(cls, ForwardRef):
-                    return _class_tag(forward_arg, is_local=True)
-            elif cls.__forward_evaluated__:
-                cls = cls.__forward_value__
-            else:
+            cls = _forward_ref_value(cls)
+            if cls is _UNRESOLVED:
                 return _class_tag(forward_arg, is_local=True)
 
         if not hasattr(cls, "__module__"):
@@ -713,6 +686,44 @@ def _get_minimal_bases(class_: type) -> list[type]:
             for _, other in bases_with_origin
         )
     ]
+
+
+#: Marker for a forward reference that cannot be resolved to a value.
+_UNRESOLVED = object()
+
+
+def _forward_ref_value(forward_ref: ForwardRef) -> object:
+    # Get the value a forward reference refers to, or _UNRESOLVED if it has not been
+    # resolved
+    if sys.version_info >= (3, 14):
+        # ForwardRef no longer caches its value; evaluate it on demand, and
+        # get the unresolved reference back if it cannot be evaluated
+        # annotationlib only exists on Python 3.14 and later
+        import annotationlib  # noqa: PLC0415
+
+        value = forward_ref.evaluate(format=annotationlib.Format.FORWARDREF)
+        return _UNRESOLVED if isinstance(value, ForwardRef) else value
+
+    if forward_ref.__forward_evaluated__:
+        return forward_ref.__forward_value__
+    return _UNRESOLVED
+
+
+def _class_tag(
+    name: str,
+    *,
+    is_class: bool = True,
+    is_local: bool = False,
+    is_short: bool = False,
+) -> str:
+    # create a Sphinx cross-reference to a class or other object
+    if is_local:
+        name = f".{name}"
+    if is_short:
+        name = f"~{name}"
+    if is_class:
+        return f":class:`{name}`"
+    return f":obj:`{name}`"
 
 
 def _class_name(cls: object) -> str:
