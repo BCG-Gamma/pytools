@@ -12,13 +12,11 @@ from typing import Any, TextIO, TypeVar, cast
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
-from matplotlib import __version__ as __matplotlib_version__
 from matplotlib.axes import Axes
 from matplotlib.axis import Axis
 from matplotlib.colors import Normalize
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import FixedLocator, Formatter, FuncFormatter, NullLocator
-from packaging import version
 
 from .base import MatrixStyle
 from pytools.api import AllTracker, inheritdoc
@@ -33,14 +31,6 @@ log = logging.getLogger(__name__)
 #: from here upwards, rounding to one decimal would display 10.0% or more
 _CELL_FORMAT_DECIMALS_THRESHOLD = 0.0995
 
-
-#
-# constants
-#
-
-IS_MATPLOTLIB_3_5_OR_LATER: bool = version.parse(
-    __matplotlib_version__
-) >= version.parse("3.5")
 
 #
 # exported names
@@ -112,12 +102,6 @@ def _value_range(values: npt.NDArray[Any]) -> tuple[float, float] | None:
     if defined_values.size == 0:
         return None
     return float(defined_values.min()), float(defined_values.max())
-
-
-def _grid_visible_kwarg(*, value: bool) -> dict[str, bool]:
-    if IS_MATPLOTLIB_3_5_OR_LATER:
-        return {"visible": value}
-    return {"b": value}
 
 
 #
@@ -364,12 +348,12 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             color=self.colors.background,
             linestyle="-",
             linewidth=0.5,
-            **_grid_visible_kwarg(value=True),
+            visible=True,
         )
         ax.tick_params(which="minor", bottom=False, left=False)
 
         # make sure we have no major grid, overriding any global settings
-        ax.grid(which="major", **_grid_visible_kwarg(value=False))
+        ax.grid(which="major", visible=False)
 
     def start_drawing(
         self,
