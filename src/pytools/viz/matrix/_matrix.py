@@ -69,6 +69,50 @@ __tracker = AllTracker(globals())
 
 
 #
+# Helper functions
+#
+
+
+def _set_ticks(
+    tick_locations: npt.NDArray[np.float64],
+    tick_labels: npt.NDArray[Any] | None,
+    axis: Axis,
+    tick_params: dict[str, Any],
+) -> None:
+    # set the ticks for the given axis
+    if tick_labels is None:
+        axis.set_major_locator(NullLocator())
+
+    else:
+        # Replace the tick locator with a fixed locator, preserving the tick
+        # locations determined by the MaxNLocator. This is needed for
+        # compatibility with the FixedFormatter that will be created when
+        # setting the tick labels
+        axis.set_major_locator(FixedLocator(tick_locations))
+
+        # Set the tick labels; behind the scenes this will create a
+        # FixedFormatter.
+        axis.set_ticklabels(tick_labels, **tick_params)
+
+
+def _column_tick_params(column_names: npt.NDArray[Any] | None) -> dict[str, Any]:
+    # rotate column labels if they are categorical and not all single-character
+    if (
+        column_names is not None
+        and not np.issubdtype(column_names.dtype, np.number)
+        and any(len(str(name)) > 1 for name in column_names)
+    ):
+        return {"rotation": 45, "ha": "right", "rotation_mode": "anchor"}
+    return {}
+
+
+def _grid_visible_kwarg(*, value: bool) -> dict[str, bool]:
+    if IS_MATPLOTLIB_3_5_OR_LATER:
+        return {"visible": value}
+    return {"b": value}
+
+
+#
 # Style classes
 #
 
@@ -154,9 +198,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         "str", __init__.__doc__
     )
 
-    # the complexity of this function is accepted for now: the tests do not cover it
-    # well enough to refactor it safely
-    def draw_matrix(  # noqa: C901
+    def draw_matrix(
         self,
         data: npt.NDArray[Any],
         *,
@@ -170,24 +212,59 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         ],
     ) -> None:
         """See superclass."""
-        ax: Axes = self.ax
-        colors = self.colors
-
-        weights_rows: npt.NDArray[np.float64]
-        weights_columns: npt.NDArray[np.float64]
         # replace undefined weights with all ones
-        weights_rows, weights_columns = tuple(
+        weights_rows, weights_columns = (
             np.ones(n) if w is None else w
             for w, n in zip(weights, data.shape, strict=False)
         )
 
         # calculate the horizontal and vertical matrix cell bounds based on the
-        # cumulative sums of the axis weights; default all weights to 1 if not defined
-        column_bounds: npt.NDArray[np.float64]
-        row_bounds: npt.NDArray[np.float64]
-
+        # cumulative sums of the axis weights
         row_bounds = -np.array([0, *weights_rows]).cumsum()
         column_bounds = np.array([0, *weights_columns]).cumsum()
+
+        self._draw_cells(data, row_bounds=row_bounds, column_bounds=column_bounds)
+
+        # the tick marks are in the center of each row and column
+        x_tick_locations = (column_bounds[:-1] + column_bounds[1:]) / 2
+        y_tick_locations = (row_bounds[:-1] + row_bounds[1:]) / 2
+
+        row_names, column_names = names
+        _set_ticks(
+            tick_locations=x_tick_locations,
+            tick_labels=column_names,
+            axis=self.ax.xaxis,
+            tick_params=_column_tick_params(column_names),
+        )
+        _set_ticks(
+            tick_locations=y_tick_locations,
+            tick_labels=row_names,
+            axis=self.ax.yaxis,
+            tick_params={},
+        )
+
+        # only draw cell labels if a cell formatter is defined
+        if self.cell_formatter is not None:
+            self._draw_cell_labels(
+                data,
+                cell_formatter=self.cell_formatter,
+                x_tick_locations=x_tick_locations,
+                y_tick_locations=y_tick_locations,
+                weights_rows=weights_rows,
+                weights_columns=weights_columns,
+            )
+
+        self._draw_grid(row_bounds=row_bounds, column_bounds=column_bounds)
+
+    def _draw_cells(
+        self,
+        data: npt.NDArray[Any],
+        *,
+        row_bounds: npt.NDArray[np.float64],
+        column_bounds: npt.NDArray[np.float64],
+    ) -> None:
+        # draw the matrix cells, with undefined cells hatched
+        ax = self.ax
 
         # calculate the colors based on the data
         cell_colors = self.color_for_value(
@@ -200,7 +277,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             True: {
                 "hatch": "////",
                 "edgecolor": (
-                    *colors.contrast_color(
+                    *self.colors.contrast_color(
                         cast("RgbColor", self.color_for_value(self.nan_substitute)[:3])
                     ),
                     0.25,
@@ -208,19 +285,14 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             },
         }
 
-        # draw the matrix cells
         for c, (x0, x1) in enumerate(itertools.pairwise(column_bounds)):
             for r, (y1, y0) in enumerate(itertools.pairwise(row_bounds)):
-                color: npt.NDArray[np.float64] = cell_colors[r, c]
                 ax.add_patch(
                     Rectangle(
-                        (
-                            x0,
-                            y0,
-                        ),
+                        (x0, y0),
                         x1 - x0,
                         y1 - y0,
-                        facecolor=color,
+                        facecolor=cell_colors[r, c],
                         linewidth=0,
                         **hatch_params[np.isnan(data[r, c])],
                     )
@@ -229,109 +301,54 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         # noinspection PyTypeChecker
         ax.update_datalim([(0, 0), (column_bounds[-1], row_bounds[-1])])
 
-        # draw the tick marks and labels
-
-        x_tick_locations = (column_bounds[:-1] + column_bounds[1:]) / 2
-        y_tick_locations = (row_bounds[:-1] + row_bounds[1:]) / 2
-
-        def _set_ticks(
-            tick_locations: npt.NDArray[np.float64],
-            tick_labels: npt.NDArray[Any] | None,
-            axis: Axis,
-            tick_params: dict[str, Any],
-        ) -> None:
-            # set the ticks for the given axis
-
-            if tick_labels is None:
-                axis.set_major_locator(NullLocator())
-
-            else:
-                # Replace the tick locator with a fixed locator, preserving the tick
-                # locations determined by the MaxNLocator. This is needed for
-                # compatibility with the FixedFormatter that will be created when
-                # setting the tick labels
-                axis.set_major_locator(FixedLocator(tick_locations))
-
-                # Set the tick labels; behind the scenes this will create a
-                # FixedFormatter.
-                axis.set_ticklabels(tick_labels, **tick_params)
-
-        # add tick labels
-
-        row_names, column_names = names
-        column_tick_params: dict[str, Any]
-
-        if (
-            column_names is not None
-            and not np.issubdtype(column_names.dtype, np.number)
-            and any(len(str(name)) > 1 for name in column_names)
+    def _draw_cell_labels(
+        self,
+        data: npt.NDArray[Any],
+        *,
+        cell_formatter: Formatter,
+        x_tick_locations: npt.NDArray[np.float64],
+        y_tick_locations: npt.NDArray[np.float64],
+        weights_rows: npt.NDArray[np.float64],
+        weights_columns: npt.NDArray[np.float64],
+    ) -> None:
+        # render the text for every box where the text fits
+        for r, (y, height) in enumerate(
+            zip(y_tick_locations, weights_rows, strict=False)
         ):
-            # rotate column labels if they are categorical and not all single-character
-            column_tick_params = {
-                "rotation": 45,
-                "ha": "right",
-                "rotation_mode": "anchor",
-            }
-        else:
-            column_tick_params = {}
-
-        _set_ticks(
-            tick_locations=x_tick_locations,
-            tick_labels=column_names,
-            axis=ax.xaxis,
-            tick_params=column_tick_params,
-        )
-
-        _set_ticks(
-            tick_locations=y_tick_locations,
-            tick_labels=row_names,
-            axis=ax.yaxis,
-            tick_params={},
-        )
-
-        # only draw cell labels if a cell formatter is defined, and minimal height/width
-        # is available
-        if self.cell_formatter is not None:
-            # get the cell formatter as a local field
-            cell_formatter = self.cell_formatter
-
-            # render the text for every box where the text fits
-
-            for r, (y, height) in enumerate(
-                zip(y_tick_locations, weights_rows, strict=False)
+            for c, (x, width) in enumerate(
+                zip(x_tick_locations, weights_columns, strict=False)
             ):
-                for c, (x, width) in enumerate(
-                    zip(x_tick_locations, weights_columns, strict=False)
-                ):
-                    cell_value = data[r, c]
-                    label = cell_formatter(cell_value)
-                    ax.add_artist(
-                        FittedText(
-                            x=x,
-                            y=y,
-                            width=width,
-                            height=height,
-                            text=label,
-                            ha="center",
-                            va="center",
-                            color=colors.contrast_color(
-                                self.color_for_value(z=cell_value)
-                            ),
-                        )
+                cell_value = data[r, c]
+                self.ax.add_artist(
+                    FittedText(
+                        x=x,
+                        y=y,
+                        width=width,
+                        height=height,
+                        text=cell_formatter(cell_value),
+                        ha="center",
+                        va="center",
+                        color=self.colors.contrast_color(
+                            self.color_for_value(z=cell_value)
+                        ),
                     )
+                )
+
+    def _draw_grid(
+        self,
+        *,
+        row_bounds: npt.NDArray[np.float64],
+        column_bounds: npt.NDArray[np.float64],
+    ) -> None:
+        ax = self.ax
 
         # create a white grid using minor tick positions
         ax.xaxis.set_minor_locator(FixedLocator(column_bounds[1:-1]))
         ax.yaxis.set_minor_locator(FixedLocator(row_bounds[1:-1]))
 
-        def _grid_visible_kwarg(*, value: bool) -> dict[str, bool]:
-            if IS_MATPLOTLIB_3_5_OR_LATER:
-                return {"visible": value}
-            return {"b": value}
-
         ax.grid(
             which="minor",
-            color=colors.background,
+            color=self.colors.background,
             linestyle="-",
             linewidth=0.5,
             **_grid_visible_kwarg(value=True),
