@@ -20,6 +20,9 @@ Iterator_typing = typing.Iterator
 
 
 T = TypeVar("T")
+U = TypeVar("U")
+T_bound = TypeVar("T_bound", bound=int)
+T_constrained = TypeVar("T_constrained", int, str)
 T_arg_contra = TypeVar("T_arg_contra", contravariant=True)
 T_ret_co = TypeVar("T_ret_co", covariant=True)
 
@@ -69,6 +72,60 @@ class CRet(BRet[T_ret_co], Generic[T_ret_co]):
 class CNotGeneric(B):  # type: ignore[type-arg]
     """
     Subclass of a generic class that omits the type arguments, implying ``Any``.
+    """
+
+
+class Pair(Generic[T, U]):
+    """
+    Generic class with two type parameters.
+    """
+
+
+class Swapped(Pair[U, T], Generic[T, U]):
+    """
+    Generic class that passes on its type parameters to its base in reverse order.
+    """
+
+
+class Nested(B[list[T]], Generic[T]):
+    """
+    Generic class that passes on its type parameter inside a list type argument.
+    """
+
+
+class DeeplyNested(B[list[dict[T, U]]], Generic[T, U]):
+    """
+    Generic class that passes on its type parameters in deeply nested type arguments.
+    """
+
+
+class SwappedTwice(Swapped[U, T], Generic[T, U]):
+    """
+    Generic class that reverses the type parameters of an already reversed base.
+    """
+
+
+class NestedTwice(Nested[list[T]], Generic[T]):
+    """
+    Generic class that passes on its type parameter inside the type argument of a base.
+    """
+
+
+class MultipleBases(C, Nested[str]):
+    """
+    Non-generic class that inherits two different instances of the same generic base.
+    """
+
+
+class Bounded(B[T_bound], Generic[T_bound]):
+    """
+    Generic class whose type parameter has an upper bound.
+    """
+
+
+class Constrained(B[T_constrained], Generic[T_constrained]):
+    """
+    Generic class whose type parameter is constrained to several types.
     """
 
 
@@ -192,6 +249,76 @@ def test_get_generic_instance() -> None:
     ]
     assert get_generic_instance(Iterator_typing[int], Iterable) == [Iterable[int]]
     assert get_generic_instance(Iterator[int], Iterable_typing) == [Iterable[int]]
+
+
+@pytest.mark.parametrize(
+    ("subclass", "base", "expected"),
+    [
+        # a generic class is its own base; free parameters become Any
+        (B[float], B, [B[float]]),
+        (B, B, [B[Any]]),
+        # a non-generic base is returned as is
+        (C, A, [A]),
+        (A, A, [A]),
+        # type arguments are propagated along the class hierarchy
+        (C, B, [B[int]]),
+        (Swapped[int, str], Pair, [Pair[str, int]]),
+        (Swapped, Pair, [Pair[Any, Any]]),
+        (Nested[int], B, [B[list[int]]]),
+        (Nested, B, [B[list[Any]]]),
+        (DeeplyNested[int, str], B, [B[list[dict[int, str]]]]),
+        (SwappedTwice[int, str], Pair, [Pair[int, str]]),
+        (SwappedTwice, Pair, [Pair[Any, Any]]),
+        (NestedTwice[int], B, [B[list[list[int]]]]),
+        (NestedTwice, B, [B[list[list[Any]]]]),
+        # type variables with a bound are inferred from the bound
+        (Bounded, B, [B[int]]),
+        (Bounded[bool], B, [B[bool]]),
+        # a constrained type variable is fine if it is bound to a type
+        (Constrained[str], B, [B[str]]),
+        # Generic is not a nominal base of generic classes, so there is no instance
+        (C, Generic, []),
+    ],
+)
+def test_get_generic_instance_cases(
+    subclass: type, base: type, expected: list[type]
+) -> None:
+    """
+    Test how type arguments propagate to the generic base along the class hierarchy.
+    """
+    assert get_generic_instance(subclass, base) == expected
+
+
+def test_get_generic_instance_multiple_inheritance() -> None:
+    """
+    Test that every generic instance of a base is returned if there are several.
+
+    The order of the instances is not defined.
+    """
+    assert set(get_generic_instance(MultipleBases, B)) == {B[int], B[list[str]]}
+
+
+def test_get_generic_instance_errors() -> None:
+    """
+    Test that invalid arguments and ambiguous type variables raise errors.
+    """
+    with pytest.raises(
+        TypeError,
+        match=r"^arg base must not be a generic instance, but got .*B\[int\]$",
+    ):
+        get_generic_instance(C, B[int])
+
+    with pytest.raises(TypeError, match=r"^Class int is not a subclass of B$"):
+        get_generic_instance(int, B)
+
+    with pytest.raises(TypeError, match=r"^Class A is not a subclass of B$"):
+        get_generic_instance(A, B)
+
+    # an unbound type variable with several constraints has no unique type argument
+    with pytest.raises(
+        TypeError, match=r"^Type variable ~T_constrained has multiple constraints"
+    ):
+        get_generic_instance(Constrained, B)
 
 
 def test_special_generic_bases() -> None:
