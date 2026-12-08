@@ -7,7 +7,8 @@ Tests for the Sphinx extensions that resolve and document type information.
 import logging
 import typing
 from collections.abc import Iterable
-from typing import Any, ForwardRef, Generic, TypeVar
+from types import MethodType
+from typing import Any, ForwardRef, Generic, Protocol, TypeVar, cast
 
 import pytest
 
@@ -159,6 +160,215 @@ def test_resolve_generic_class_parameters() -> None:
     resolve_type_variables.process(app=sphinx, obj=C.f, bound_method=False)
     assert C.f is A.f
     assert A.f.__annotations__ == {"self": C, "x": type_str, "return": int}
+
+
+class Container(Generic[T, U]):
+    """
+    Generic base class with static, class and instance methods, and no annotated self.
+
+    The methods are the subject of the tests of the signature resolution that go
+    beyond the self-typed methods of class :class:`A`.
+    """
+
+    def nested(self, x: list[T]) -> dict[T, list[U]]:
+        """
+        Use class type variables inside nested generic types.
+        """
+        raise NotImplementedError
+
+    @staticmethod
+    def static(x: T) -> U:
+        """
+        Use class type variables in a static method.
+        """
+        raise NotImplementedError
+
+    @classmethod
+    def class_plain(cls, x: T) -> U:
+        """
+        Use class type variables in a class method with an unannotated ``cls``.
+        """
+        raise NotImplementedError
+
+    @classmethod
+    def class_any(cls: type[Any], x: T) -> U:
+        """
+        Use class type variables in a class method with ``cls`` of type ``type[Any]``.
+        """
+        raise NotImplementedError
+
+    @classmethod
+    def class_other(cls: "type[Container[Any, Any]]", x: T) -> U:
+        """
+        Use class type variables in a class method whose ``cls`` has no type variable.
+        """
+        raise NotImplementedError
+
+    def unannotated(self):  # type: ignore[no-untyped-def]  # noqa: ANN201
+        """
+        Have no annotations at all.
+        """
+
+    def plain(self, x: T) -> U:
+        """
+        Use class type variables in an instance method with an unannotated ``self``.
+        """
+        raise NotImplementedError
+
+    def plain_return(self) -> T:
+        """
+        Return a class type variable from a method with an unannotated ``self``.
+        """
+        raise NotImplementedError
+
+
+class IntStrContainer(Container[int, str]):
+    """
+    Subclass of :class:`Container` that binds both of its type parameters.
+    """
+
+
+class Orphan(Generic[T, U]):
+    """
+    Generic class with a class method whose qualified name is changed by the test.
+    """
+
+    @classmethod
+    def method(cls, x: T) -> U:
+        """
+        Use class type variables in a class method.
+        """
+        raise NotImplementedError
+
+
+class _ProcessInClass(Protocol):
+    def __call__(self, cls: type[Any], obj: object, *, bound_method: bool) -> None: ...
+
+
+@pytest.fixture
+def process_in_class() -> _ProcessInClass:
+    """
+    Provide a function that processes an object as a member of a class, like Sphinx.
+
+    The extensions are singletons that are only held by weak references, so the
+    function keeps strong references to them to preserve their state between calls.
+    """
+    sphinx = type("Sphinx", (object,), {})()
+    track_current_class = TrackCurrentClass()
+    resolve_type_variables = ResolveTypeVariables()
+
+    def _process(cls: type[Any], obj: object, *, bound_method: bool) -> None:
+        track_current_class.process(
+            app=sphinx,
+            what="class",
+            name=cls.__name__,
+            obj=cls,
+            options={},
+            signature="",
+            return_annotation="",
+        )
+        resolve_type_variables.process(app=sphinx, obj=obj, bound_method=bound_method)
+
+    return _process
+
+
+def test_resolve_signature_nested_types(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test that type variables are resolved inside nested generic types.
+
+    Parameters and return types that contain the class type variables as arguments of
+    generic types are rewritten recursively.
+    """
+    process_in_class(IntStrContainer, IntStrContainer.nested, bound_method=False)
+    assert IntStrContainer.nested.__annotations__ == {
+        "x": list[int],
+        "return": dict[int, list[str]],
+    }
+
+
+def test_resolve_signature_static_and_class_methods(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test the resolution for static methods and for class methods.
+
+    Static methods have no ``self`` or ``cls`` argument, and class methods only treat
+    ``cls`` specially if it is annotated as ``type[T]`` for a type variable ``T``; all
+    other type variables resolve against the current class.
+    """
+    process_in_class(IntStrContainer, IntStrContainer.static, bound_method=False)
+    assert IntStrContainer.static.__annotations__ == {"x": int, "return": str}
+
+    process_in_class(IntStrContainer, IntStrContainer.class_plain, bound_method=True)
+    assert IntStrContainer.class_plain.__annotations__ == {"x": int, "return": str}
+
+    process_in_class(IntStrContainer, IntStrContainer.class_any, bound_method=True)
+    assert IntStrContainer.class_any.__annotations__ == {
+        "cls": type[Any],
+        "x": int,
+        "return": str,
+    }
+
+    process_in_class(IntStrContainer, IntStrContainer.class_other, bound_method=True)
+    assert IntStrContainer.class_other.__annotations__ == {
+        "cls": type[Container[Any, Any]],
+        "x": int,
+        "return": str,
+    }
+
+
+def test_resolve_signature_without_annotations(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test that methods without annotations are left alone.
+    """
+    process_in_class(IntStrContainer, IntStrContainer.unannotated, bound_method=False)
+    assert IntStrContainer.unannotated.__annotations__ == {}
+
+
+def test_resolve_signature_unknown_defining_class(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test that a method is left alone if its defining class cannot be determined.
+
+    This happens if the qualified name of the method does not name a class in the
+    module of the method.
+    """
+    func = cast("MethodType", Orphan.method).__func__
+    qualname = func.__qualname__
+    func.__qualname__ = "Missing.method"
+    try:
+        process_in_class(Orphan, Orphan.method, bound_method=True)
+    finally:
+        func.__qualname__ = qualname
+
+    assert func.__annotations__ == {"x": T, "return": U}
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "the first annotated parameter is mistaken for self if self is not annotated"
+    ),
+)
+def test_resolve_signature_unannotated_self(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test that type variables resolve against the class if ``self`` is not annotated.
+
+    Only a type variable that annotates ``self`` itself stands for the class; here,
+    ``T`` is bound to ``int`` by the subclass, and ``self`` has no annotation.
+    """
+    process_in_class(IntStrContainer, IntStrContainer.plain, bound_method=False)
+    assert IntStrContainer.plain.__annotations__ == {"x": int, "return": str}
+
+    process_in_class(IntStrContainer, IntStrContainer.plain_return, bound_method=False)
+    assert IntStrContainer.plain_return.__annotations__ == {"return": int}
 
 
 def test_copy_generic_type_with_arguments_not_generic() -> None:
