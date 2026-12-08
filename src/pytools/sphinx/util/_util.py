@@ -7,6 +7,7 @@ Implementation of sphinx utility callbacks specific to building Gamma documentat
 from __future__ import annotations
 
 import collections.abc
+import contextlib
 import importlib
 import inspect
 import itertools
@@ -18,7 +19,7 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Generator, Iterable, Mapping
 from inspect import getattr_static
 from re import Pattern
-from types import FunctionType, GenericAlias, MethodType, UnionType
+from types import CodeType, FunctionType, GenericAlias, MethodType, UnionType
 from typing import (
     Any,
     Final,
@@ -1192,59 +1193,79 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
     """
 
     @override
-    # the complexity of this function is accepted for now: the tests do not cover it
-    # well enough to refactor it safely
-    def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:  # noqa: C901
+    def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
         """See superclass."""
         if not (bound_method or isinstance(obj, FunctionType)):
             return
 
-        # get the name of the module or class that the function is a member of
-        try:
-            containers = obj.__qualname__.split(".")  # type: ignore[attr-defined]
-        except AttributeError:
+        private_prefix = self._get_private_prefix(obj)
+        if private_prefix is None:
             return
 
-        if len(containers) < 2:  # noqa: PLR2004
-            return
+        # rename the private names in the annotations, if there are any
+        annotations: dict[str, Any] | None = getattr(obj, "__annotations__", None)
+        if annotations is not None:
+            self._rename_annotations(annotations, private_prefix)
+
+        # rename the private names of arguments and variables in the code object
+        code: CodeType | None = getattr(obj, "__code__", None)
+        if code is not None:
+            self._rename_variables(obj, code, private_prefix)
+
+    @staticmethod
+    def _get_private_prefix(obj: object) -> str | None:
+        # Get the prefix of mangled private names in the class that the function is a
+        # member of, or None if the function is not a method or the class does not
+        # mangle names.
+        try:
+            qualname: str = obj.__qualname__  # type: ignore[attr-defined]
+        except AttributeError:
+            return None
+
+        # get the name of the class that the function is a member of
+        container_qualname = qualname.rpartition(".")[0]
+        if not container_qualname:
+            return None
 
         # Python strips leading underscores from the class name when mangling, and
         # does not mangle names at all in classes whose names consist of underscores
-        class_name = containers[-2].lstrip("_")
+        class_name = container_qualname.rpartition(".")[2].lstrip("_")
         if not class_name:
-            return
+            return None
 
-        private_prefix = f"_{class_name}__"
+        return f"_{class_name}__"
 
-        def get_public_name(name: str) -> str:
-            if name.startswith(private_prefix):
-                return name[len(private_prefix) - 2 :]
-            return name
+    @staticmethod
+    def _public_name(name: str, private_prefix: str) -> str:
+        # restore the name as it was written in the source code
+        if name.startswith(private_prefix):
+            return name[len(private_prefix) - 2 :]
+        return name
 
-        # get the original signature
-        try:
-            annotations: dict[str, Any] = obj.__annotations__
-        except AttributeError:
-            annotations = {}
-
-        annotations_original = list(annotations.items())
-        for name, annotation in annotations_original:
-            public_name = get_public_name(name)
-            if public_name is not name:
+    @classmethod
+    def _rename_annotations(
+        cls, annotations: dict[str, Any], private_prefix: str
+    ) -> None:
+        for name, annotation in list(annotations.items()):
+            public_name = cls._public_name(name, private_prefix)
+            if public_name != name:
                 del annotations[name]
                 annotations[public_name] = annotation
 
-        try:
-            code = obj.__code__  # type: ignore[attr-defined]
-            arg_and_variable_names = code.co_varnames
-            if any(name.startswith(private_prefix) for name in arg_and_variable_names):
+    @classmethod
+    def _rename_variables(
+        cls, obj: object, code: CodeType, private_prefix: str
+    ) -> None:
+        variable_names = code.co_varnames
+        if any(name.startswith(private_prefix) for name in variable_names):
+            # the code of a bound method is read-only
+            with contextlib.suppress(AttributeError):
                 obj.__code__ = code.replace(  # type: ignore[attr-defined]
                     co_varnames=tuple(
-                        get_public_name(name) for name in arg_and_variable_names
+                        cls._public_name(name, private_prefix)
+                        for name in variable_names
                     ),
                 )
-        except AttributeError:
-            pass
 
 
 class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMeta):
