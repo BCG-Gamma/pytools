@@ -5,6 +5,7 @@ Tests for the Sphinx extensions that resolve and document type information.
 """
 
 import logging
+import sys
 import typing
 from collections.abc import Iterable
 from types import MethodType
@@ -14,6 +15,7 @@ import pytest
 
 from pytools.repr import JsonLike
 from pytools.sphinx.util import (
+    AddInheritance,
     DocumentTypeAliases,
     ResolveTypeVariables,
     TrackCurrentClass,
@@ -363,6 +365,105 @@ def test_resolve_signature_unannotated_self(
 
     process_in_class(IntStrContainer, IntStrContainer.plain_return, bound_method=False)
     assert IntStrContainer.plain_return.__annotations__ == {"return": int}
+
+
+_MODULE = Container.__module__
+
+
+def _class_name_with_generics(
+    type_expression: object, collapsible_submodules: dict[str, str] | None = None
+) -> str:
+    # the rendering is only reachable through the public interface for real base
+    # classes, so we test the private method directly to cover arbitrary expressions
+    add_inheritance = AddInheritance(collapsible_submodules or {})
+    return add_inheritance._class_name_with_generics(type_expression)  # noqa: SLF001
+
+
+@pytest.mark.parametrize(
+    ("type_expression", "expected"),
+    [
+        # type variables are rendered by name
+        (T, "~T"),
+        # builtins are rendered without module and without type arguments
+        (int, ":class:`int`"),
+        (list[int], ":class:`list`"),
+        (None, ":class:`None`"),
+        (type(None), ":class:`NoneType`"),
+        # objects without a module are rendered as is
+        (1, ":class:`1`"),
+        # classes are rendered as short references including the module
+        (Container, f":class:`~{_MODULE}.Container`"),
+        (typing.Any, ":class:`~typing.Any`"),
+        # unevaluated forward references are rendered as local references
+        (ForwardRef("Container"), ":class:`.Container`"),
+        # parametrized generics are not classes, so they are rendered as objects
+        # followed by their type arguments
+        (
+            Container[int, str],
+            f":obj:`~{_MODULE}.Container` [:class:`int`, :class:`str`]",
+        ),
+        (
+            Container[T, int],  # type: ignore[valid-type]
+            f":obj:`~{_MODULE}.Container` [~T, :class:`int`]",
+        ),
+        (
+            Container[int, Container[str, T]],  # type: ignore[valid-type]
+            (
+                f":obj:`~{_MODULE}.Container` [:class:`int`, "
+                f":obj:`~{_MODULE}.Container` [:class:`str`, ~T]]"
+            ),
+        ),
+        (
+            int | str,
+            ":obj:`~types.UnionType` [:class:`int`, :class:`str`]",
+        ),
+        (
+            typing.Optional[int],  # noqa: UP045
+            ":obj:`~typing.Union` [:class:`int`, :class:`NoneType`]",
+        ),
+        (typing.Literal[1], ":obj:`~typing.Literal` [:class:`1`]"),
+        (typing.List[int], ":obj:`~typing.list` [:class:`int`]"),  # noqa: UP006
+    ],
+)
+def test_class_name_with_generics(type_expression: object, expected: str) -> None:
+    """
+    Test the rendering of types, type variables and forward references.
+    """
+    assert _class_name_with_generics(type_expression) == expected
+
+
+def test_class_name_with_generics_collapsed_module() -> None:
+    """
+    Test that collapsible submodules are replaced in the rendered class names.
+    """
+    assert (
+        _class_name_with_generics(Container[int, str], {_MODULE: "short.path"})
+        == ":obj:`~short.path.Container` [:class:`int`, :class:`str`]"
+    )
+
+
+@pytest.mark.skipif(
+    sys.version_info >= (3, 14),
+    reason="forward references are no longer cached in Python 3.14",
+)
+def test_class_name_with_generics_evaluated_forward_reference() -> None:
+    """
+    Test that an evaluated forward reference is rendered as the class it refers to.
+    """
+
+    def func(x: typing.List["Container[Any, Any]"]) -> None:  # noqa: UP006
+        pass
+
+    (forward_ref,) = typing.get_args(func.__annotations__["x"])
+    assert isinstance(forward_ref, ForwardRef)
+
+    assert _class_name_with_generics(forward_ref) == (":class:`.Container[Any, Any]`")
+
+    # evaluating the forward reference resolves it
+    typing.get_type_hints(func, globalns=globals())
+    assert _class_name_with_generics(forward_ref) == (
+        f":obj:`~{_MODULE}.Container` [:class:`~typing.Any`, :class:`~typing.Any`]"
+    )
 
 
 def test_copy_generic_type_with_arguments_not_generic() -> None:
