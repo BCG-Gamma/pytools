@@ -1208,7 +1208,13 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
         if len(containers) < 2:  # noqa: PLR2004
             return
 
-        private_prefix = f"_{containers[-2]}__"
+        # Python strips leading underscores from the class name when mangling, and
+        # does not mangle names at all in classes whose names consist of underscores
+        class_name = containers[-2].lstrip("_")
+        if not class_name:
+            return
+
+        private_prefix = f"_{class_name}__"
 
         def get_public_name(name: str) -> str:
             if name.startswith(private_prefix):

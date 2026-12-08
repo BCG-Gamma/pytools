@@ -587,10 +587,6 @@ def test_rename_private_arguments_ignored_objects() -> None:
     assert not hasattr(fake, "__annotations__")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the leading underscores of a class name are not part of the mangled name",
-)
 def test_rename_private_arguments_private_class() -> None:
     """
     Test that private names are restored in methods of a class with a private name.
@@ -605,6 +601,23 @@ def test_rename_private_arguments_private_class() -> None:
 
     _rename_private_arguments(_Private.method)
     assert _Private.method.__annotations__ == {"__x": int, "return": int}
+
+
+def test_rename_private_arguments_underscore_class() -> None:
+    """
+    Test that names are not renamed in a class whose name consists of underscores.
+
+    Python does not mangle names in such a class, so ``_x`` is not a private name.
+    """
+
+    class __:  # noqa: N801
+        def method(self, _____x: int) -> int:  # noqa: PYI063
+            return _____x
+
+    function = __.method
+    annotations = dict(function.__annotations__)
+    _rename_private_arguments(function)
+    assert function.__annotations__ == annotations
 
 
 def test_copy_generic_type_with_arguments_not_generic() -> None:

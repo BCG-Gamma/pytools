@@ -31,6 +31,8 @@ Python |nbsp| 3.11.
 - FIX: the Sphinx extension now renders the parameter list of a callable type, such
   as the ``[int]`` in ``Callable[[int], str]``, as a list of classes instead of as a
   single mangled class reference
+- FIX: the Sphinx extension now restores the original names of private (``__x``)
+  method arguments in classes whose names start with an underscore
 - API: invalid arguments and invalid object states now raise descriptive exceptions
   instead of failing an ``assert`` statement, so they are also detected when Python
   runs with optimizations enabled (``-O``):
