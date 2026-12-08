@@ -5,9 +5,20 @@ Tests for utility functions related to generic types.
 """
 
 import typing
-from collections.abc import AsyncIterable, AsyncIterator, Iterable, Iterator, Mapping
+from collections.abc import (
+    AsyncIterable,
+    AsyncIterator,
+    Collection,
+    Iterable,
+    Iterator,
+    Mapping,
+    MutableMapping,
+    MutableSequence,
+    Sequence,
+)
 from collections.abc import AsyncIterable as AsyncIterable_typing
 from collections.abc import AsyncIterator as AsyncIterator_typing
+from collections.abc import Set as AbstractSet
 from typing import Any, Generic, Never, TypeVar
 
 import pytest
@@ -319,6 +330,114 @@ def test_get_generic_instance_errors() -> None:
         TypeError, match=r"^Type variable ~T_constrained has multiple constraints"
     ):
         get_generic_instance(Constrained, B)
+
+
+# Built-in containers are not nominal subclasses of their abstract base classes, so
+# the type arguments of the abstract base are currently not checked at all.
+_BUILTIN_CONTAINER_XFAIL = pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "get_generic_instance() finds no generic instance of the abstract base class "
+        "of a built-in container, so the type arguments are not compared"
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    ("subclass", "base", "expected"),
+    [
+        # covariant: the type arguments of the subclass must be subtypes
+        (list[int], Iterable[int], True),
+        (list[bool], Iterable[int], True),
+        (list[int], Iterable[object], True),
+        (list[int], Iterable[Any], True),
+        (list[int], Sequence[int], True),
+        (list[int], Collection[int], True),
+        (tuple[int, ...], Sequence[int], True),
+        (set[int], AbstractSet[int], True),
+        (frozenset[bool], AbstractSet[int], True),
+        # invariant: the type arguments must be equal
+        (list[int], MutableSequence[int], True),
+        # the key of a mapping is invariant, the value is covariant
+        (dict[str, int], Mapping[str, int], True),
+        (dict[str, bool], Mapping[str, int], True),
+        (dict[str, int], MutableMapping[str, int], True),
+        # no type arguments
+        (list[int], Iterable, True),
+        (list, Iterable[int], True),
+        # the same type arguments are checked for the class itself
+        (list[int], list[str], False),
+        (list[bool], list[int], False),
+        # the type arguments of an iterator are checked for its base, Iterable
+        (Iterator[int], Iterable[str], False),
+        # unrelated classes
+        (list[int], str, False),
+        # type arguments that do not match
+        pytest.param(list[int], Iterable[str], False, marks=_BUILTIN_CONTAINER_XFAIL),
+        pytest.param(list[int], Sequence[str], False, marks=_BUILTIN_CONTAINER_XFAIL),
+        pytest.param(list[int], Collection[str], False, marks=_BUILTIN_CONTAINER_XFAIL),
+        pytest.param(
+            list[int], MutableSequence[str], False, marks=_BUILTIN_CONTAINER_XFAIL
+        ),
+        pytest.param(
+            list[bool], MutableSequence[int], False, marks=_BUILTIN_CONTAINER_XFAIL
+        ),
+        pytest.param(
+            tuple[int, ...], Sequence[str], False, marks=_BUILTIN_CONTAINER_XFAIL
+        ),
+        pytest.param(set[int], AbstractSet[str], False, marks=_BUILTIN_CONTAINER_XFAIL),
+        pytest.param(
+            dict[str, int], Mapping[int, int], False, marks=_BUILTIN_CONTAINER_XFAIL
+        ),
+        pytest.param(
+            dict[str, int], Mapping[str, str], False, marks=_BUILTIN_CONTAINER_XFAIL
+        ),
+        pytest.param(
+            dict[str, int],
+            MutableMapping[str, str],
+            False,
+            marks=_BUILTIN_CONTAINER_XFAIL,
+        ),
+    ],
+)
+def test_issubclass_generic_builtin_containers(
+    subclass: object, base: object, *, expected: bool
+) -> None:
+    """
+    Test the type arguments of built-in containers against their abstract bases.
+
+    The built-in containers are only registered, not nominal subclasses, of the
+    abstract base classes in :mod:`collections.abc`; the cases that must be rejected
+    are expected failures until the type arguments of these bases are compared.
+    """
+    assert issubclass_generic(subclass, base) is expected
+
+
+@pytest.mark.parametrize(
+    ("subclass", "base", "expected"),
+    [
+        (list[int], list, [list[int]]),
+        pytest.param(
+            list[int], Iterable, [Iterable[int]], marks=_BUILTIN_CONTAINER_XFAIL
+        ),
+        pytest.param(
+            list[int], Sequence, [Sequence[int]], marks=_BUILTIN_CONTAINER_XFAIL
+        ),
+        pytest.param(
+            dict[str, int],
+            Mapping,
+            [Mapping[str, int]],
+            marks=_BUILTIN_CONTAINER_XFAIL,
+        ),
+    ],
+)
+def test_get_generic_instance_builtin_containers(
+    subclass: type, base: type, expected: list[type]
+) -> None:
+    """
+    Test the generic instance of the abstract base of a built-in container.
+    """
+    assert get_generic_instance(subclass, base) == expected
 
 
 def test_special_generic_bases() -> None:
