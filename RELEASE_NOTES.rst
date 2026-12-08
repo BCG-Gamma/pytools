@@ -28,6 +28,9 @@ Python |nbsp| 3.11.
   method for ``self`` if ``self`` has no annotation; type variables in such
   signatures are now resolved against the class hierarchy instead of being replaced
   by the class being documented
+- FIX: the Sphinx extension now renders the parameter list of a callable type, such
+  as the ``[int]`` in ``Callable[[int], str]``, as a list of classes instead of as a
+  single mangled class reference
 - API: invalid arguments and invalid object states now raise descriptive exceptions
   instead of failing an ``assert`` statement, so they are also detected when Python
   runs with optimizations enabled (``-O``):

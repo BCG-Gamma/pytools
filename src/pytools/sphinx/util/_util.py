@@ -247,6 +247,10 @@ class AddInheritance(AutodocProcessDocstring):
         if isinstance(cls, TypeVar):
             return str(cls)
 
+        if isinstance(cls, list):
+            # the parameter list of a callable, e.g., the [int] in Callable[[int], str]
+            return f"[{', '.join(self._class_name_with_generics(c) for c in cls)}]"
+
         if isinstance(cls, ForwardRef):
             forward_arg = cls.__forward_arg__
             cls = _forward_ref_value(cls)

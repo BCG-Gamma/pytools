@@ -4,6 +4,7 @@
 Tests for the Sphinx extensions that resolve and document type information.
 """
 
+import collections.abc
 import logging
 import sys
 import typing
@@ -422,6 +423,22 @@ def _class_name_with_generics(
             ":obj:`~typing.Union` [:class:`int`, :class:`NoneType`]",
         ),
         (typing.Literal[1], ":obj:`~typing.Literal` [:class:`1`]"),
+        # the parameter list of a callable is rendered as a list
+        (
+            typing.Callable[[int, Container], str],
+            (
+                ":obj:`~typing.Callable` "
+                f"[[:class:`int`, :class:`~{_MODULE}.Container`], :class:`str`]"
+            ),
+        ),
+        (
+            collections.abc.Callable[[], str],
+            ":obj:`~collections.abc.Callable` [[], :class:`str`]",
+        ),
+        (
+            collections.abc.Callable[..., str],
+            ":obj:`~collections.abc.Callable` [:class:`Ellipsis`, :class:`str`]",
+        ),
         (typing.List[int], ":obj:`~typing.list` [:class:`int`]"),  # noqa: UP006
     ],
 )
