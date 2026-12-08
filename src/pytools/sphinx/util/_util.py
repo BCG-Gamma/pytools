@@ -874,70 +874,39 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
         return super().connect(app, priority)
 
-    # the complexity of this function is accepted for now: the tests do not cover it
-    # well enough to refactor it safely
-    def _resolve_function_signature(  # noqa: C901
+    def _resolve_function_signature(
         self, bindings: _TypeVarBindings, func: FunctionType
     ) -> None:
         # get the class in which the method has been defined
-        defining_class_opt: type[Any] | None = self._get_defining_class(func)
-        if defining_class_opt is None:
+        defining_class: type[Any] | None = self._get_defining_class(func)
+        if defining_class is None:
             # missing or unknown defining class: nothing to resolve in the signature
             return
-        defining_class: type = defining_class_opt
+
+        # get the actual signature object that we will modify
+        signature = func.__annotations__
+        if not signature:
+            return
 
         # get the original signature and convert it to a list of (name, type) tuples
         signature_original_items = list(self._get_original_signature(func).items())
 
-        def _get_self_or_cls_type_substitution() -> (
-            tuple[TypeVar, type[Any]] | tuple[None, None]
-        ):
-            # self or cls is only annotated if it is the function's first parameter;
-            # unannotated parameters are missing from the signature items
-            first_parameter = next(iter(inspect.signature(func).parameters), None)
-            if (
-                signature_original_items
-                and signature_original_items[0][0] == first_parameter
-            ):
-                method_type = self._get_method_type(defining_class, func)
-
-                if method_type is METHOD_TYPE_DYNAMIC:
-                    # special case: we substitute type vars bound to the class
-                    # when assigned to the 'self' or 'cls' parameters of methods
-                    _, arg_0_type = signature_original_items[0]
-                    if typing_inspect.is_typevar(arg_0_type):
-                        return cast("TypeVar", arg_0_type), bindings.current_class
-
-                elif method_type is METHOD_TYPE_CLASS:
-                    # special case: we substitute type vars bound to the class
-                    # when assigned to the 'self' or 'cls' parameters of methods
-                    _, arg_0_type = signature_original_items[0]
-                    if (
-                        typing_inspect.is_generic_type(arg_0_type)
-                        and typing.get_origin(arg_0_type) is type
-                    ):
-                        arg_0_type_args = typing.get_args(arg_0_type)
-                        if len(arg_0_type_args) == 1 and typing_inspect.is_typevar(
-                            arg_0_type_args[0]
-                        ):
-                            return arg_0_type_args[0], bindings.current_class
-
-            return None, None
-
-        arg_0_type_var: TypeVar | None
-        arg_0_substitute: type[Any] | None
-
-        arg_0_type_var, arg_0_substitute = _get_self_or_cls_type_substitution()
+        # a type variable that annotates self or cls stands for the current class
+        self_or_cls_type_var = self._get_self_or_cls_type_var(
+            defining_class, func, signature_original_items
+        )
 
         def _substitute_type_vars_in_type_expression(
             type_expression: type[Any] | TypeVar,
         ) -> type[Any] | TypeVar:
             # recursively substitute type vars with their resolutions
             if isinstance(type_expression, TypeVar):
-                if arg_0_substitute is not None and type_expression == arg_0_type_var:
+                if self_or_cls_type_var is not None and (
+                    type_expression == self_or_cls_type_var
+                ):
                     # special case: substitute a type variable introduced by the
                     # initial self/cls argument of a dynamic or class method
-                    return arg_0_substitute
+                    return bindings.current_class
                 # resolve type variables defined by Generic[] in the
                 # class hierarchy
                 return bindings.resolve_parameter(defining_class, type_expression)
@@ -947,13 +916,37 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 fn_substitute_type_vars=_substitute_type_vars_in_type_expression,
             )
 
-        # get the actual signature object that we will modify
-        signature = func.__annotations__
-        if not signature:
-            return
-
         for name, tp in signature_original_items:
             signature[name] = _substitute_type_vars_in_type_expression(tp)
+
+    def _get_self_or_cls_type_var(
+        self,
+        defining_class: type[Any],
+        func: FunctionType,
+        signature_items: list[tuple[str, type[Any] | TypeVar]],
+    ) -> TypeVar | None:
+        # Get the type variable that annotates the self or cls parameter of a dynamic
+        # or class method, or None if there is none.
+        # Self or cls is only annotated if it is the function's first parameter;
+        # unannotated parameters are missing from the signature items.
+        first_parameter = next(iter(inspect.signature(func).parameters), None)
+        if not signature_items or signature_items[0][0] != first_parameter:
+            return None
+
+        arg_0_type = signature_items[0][1]
+        method_type = self._get_method_type(defining_class, func)
+
+        if method_type is METHOD_TYPE_DYNAMIC:
+            # the annotation of self is a type variable
+            return arg_0_type if isinstance(arg_0_type, TypeVar) else None
+
+        if method_type is METHOD_TYPE_CLASS and typing.get_origin(arg_0_type) is type:
+            # the annotation of cls is a type of a type variable
+            arg_0_type_args = typing.get_args(arg_0_type)
+            if len(arg_0_type_args) == 1 and isinstance(arg_0_type_args[0], TypeVar):
+                return arg_0_type_args[0]
+
+        return None
 
     def _resolve_attribute_signatures(self, cls: type[Any]) -> None:
         bindings: _TypeVarBindings = self._get_current_class_bindings()
