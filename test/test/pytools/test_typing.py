@@ -24,7 +24,10 @@ from typing import Any, Generic, Never, TypeVar
 import pytest
 
 from pytools.typing import get_generic_instance, issubclass_generic
-from pytools.typing._typing import _SPECIAL_GENERIC_BASES
+from pytools.typing._typing import (
+    _FIXED_ELEMENT_GENERIC_BASES,
+    _SPECIAL_GENERIC_BASES,
+)
 
 Iterable_typing = typing.Iterable
 Iterator_typing = typing.Iterator
@@ -425,17 +428,6 @@ def test_get_generic_instance_builtin_containers(
     assert get_generic_instance(subclass, base) == expected
 
 
-# str, bytes, bytearray and range are not generic, but they are registered as
-# sequences of a fixed element type, which is not part of their type
-_FIXED_ELEMENT_XFAIL = pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "get_generic_instance() finds no generic instance of the abstract base class "
-        "of a non-generic sequence, so the type arguments are not compared"
-    ),
-)
-
-
 @pytest.mark.parametrize(
     ("subclass", "base", "expected"),
     [
@@ -453,16 +445,14 @@ _FIXED_ELEMENT_XFAIL = pytest.mark.xfail(
         (str, str, True),
         (str, int, False),
         (str, MutableSequence, False),
-        pytest.param(str, Sequence[int], False, marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(str, Collection[int], False, marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(str, Iterable[bytes], False, marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(bytes, Sequence[str], False, marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(
-            bytearray, MutableSequence[str], False, marks=_FIXED_ELEMENT_XFAIL
-        ),
-        pytest.param(bytearray, Sequence[str], False, marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(range, Sequence[str], False, marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(range, Iterable[bool], False, marks=_FIXED_ELEMENT_XFAIL),
+        (str, Sequence[int], False),
+        (str, Collection[int], False),
+        (str, Iterable[bytes], False),
+        (bytes, Sequence[str], False),
+        (bytearray, MutableSequence[str], False),
+        (bytearray, Sequence[str], False),
+        (range, Sequence[str], False),
+        (range, Iterable[bool], False),
     ],
 )
 def test_issubclass_generic_fixed_element_sequences(
@@ -472,8 +462,7 @@ def test_issubclass_generic_fixed_element_sequences(
     Test the type arguments of non-generic sequences against their abstract bases.
 
     A string is a sequence of strings, bytes are sequences of integers, and a range is
-    a sequence of integers; the cases that must be rejected are expected failures until
-    these element types are passed on to the abstract bases.
+    a sequence of integers; these element types are not part of the types themselves.
     """
     assert issubclass_generic(subclass, base) is expected
 
@@ -483,16 +472,11 @@ def test_issubclass_generic_fixed_element_sequences(
     [
         (str, str, [str]),
         (range, range, [range]),
-        pytest.param(str, Sequence, [Sequence[str]], marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(str, Iterable, [Iterable[str]], marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(bytes, Sequence, [Sequence[int]], marks=_FIXED_ELEMENT_XFAIL),
-        pytest.param(
-            bytearray,
-            MutableSequence,
-            [MutableSequence[int]],
-            marks=_FIXED_ELEMENT_XFAIL,
-        ),
-        pytest.param(range, Sequence, [Sequence[int]], marks=_FIXED_ELEMENT_XFAIL),
+        (str, Sequence, [Sequence[str]]),
+        (str, Iterable, [Iterable[str]]),
+        (bytes, Sequence, [Sequence[int]]),
+        (bytearray, MutableSequence, [MutableSequence[int]]),
+        (range, Sequence, [Sequence[int]]),
     ],
 )
 def test_get_generic_instance_fixed_element_sequences(
@@ -517,3 +501,11 @@ def test_special_generic_bases() -> None:
             if origin.__module__ == "collections.abc":
                 # abstract base classes declare their generic bases as actual bases
                 assert special_generic_base in origin.__bases__
+
+
+def test_fixed_element_generic_bases() -> None:
+    """
+    Test that the generic bases of non-generic sequences agree with the class hierarchy.
+    """
+    for origin, (sequence_base, _) in _FIXED_ELEMENT_GENERIC_BASES.items():
+        assert issubclass(origin, sequence_base)

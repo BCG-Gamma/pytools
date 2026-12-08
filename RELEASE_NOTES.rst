@@ -44,6 +44,12 @@ Python |nbsp| 3.11.
   Note that built-in containers without type arguments count as containers of ``Any``,
   so ``issubclass_generic(list, Iterable[int])`` is now ``False``, consistent with
   user-defined generic classes
+- FIX: :func:`.issubclass_generic`, :func:`.isinstance_generic` and
+  :func:`.get_generic_instance` now treat :class:`str`, :class:`bytes`,
+  :class:`bytearray` and :class:`range` as sequences of their element types
+  (:class:`str`, :class:`int`, :class:`int` and :class:`int`, respectively).
+  Previously, their element types were ignored, so ``issubclass_generic(str,
+  Sequence[int])`` returned ``True``; it now returns ``False``
 - API: invalid arguments and invalid object states now raise descriptive exceptions
   instead of failing an ``assert`` statement, so they are also detected when Python
   runs with optimizations enabled (``-O``):

@@ -109,6 +109,16 @@ _SPECIAL_GENERIC_BASES: dict[type, tuple[tuple[type, tuple[int, ...]], ...]] = {
 }
 
 
+#: The generic bases of non-generic classes that are registered as sequences of a fixed
+#: element type, each with the element type, which is not part of the class itself.
+_FIXED_ELEMENT_GENERIC_BASES: dict[type, tuple[type, type]] = {
+    str: (Sequence, str),
+    bytes: (Sequence, int),
+    bytearray: (MutableSequence, int),
+    range: (Sequence, int),
+}
+
+
 _IMMUTABLE_GENERIC_ALIASES = {
     AbstractSet,
     AsyncGenerator,
@@ -357,6 +367,10 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
       class, :class:`.Iterable`
     - If the origin is a :class:`.AsyncIterator`, return a generic instance of its base
       class, :class:`.AsyncIterable`
+    - If the origin is a built-in container, such as :class:`list`, return generic
+      instances of its abstract base classes in :mod:`collections.abc`
+    - If the origin is a string, bytes, or range, return the :class:`.Sequence` of its
+      element type
 
     :param generic_instance: the generic instance to get the generic bases of (note that
         this is not a non-generic type, as in the original function in
@@ -370,6 +384,12 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
     if generic_bases:
         # The typing_inspect implementation returned generic bases; return these
         return generic_bases
+
+    fixed_element_base = _FIXED_ELEMENT_GENERIC_BASES.get(origin)
+    if fixed_element_base is not None:
+        # A non-generic sequence has a fixed element type
+        sequence_base, element_type = fixed_element_base
+        return (sequence_base[element_type],)  # type: ignore[index]
 
     special_generic_bases = _SPECIAL_GENERIC_BASES.get(origin)
     if special_generic_bases is not None:
