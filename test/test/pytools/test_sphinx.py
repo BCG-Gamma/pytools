@@ -349,12 +349,6 @@ def test_resolve_signature_unknown_defining_class(
     assert func.__annotations__ == {"x": T, "return": U}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "the first annotated parameter is mistaken for self if self is not annotated"
-    ),
-)
 def test_resolve_signature_unannotated_self(
     process_in_class: _ProcessInClass,
 ) -> None:

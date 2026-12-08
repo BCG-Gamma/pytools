@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import collections.abc
 import importlib
+import inspect
 import itertools
 import logging
 import re
@@ -891,7 +892,13 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         def _get_self_or_cls_type_substitution() -> (
             tuple[TypeVar, type[Any]] | tuple[None, None]
         ):
-            if signature_original_items:
+            # self or cls is only annotated if it is the function's first parameter;
+            # unannotated parameters are missing from the signature items
+            first_parameter = next(iter(inspect.signature(func).parameters), None)
+            if (
+                signature_original_items
+                and signature_original_items[0][0] == first_parameter
+            ):
                 method_type = self._get_method_type(defining_class, func)
 
                 if method_type is METHOD_TYPE_DYNAMIC:

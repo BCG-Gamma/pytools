@@ -24,6 +24,10 @@ Python |nbsp| 3.11.
 - BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
   import sorting and formatting, and run all pre-commit hooks in the CI code quality
   stage
+- FIX: the Sphinx extension no longer mistakes the first annotated parameter of a
+  method for ``self`` if ``self`` has no annotation; type variables in such
+  signatures are now resolved against the class hierarchy instead of being replaced
+  by the class being documented
 - API: invalid arguments and invalid object states now raise descriptive exceptions
   instead of failing an ``assert`` statement, so they are also detected when Python
   runs with optimizations enabled (``-O``):
