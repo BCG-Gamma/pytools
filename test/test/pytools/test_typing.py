@@ -425,6 +425,85 @@ def test_get_generic_instance_builtin_containers(
     assert get_generic_instance(subclass, base) == expected
 
 
+# str, bytes, bytearray and range are not generic, but they are registered as
+# sequences of a fixed element type, which is not part of their type
+_FIXED_ELEMENT_XFAIL = pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "get_generic_instance() finds no generic instance of the abstract base class "
+        "of a non-generic sequence, so the type arguments are not compared"
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    ("subclass", "base", "expected"),
+    [
+        (str, Sequence[str], True),
+        (str, Iterable[str], True),
+        (str, Sequence[object], True),
+        (str, Sequence[Any], True),
+        (str, Sequence, True),
+        (bytes, Sequence[int], True),
+        (bytes, Iterable[int], True),
+        (bytearray, MutableSequence[int], True),
+        (bytearray, Sequence[int], True),
+        (range, Sequence[int], True),
+        (range, Collection[int], True),
+        (str, str, True),
+        (str, int, False),
+        (str, MutableSequence, False),
+        pytest.param(str, Sequence[int], False, marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(str, Collection[int], False, marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(str, Iterable[bytes], False, marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(bytes, Sequence[str], False, marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(
+            bytearray, MutableSequence[str], False, marks=_FIXED_ELEMENT_XFAIL
+        ),
+        pytest.param(bytearray, Sequence[str], False, marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(range, Sequence[str], False, marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(range, Iterable[bool], False, marks=_FIXED_ELEMENT_XFAIL),
+    ],
+)
+def test_issubclass_generic_fixed_element_sequences(
+    subclass: object, base: object, *, expected: bool
+) -> None:
+    """
+    Test the type arguments of non-generic sequences against their abstract bases.
+
+    A string is a sequence of strings, bytes are sequences of integers, and a range is
+    a sequence of integers; the cases that must be rejected are expected failures until
+    these element types are passed on to the abstract bases.
+    """
+    assert issubclass_generic(subclass, base) is expected
+
+
+@pytest.mark.parametrize(
+    ("subclass", "base", "expected"),
+    [
+        (str, str, [str]),
+        (range, range, [range]),
+        pytest.param(str, Sequence, [Sequence[str]], marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(str, Iterable, [Iterable[str]], marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(bytes, Sequence, [Sequence[int]], marks=_FIXED_ELEMENT_XFAIL),
+        pytest.param(
+            bytearray,
+            MutableSequence,
+            [MutableSequence[int]],
+            marks=_FIXED_ELEMENT_XFAIL,
+        ),
+        pytest.param(range, Sequence, [Sequence[int]], marks=_FIXED_ELEMENT_XFAIL),
+    ],
+)
+def test_get_generic_instance_fixed_element_sequences(
+    subclass: type, base: type, expected: list[type]
+) -> None:
+    """
+    Test the generic instance of the abstract base of a non-generic sequence.
+    """
+    assert get_generic_instance(subclass, base) == expected
+
+
 def test_special_generic_bases() -> None:
     """
     Test that the special cases of generic bases are consistent.
