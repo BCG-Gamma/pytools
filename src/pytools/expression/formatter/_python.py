@@ -23,6 +23,7 @@ from pytools.expression.base import (
     InfixExpression,
     PrefixExpression,
 )
+from pytools.expression.composite import TupleLiteral
 from pytools.expression.operator import BinaryOperator
 
 log = logging.getLogger(__name__)
@@ -330,23 +331,28 @@ class BracketedForm(ComplexForm):
         subform: TextualForm,
         *,
         single_line: bool = True,
+        trailing_comma: bool = False,
     ) -> None:
         """
         :param brackets: the brackets surrounding the subform(s)
         :param subform: the subform to be bracketed
         :param single_line: if ``False``, do not render the brackets in single-line
             output
+        :param trailing_comma: if ``True``, add a comma after the subform, as required
+            for tuples with a single element
         """  # noqa: D205
         super().__init__(
             length=(
                 (len(brackets.opening) + len(brackets.closing)) if single_line else 0
             )
             + len(subform)
+            + (1 if trailing_comma else 0)
         )
 
         self.brackets = brackets
         self.subform = subform
         self.single_line = single_line
+        self.trailing_comma = trailing_comma
 
     @staticmethod
     def from_bracketed_expression(expression: BracketedExpression) -> BracketedForm:
@@ -359,11 +365,18 @@ class BracketedForm(ComplexForm):
         return BracketedForm(
             brackets=expression.brackets_,
             subform=TextualForm.from_expression(expression.subexpression_),
+            # a tuple with a single element needs a comma to distinguish it from a
+            # parenthesized expression
+            trailing_comma=(
+                isinstance(expression, TupleLiteral) and len(expression.elements_) == 1
+            ),
         )
 
     def to_single_line(self) -> str:
         """See superclass."""
         subform_text = self.subform.to_single_line()
+        if self.trailing_comma:
+            subform_text += ","
         if self.single_line:
             # render the brackets only when they are visible in single-line forms
             return f"{self.brackets.opening}{subform_text}{self.brackets.closing}"
@@ -378,14 +391,17 @@ class BracketedForm(ComplexForm):
         trailing_characters: int,
     ) -> list[IndentedLine]:
         """See superclass."""
+        subform_lines = self.subform.to_lines(
+            config=config,
+            indent=indent + 1,
+            leading_characters=0,
+            trailing_characters=1 if self.trailing_comma else 0,
+        )
+        if self.trailing_comma:
+            subform_lines[-1] = subform_lines[-1].append(",")
         return [
             IndentedLine(indent=indent, text=self.brackets.opening),
-            *self.subform.to_lines(
-                config=config,
-                indent=indent + 1,
-                leading_characters=0,
-                trailing_characters=0,
-            ),
+            *subform_lines,
             IndentedLine(indent=indent, text=self.brackets.closing),
         ]
 

@@ -158,6 +158,10 @@ def test_expression() -> None:
         (ListLiteral(), "[]"),
         (SetLiteral(1), "{1}"),
         (TupleLiteral(), "()"),
+        (TupleLiteral(lit_5), "(5,)"),
+        (TupleLiteral(TupleLiteral(lit_5)), "((5,),)"),
+        (TupleLiteral(TupleLiteral(lit_5, lit_abc)), "((5, 'abc'),)"),
+        (ListLiteral(TupleLiteral(lit_5)), "[(5,)]"),
         (DictLiteral(), "{}"),
         (Id.xx.isalpha(), "xx.isalpha()"),
         (Id.xx[:], "xx[:]"),
@@ -179,6 +183,34 @@ def test_expression() -> None:
     ):
         # Set literals must have at least one element
         SetLiteral()
+
+
+def test_expression_single_element_tuple() -> None:
+    """
+    Test that a tuple with a single element is rendered with a trailing comma.
+
+    Without the comma, the result would be a parenthesized expression instead of a
+    tuple, both in single-line and in multi-line output.
+    """
+    single_line = PythonExpressionFormatter(single_line=True)
+    multi_line = PythonExpressionFormatter(max_width=6)
+
+    expression = make_expression((1,))
+    assert single_line.to_text(expression) == "(1,)"
+    assert multi_line.to_text(expression) == "(1,)"
+
+    expression = make_expression(("abcdef",))
+    assert single_line.to_text(expression) == "('abcdef',)"
+    assert multi_line.to_text(expression) == "(\n    'abcdef',\n)"
+
+    expression = make_expression(((1,),))
+    assert single_line.to_text(expression) == "((1,),)"
+    assert multi_line.to_text(expression) == "(\n    (\n        1,\n    ),\n)"
+
+    # the rendered text evaluates to the original value
+    for value in [(1,), ("abcdef",), ((1,),), ((1, 2),), ([(3,)],)]:
+        for formatter in (single_line, multi_line):
+            assert eval(formatter.to_text(make_expression(value))) == value  # noqa: S307
 
 
 def test_expression_setting() -> None:

@@ -50,6 +50,10 @@ Python |nbsp| 3.11.
   (:class:`str`, :class:`int`, :class:`int` and :class:`int`, respectively).
   Previously, their element types were ignored, so ``issubclass_generic(str,
   Sequence[int])`` returned ``True``; it now returns ``False``
+- FIX: the Python expression formatter now renders a tuple with a single element with
+  a trailing comma, e.g., ``(1,)`` instead of ``(1)``, so that the output is a tuple
+  rather than a parenthesized expression; this also affects ``make_expression((1,))``
+  and :class:`.TupleWithExpressionRepr`
 - API: invalid arguments and invalid object states now raise descriptive exceptions
   instead of failing an ``assert`` statement, so they are also detected when Python
   runs with optimizations enabled (``-O``):
