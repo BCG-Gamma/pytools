@@ -33,6 +33,17 @@ Python |nbsp| 3.11.
   single mangled class reference
 - FIX: the Sphinx extension now restores the original names of private (``__x``)
   method arguments in classes whose names start with an underscore
+- FIX: :func:`.issubclass_generic` and :func:`.isinstance_generic` now compare the
+  type arguments of built-in containers (``list``, ``tuple``, ``set``, ``frozenset``,
+  ``dict``) with those of the abstract base classes in :mod:`collections.abc`.
+  Previously, the type arguments were ignored, so ``list[int]`` was accepted as a
+  subclass of ``Iterable[str]``; such checks now return ``False``.
+  Likewise, :func:`.get_generic_instance` now returns the generic instances of these
+  abstract bases for built-in containers, e.g., ``Iterable[int]`` for ``list[int]``
+  instead of an empty list.
+  Note that built-in containers without type arguments count as containers of ``Any``,
+  so ``issubclass_generic(list, Iterable[int])`` is now ``False``, consistent with
+  user-defined generic classes
 - API: invalid arguments and invalid object states now raise descriptive exceptions
   instead of failing an ``assert`` statement, so they are also detected when Python
   runs with optimizations enabled (``-O``):

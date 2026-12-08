@@ -6,8 +6,10 @@ Implementation of unions.
 
 from __future__ import annotations
 
+import functools
 import itertools
 import logging
+import operator
 import typing
 from collections.abc import (
     AsyncGenerator,
@@ -22,6 +24,9 @@ from collections.abc import (
     Iterator,
     KeysView,
     Mapping,
+    MutableMapping,
+    MutableSequence,
+    MutableSet,
     Reversible,
     Sequence,
     ValuesView,
@@ -77,9 +82,30 @@ T = TypeVar("T")
 # Constants
 #
 
-_SPECIAL_GENERIC_BASES: dict[type, type] = {
-    Iterator: Iterable,
-    AsyncIterator: AsyncIterable,
+#: The generic bases of classes in which they are not declared as generic bases, i.e.,
+#: built-in containers (which are only registered as subclasses of the abstract base
+#: classes in :mod:`collections.abc`) and the abstract base classes themselves.
+#: Each generic base is given with the indices of the type arguments of the derived
+#: class that it receives; missing type arguments are replaced by ``Any``.
+_SPECIAL_GENERIC_BASES: dict[type, tuple[tuple[type, tuple[int, ...]], ...]] = {
+    # built-in containers
+    list: ((MutableSequence, (0,)),),
+    # the type argument of a tuple is the (union of the) types of its elements
+    tuple: ((Sequence, (0,)),),
+    set: ((MutableSet, (0,)),),
+    frozenset: ((AbstractSet, (0,)),),
+    dict: ((MutableMapping, (0, 1)),),
+    # abstract base classes
+    Iterator: ((Iterable, (0,)),),
+    AsyncIterator: ((AsyncIterable, (0,)),),
+    Reversible: ((Iterable, (0,)),),
+    Collection: ((Iterable, (0,)), (Container, (0,))),
+    Sequence: ((Reversible, (0,)), (Collection, (0,))),
+    MutableSequence: ((Sequence, (0,)),),
+    AbstractSet: ((Collection, (0,)),),
+    MutableSet: ((AbstractSet, (0,)),),
+    Mapping: ((Collection, (0,)),),
+    MutableMapping: ((Mapping, (0, 1)),),
 }
 
 
@@ -296,14 +322,26 @@ def _walk_bases(
             ti.get_parameters(origin), get_args(subclass), strict=False
         )
     }
-    # Get bases, substituting original bases where available
-    for base_ in origin.__bases__:
+    # Get bases, substituting original bases where available; include generic bases
+    # that are not actual bases, e.g., the abstract bases of built-in containers
+    for base_ in dict.fromkeys((*origin.__bases__, *base_to_orig)):
         if base_ is not Generic:
             yield from _walk_bases(
                 subclass=base_to_orig.get(base_, base_),
                 base=base,
                 bindings=base_bindings,
             )
+
+
+def _get_special_case_args(origin: type, args: tuple[Any, ...]) -> tuple[Any, ...]:
+    # Get the type arguments that a special case passes on to its generic bases
+    if origin is tuple and args:
+        if args[-1] is Ellipsis:
+            # a tuple of variable length has a single element type
+            return args[:1]
+        # a tuple of fixed length is a sequence of the union of its element types
+        return (functools.reduce(operator.or_, args),)
+    return args
 
 
 def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
@@ -333,13 +371,16 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
         # The typing_inspect implementation returned generic bases; return these
         return generic_bases
 
-    special_generic_base: type | None = _SPECIAL_GENERIC_BASES.get(origin)
-    if special_generic_base is not None:
-        # Inherit generic arguments from the generic base for an identified special case
-        return (
-            special_generic_base[  # type: ignore[index]
-                typing.get_args(generic_instance)
-            ],
+    special_generic_bases = _SPECIAL_GENERIC_BASES.get(origin)
+    if special_generic_bases is not None:
+        # Inherit generic arguments from the generic bases for an identified special
+        # case
+        args = _get_special_case_args(origin, typing.get_args(generic_instance))
+        return tuple(
+            special_base[
+                tuple(args[i] if i < len(args) else Any for i in arg_indices)  # type: ignore[index]
+            ]
+            for special_base, arg_indices in special_generic_bases
         )
 
     # The origin is not a generic alias
