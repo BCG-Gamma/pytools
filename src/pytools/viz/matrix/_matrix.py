@@ -106,6 +106,14 @@ def _column_tick_params(column_names: npt.NDArray[Any] | None) -> dict[str, Any]
     return {}
 
 
+def _value_range(values: npt.NDArray[Any]) -> tuple[float, float] | None:
+    # get the minimum and maximum of the defined values, or None if there are none
+    defined_values = values[~np.isnan(values)]
+    if defined_values.size == 0:
+        return None
+    return float(defined_values.min()), float(defined_values.max())
+
+
 def _grid_visible_kwarg(*, value: bool) -> dict[str, bool]:
     if IS_MATPLOTLIB_3_5_OR_LATER:
         return {"visible": value}
@@ -124,6 +132,8 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
 
     Numerical values of matrix cells are rendered as colors from a color map,
     with a color bar attached as a legend.
+    Unless a color normalization is specified, the colors are scaled linearly to the
+    range of the defined matrix values.
 
     Matrix cells will be annotated with their values if a *cell format* is specified.
     Cell formats can be defined in different ways:
@@ -193,6 +203,9 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
 
         self.cell_formatter = cell_formatter
         self.nan_substitute = 0.0 if nan_substitute is None else nan_substitute
+
+        # if no normalization is specified, we scale the colors to the data
+        self._scale_colors_to_data = colormap_normalize is None
 
     __init__.__doc__ = cast("str", ColorbarMatplotStyle.__init__.__doc__) + cast(
         "str", __init__.__doc__
@@ -364,9 +377,18 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         title: str,
         name_labels: tuple[str | None, str | None] = (None, None),
         weight_label: str | None = None,
+        value_range: tuple[float, float] | None = None,
         **kwargs: Any,
     ) -> None:
         """See superclass."""
+        # Scale the colors to the range of the data unless a normalization was
+        # specified. This must happen before the superclass creates the color bar,
+        # which would otherwise set the limits to the defaults 0 and 1.
+        if self._scale_colors_to_data and value_range is not None:
+            self.colormap_normalize = Normalize(
+                vmin=value_range[0], vmax=value_range[1]
+            )
+
         super().start_drawing(
             title=title,
             name_labels=name_labels,
@@ -464,11 +486,16 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
         title: str,
         name_labels: tuple[str | None, str | None] = (None, None),
         weight_label: str | None = None,
+        value_range: tuple[float, float] | None = None,
         **kwargs: Any,
     ) -> None:
         """See superclass."""
         super().start_drawing(
-            title=title, name_labels=name_labels, weight_label=weight_label, **kwargs
+            title=title,
+            name_labels=name_labels,
+            weight_label=weight_label,
+            value_range=value_range,
+            **kwargs,
         )
 
         for i, dim_name in enumerate(("rows", "columns")):
@@ -569,6 +596,7 @@ class MatrixDrawer(Drawer[Matrix[Any], MatrixStyle]):
         return dict(
             name_labels=data.name_labels,
             weight_label=data.value_label,
+            value_range=_value_range(data.values),
             **super().get_style_kwargs(data=data),
         )
 

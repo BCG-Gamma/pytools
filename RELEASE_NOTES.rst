@@ -54,6 +54,14 @@ Python |nbsp| 3.11.
   a trailing comma, e.g., ``(1,)`` instead of ``(1)``, so that the output is a tuple
   rather than a parenthesized expression; this also affects ``make_expression((1,))``
   and :class:`.TupleWithExpressionRepr`
+- FIX: :class:`.MatrixMatplotStyle` now scales the colors to the range of the matrix
+  values if no ``colormap_normalize`` is specified; previously, the limits of the
+  default ``Normalize`` object were set to 0 and 1 by the color bar, so all values
+  above 1 were drawn in the same color; a specified ``colormap_normalize`` is used as
+  it is
+- API: :meth:`.MatrixStyle.start_drawing` accepts a new optional argument
+  ``value_range``, which :class:`.MatrixDrawer` sets to the minimum and maximum of the
+  defined matrix values
 - API: invalid arguments and invalid object states now raise descriptive exceptions
   instead of failing an ``assert`` statement, so they are also detected when Python
   runs with optimizations enabled (``-O``):

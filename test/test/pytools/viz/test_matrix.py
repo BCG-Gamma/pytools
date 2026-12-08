@@ -21,7 +21,11 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import FixedLocator, NullLocator
 
 from pytools.data import Matrix
-from pytools.viz.matrix import MatrixDrawer, MatrixMatplotStyle
+from pytools.viz.matrix import (
+    MatrixDrawer,
+    MatrixMatplotStyle,
+    PercentageMatrixMatplotStyle,
+)
 
 #: A matrix of 2 rows and 3 columns, with one undefined cell.
 VALUES = np.array([[1.0, np.nan, 3.0], [4.0, 5.0, 6.0]])
@@ -263,3 +267,87 @@ def test_matrix_grid() -> None:
         assert not minor_tick.tick1line.get_visible()
 
         assert not axis.get_major_ticks()[0].gridline.get_visible()
+
+
+def _draw_default(
+    values: npt.NDArray[Any], style: MatrixMatplotStyle | None = None
+) -> tuple[MatrixMatplotStyle, Axes]:
+    # draw a matrix with a style that does not specify the color normalization
+    _, ax = plt.subplots()
+    if style is None:
+        style = MatrixMatplotStyle(ax=ax)
+    MatrixDrawer(style=style).draw(data=Matrix(values), title="Test")
+    return style, style.ax
+
+
+def test_matrix_colors_are_scaled_to_the_data() -> None:
+    """
+    Test that the colors are scaled to the range of the data by default.
+
+    The smallest value gets the lowest color of the color map, the largest value gets
+    the highest, and the color bar shows the same range. Undefined cells do not
+    contribute to the range.
+    """
+    style, ax = _draw_default(VALUES)
+
+    norm = style.colormap_normalize
+    assert (norm.vmin, norm.vmax) == (1.0, 6.0)
+    assert style.colorbar is not None
+    assert style.colorbar.ax.get_ylim() == (1.0, 6.0)
+
+    colormap = style.colors.colormap
+    cells = _cells(ax)
+    # cells are listed column by column, so the cell at (row 0, column 0) is first
+    # and the cell at (row 1, column 2) is last
+    assert np.allclose(cells[0].get_facecolor(), colormap(0.0))
+    assert np.allclose(cells[-1].get_facecolor(), colormap(1.0))
+
+    # all defined cells have different colors
+    colors = {tuple(cell.get_facecolor()) for cell in cells if not cell.get_hatch()}
+    assert len(colors) == 5
+
+
+def test_matrix_colors_specified_normalization() -> None:
+    """
+    Test that a specified color normalization is used as it is.
+
+    The normalization object is neither replaced nor modified, even if it does not
+    specify limits. This includes the percentage style, which always scales from zero
+    to one.
+    """
+    _, ax = plt.subplots()
+    norm = Normalize(vmin=0.0, vmax=10.0)
+    style = MatrixMatplotStyle(ax=ax, colormap_normalize=norm)
+    _draw_default(VALUES, style)
+    assert style.colormap_normalize is norm
+    assert (norm.vmin, norm.vmax) == (0.0, 10.0)
+
+    _, ax = plt.subplots()
+    norm = Normalize()
+    style = MatrixMatplotStyle(ax=ax, colormap_normalize=norm)
+    _draw_default(VALUES, style)
+    assert style.colormap_normalize is norm
+
+    _, ax = plt.subplots()
+    style = PercentageMatrixMatplotStyle(ax=ax)
+    _draw_default(np.array([[0.1, 0.2], [0.3, 0.9]]), style)
+    assert (style.colormap_normalize.vmin, style.colormap_normalize.vmax) == (0, 1)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        np.full((2, 2), 3.0),
+        np.full((2, 2), np.nan),
+        np.array([[1, 2], [3, 4]]),
+    ],
+)
+def test_matrix_colors_degenerate_data(values: npt.NDArray[Any]) -> None:
+    """
+    Test that matrices without a range of values can be drawn.
+
+    This includes matrices with constant values, with only undefined values, and with
+    integer values.
+    """
+    _, ax = _draw_default(values)
+    assert len(_cells(ax)) == 4
