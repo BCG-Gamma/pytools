@@ -19,7 +19,6 @@ from matplotlib.colorbar import ColorbarBase, make_axes
 from matplotlib.colors import Normalize
 from matplotlib.font_manager import fontManager
 from matplotlib.ticker import Formatter
-from packaging.version import Version
 
 from ._viz import ColoredStyle
 from .color import MatplotColorScheme, RgbaColor
@@ -39,9 +38,6 @@ __all__ = [
     "MatplotStyle",
 ]
 
-
-__matplotlib_version__ = Version(mpl.__version__)
-__matplotlib_3_6__ = Version("3.6")
 
 #
 # Ensure all symbols introduced below are included in __all__
@@ -137,11 +133,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
 
         :return: the renderer
         """
-        renderer: RendererBase | None
-        if __matplotlib_version__ < __matplotlib_3_6__:
-            renderer = self.ax.get_renderer_cache()
-        else:
-            renderer = self.ax.figure.canvas.get_renderer()
+        renderer: RendererBase | None = self.ax.figure.canvas.get_renderer()
 
         if renderer is not None:
             return renderer
