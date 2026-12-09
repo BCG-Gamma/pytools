@@ -578,6 +578,7 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
             # we cannot determine docstrings for attributes, as the object represents
             # the value of the attribute, and not the attribute itself
             mod_obj_attr = name.rsplit(".", 2)
+            # a name of the form module.object.attribute has three parts
             if len(mod_obj_attr) == 3:  # noqa: PLR2004
                 mod_name, obj_name, _ = mod_obj_attr
                 obj = getattr(importlib.import_module(mod_name), obj_name)
@@ -1300,6 +1301,7 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
                 raise
 
 
+# config is part of the signature required by the typehints_formatter option
 def format_type_alias(annotation: object, config: object) -> str | None:  # noqa: ARG001
     """
     Format an exported type alias as a cross-reference to its documentation.
@@ -1450,6 +1452,7 @@ def _substitute_generic_type_arguments(
 
     if type_args:
         if isinstance(type_expression, UnionType):
+            # typing.Union is needed to rebuild the union with substituted arguments
             type_expression = Union[type_args[0], type_args[1]]  # noqa: UP007
         return _copy_generic_type_with_arguments(
             type_expression=type_expression,

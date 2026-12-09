@@ -204,6 +204,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
 
         if (
             isinstance(size, tuple)
+            # a size is a (rows, columns) pair
             and len(size) == 2  # noqa: PLR2004
             and all((x is None or isinstance(x, (int, float))) for x in size)
         ):
@@ -280,6 +281,7 @@ def _validate_values(values: object) -> None:
             f"but got a {type(values).__name__}"
         )
         raise TypeError(msg)
+    # a matrix is two-dimensional
     if values.ndim != 2:  # noqa: PLR2004
         msg = (
             "arg values expected to be a 2d numpy array, "
@@ -295,6 +297,7 @@ def _validate_pair_arg(arg: object, arg_name: str) -> None:
     if not isinstance(arg, tuple):
         msg = f"arg {arg_name} expected to be tuple, but got a {type(arg).__name__}"
         raise TypeError(msg)
+    # the argument is a pair, e.g., (rows, columns)
     if len(arg) != 2:  # noqa: PLR2004
         msg = (
             f"optional arg {arg_name} expected to be 2-tuple, "

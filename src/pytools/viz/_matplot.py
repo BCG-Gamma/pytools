@@ -191,6 +191,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
             pass
 
         ax.figure.set_facecolor(bg_color)
+        # see the comment above: the background is stored on the figure
         ax.figure.__pytools_viz_background = bg_color  # noqa: SLF001
 
     def finalize_drawing(self, **kwargs: Any) -> None:

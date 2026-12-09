@@ -845,6 +845,7 @@ def run_make() -> None:
     """
     # noinspection PyBroadException
     try:
+        # the command line holds the script name, the project, and the build system
         if len(sys.argv) < 3:  # noqa: PLR2004
             print_usage()
             sys.exit(1)
@@ -852,6 +853,7 @@ def run_make() -> None:
         project = sys.argv[1]
         build_system = sys.argv[2]
 
+        # the dependency type is an optional fourth element of the command line
         dependency_type = sys.argv[3] if len(sys.argv) > 3 else DEP_DEFAULT  # noqa: PLR2004
 
         # sanitize input

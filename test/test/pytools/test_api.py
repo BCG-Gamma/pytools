@@ -68,6 +68,7 @@ def test_subsdoc() -> None:
     class _A:
         @subsdoc(pattern=r"a(\d)c", replacement=r"A\1C")
         def f(self) -> None:
+            # the docstring is test input for subsdoc, not prose
             """a5c aac a3c"""  # noqa: D415
 
     assert _A.f.__doc__ == "A5C aac A3C"
@@ -273,6 +274,7 @@ def test_all_tracker() -> None:
     assert tracker.is_tracked("A", A)
     assert tracker.is_tracked("B", B)
     assert not tracker.is_tracked("_C", _C)
+    # typing.Union is the expected form of the evaluated alias
     assert mock_globals["MyTypeAlias"] == Union[str, int]  # noqa: UP007
 
     # test with defaults, with constant declaration

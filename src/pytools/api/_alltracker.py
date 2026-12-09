@@ -457,6 +457,7 @@ __tracker = AllTracker(globals())
 # SLF001: the tracker is a module-level helper of this module, and the symbols defined
 # above are not imports, so the module adjusts the tracker's record of imports directly
 __tracker._imported.remove(AllTracker.__name__)  # noqa: SLF001
+# the tracker is private to this module, as documented above
 __tracker._imported.remove(public_module_prefix.__name__)  # noqa: SLF001
 
 

@@ -317,7 +317,9 @@ ColorScheme._SUPPORTED_COLORS = {  # noqa: SLF001
     and (
         k
         not in {
+            # the class setup above runs at module level, so it accesses private members
             ColorScheme._COLOR_FOREGROUND,  # noqa: SLF001
+            # see above
             ColorScheme._COLOR_BACKGROUND,  # noqa: SLF001
         }
     )
@@ -327,6 +329,7 @@ ColorScheme._SUPPORTED_COLORS = {  # noqa: SLF001
 ColorScheme.__init__.__doc__ = ColorScheme.__init__.__doc__.replace(  # type: ignore[union-attr]
     "%COLORS%",
     ", ".join(
+        # see above: private members are accessed at module level
         sorted(f"``{code}``" for code in ColorScheme._SUPPORTED_COLORS)  # noqa: SLF001
     ),
 )

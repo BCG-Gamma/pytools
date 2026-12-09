@@ -52,7 +52,7 @@ class MissingClassMeta(type):
         except ImportError:
             class SomeClass(metaclass=MissingClassMeta, module="some_module"):
                 \"""Placeholder class for the missing ``SomeClass``.\"""
-    """  # noqa: D300
+    """  # noqa: D300 (the examples contain escaped triple quotes)
 
     def __init__(
         cls,
@@ -75,9 +75,12 @@ class MissingClassMeta(type):
     def __new__(
         cls,
         name: str,
+        # bases, namespace and module are unused here; see the comment in the body
         bases: tuple[type, ...],  # noqa: ARG004
+        # see above
         namespace: dict[str, Any],  # noqa: ARG004
         *,
+        # see above
         module: str,  # noqa: ARG004
     ) -> MissingClassMeta:
         # type.__call__ passes the same arguments to __new__ and __init__, so the

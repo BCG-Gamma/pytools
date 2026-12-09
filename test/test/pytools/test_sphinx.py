@@ -55,12 +55,14 @@ class A(Generic[T, U]):
         Use class type variables in a parameter and in the return type.
         """
 
+    # the self type variable is the subject of the test; PYI019 recommends Self
     def g(self: S) -> S | None:  # noqa: PYI019
         """
         Return an optional instance of the (type-variable typed) class of ``self``.
         """
 
     @classmethod
+    # the cls type variable is the subject of the test; PYI019 recommends Self
     def h(cls: type[S]) -> S:  # noqa: PYI019
         """
         Create an instance of the (type-variable typed) class of ``cls``.
@@ -141,6 +143,7 @@ def test_resolve_generic_class_parameters() -> None:
 
     assert A.f.__annotations__ == {"self": A, "x": type_t, "return": U}
     resolve_type_variables.process(app=sphinx, obj=A.g, bound_method=False)
+    # typing.Optional is used deliberately: the annotation is the expected result
     assert A.g.__annotations__ == {"self": A, "return": typing.Optional[A]}  # noqa: UP045
 
     resolve_type_variables.process(app=sphinx, obj=A.h, bound_method=False)
@@ -154,6 +157,7 @@ def test_resolve_generic_class_parameters() -> None:
     assert A.f.__annotations__ == {"self": B, "x": type_u, "return": int}
     resolve_type_variables.process(app=sphinx, obj=B.g, bound_method=False)
     assert B.g is A.g
+    # typing.Optional is used deliberately: the annotation is the expected result
     assert A.g.__annotations__ == {"self": B, "return": typing.Optional[B]}  # noqa: UP045
     resolve_type_variables.process(app=sphinx, obj=B.h, bound_method=False)
     assert B.h is not A.h
@@ -379,6 +383,7 @@ def _class_name_with_generics(
     # the rendering is only reachable through the public interface for real base
     # classes, so we test the private method directly to cover arbitrary expressions
     add_inheritance = AddInheritance(collapsible_submodules or {})
+    # see the comment above: the private method is tested directly
     return add_inheritance._class_name_with_generics(type_expression)  # noqa: SLF001
 
 
@@ -421,6 +426,7 @@ def _class_name_with_generics(
             ":obj:`~types.UnionType` [:class:`int`, :class:`str`]",
         ),
         (
+            # typing.Optional is the type expression under test, not a style choice
             typing.Optional[int],  # noqa: UP045
             ":obj:`~typing.Union` [:class:`int`, :class:`NoneType`]",
         ),
@@ -441,6 +447,7 @@ def _class_name_with_generics(
             collections.abc.Callable[..., str],
             ":obj:`~collections.abc.Callable` [:class:`Ellipsis`, :class:`str`]",
         ),
+        # typing.List is the type expression under test, not a style choice
         (typing.List[int], ":obj:`~typing.list` [:class:`int`]"),  # noqa: UP006
     ],
 )
@@ -470,6 +477,7 @@ def test_class_name_with_generics_evaluated_forward_reference() -> None:
     Test that an evaluated forward reference is rendered as the class it refers to.
     """
 
+    # typing.List is the type expression under test, not a style choice
     def func(x: typing.List["Container[Any, Any]"]) -> None:  # noqa: UP006
         pass
 
@@ -504,6 +512,7 @@ def test_rename_private_arguments() -> None:
     """
 
     class Mangled:
+        # the double underscore is the subject of the test (name mangling)
         def method(self, __x: int, y: str) -> int:  # noqa: PYI063
             __tmp = __x + len(y)
             return __tmp * 2
@@ -551,6 +560,7 @@ def test_rename_private_arguments_bound_method() -> None:
     """
 
     class Bound:
+        # the double underscore is the subject of the test (name mangling)
         def method(self, __x: int) -> int:  # noqa: PYI063
             return __x
 
@@ -596,6 +606,7 @@ def test_rename_private_arguments_private_class() -> None:
     """
 
     class _Private:
+        # the double underscore is the subject of the test (name mangling)
         def method(self, __x: int) -> int:  # noqa: PYI063
             return __x
 
@@ -610,7 +621,9 @@ def test_rename_private_arguments_underscore_class() -> None:
     Python does not mangle names in such a class, so ``_x`` is not a private name.
     """
 
+    # a class named only of underscores is not mangled; that is the subject of the test
     class __:  # noqa: N801
+        # an argument name of underscores only is not a private name either
         def method(self, _____x: int) -> int:  # noqa: PYI063
             return _____x
 

@@ -188,6 +188,7 @@ class BinaryOperation(InfixExpression, Operation):
             msg = f"arg operator={operator} must be an BinaryOperator"
             raise TypeError(msg)
 
+        # a binary operation needs at least two operands
         if len(operands) < 2:  # noqa: PLR2004
             msg = "operation requires at least two operands"
             raise ValueError(msg)
@@ -243,6 +244,7 @@ class BinaryOperation(InfixExpression, Operation):
                 # the operand is a BinaryOperation too, so this accesses a private
                 # method of the same class
                 return (
+                    # see the comment above: the operand is a BinaryOperation
                     *first_operand._flattened_operands(),  # noqa: SLF001
                     *operands[1:],
                 )

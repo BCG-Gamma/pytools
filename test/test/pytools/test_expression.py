@@ -210,6 +210,7 @@ def test_expression_single_element_tuple() -> None:
     # the rendered text evaluates to the original value
     for value in [(1,), ("abcdef",), ((1,),), ((1, 2),), ([(3,)],)]:
         for formatter in (single_line, multi_line):
+            # eval is the point of the test; the input is a literal defined in the test
             assert eval(formatter.to_text(make_expression(value))) == value  # noqa: S307
 
 
@@ -234,10 +235,12 @@ def test_expression_setting() -> None:
 
     # we do not get an Attr expression for names with leading "_"
     with pytest.raises(AttributeError):
+        # the test checks the behavior of private names
         x._private_a(3)  # noqa: SLF001
 
     # ... but we can assign private fields to the expression
     x._private_b = 3  # noqa: SLF001
+    # see above
     assert x._private_b == 3  # noqa: SLF001
 
     # we cannot assign values to public fields

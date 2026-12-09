@@ -268,6 +268,7 @@ def _named_color_from_args(
     if args and isinstance(args[0], str):
         if len(args) == 1:
             return args[0], alpha
+        # the (name, alpha) form has two positional arguments
         if len(args) == 2 and alpha is None:  # noqa: PLR2004
             return args
     return c, alpha

@@ -582,6 +582,7 @@ def get_versions() -> Versions:
         pkg_version.parse(s)
         for s in (
             subprocess.run(
+                # git is looked up on the PATH; there is no portable absolute path to it
                 args=["git", "tag", "-l", "*.*.*"],  # noqa: S607
                 check=True,
                 stdout=subprocess.PIPE,
@@ -610,12 +611,17 @@ def get_versions() -> Versions:
     return Versions(minor_versions)
 
 
+# the command line holds the script name and at least one make command
+MIN_ARGS = 2
+
+
 def make() -> None:
     """
     Run this make script with the given arguments.
     """
-    if len(sys.argv) < 2:  # noqa: PLR2004
+    if len(sys.argv) < MIN_ARGS:
         print_usage()
+        sys.exit(1)
 
     commands_passed = sys.argv[1:]
 

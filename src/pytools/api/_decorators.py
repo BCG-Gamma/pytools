@@ -67,7 +67,7 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
     :param match: the exact text a docstring has to match in order to be replaced
         by the parent's docstring
     :return: the parameterized decorator
-    """  # noqa: D300
+    """  # noqa: D300 (the examples contain escaped triple quotes)
 
     def _inheritdoc_inner(_cls: T_Type) -> T_Type:
         if not type(_cls):

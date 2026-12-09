@@ -213,6 +213,7 @@ def test_issubclass_generic() -> None:
     assert issubclass_generic(int | float, float | int)
     assert issubclass_generic(
         int | float,
+        # typing.Union is the form under test, not a style choice
         typing.Union[float | int],  # noqa: UP007
     )
 
