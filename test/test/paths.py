@@ -1,3 +1,9 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
+"""
+Relative paths of the folders the tests use for data and configuration.
+"""
+
 import logging
 
 log = logging.getLogger(__name__)

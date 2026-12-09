@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of sphinx module.
 """
@@ -75,7 +77,6 @@ class SphinxCallback(metaclass=ABCMeta):
 
         :return: name of the event
         """
-        pass
 
     @property
     def app(self) -> Sphinx | None:
@@ -107,9 +108,9 @@ class SphinxCallback(metaclass=ABCMeta):
         :return: a listener ID that can be used as an argument to
             :meth:`~sphinx.application.Sphinx.disconnect`.
         """
-
         if self._app is not None:
-            raise RuntimeError("already connected to a Sphinx application")
+            msg = "already connected to a Sphinx application"
+            raise RuntimeError(msg)
 
         listener_id: int
 
@@ -129,9 +130,9 @@ class SphinxCallback(metaclass=ABCMeta):
         """
         Disconnect this callback from its Sphinx application.
         """
-
         if self._app is None:
-            raise RuntimeError("not connected to a Sphinx application")
+            msg = "not connected to a Sphinx application"
+            raise RuntimeError(msg)
 
         self._app.disconnect(self._listener_id)
         self._app = None
@@ -141,14 +142,15 @@ class SphinxCallback(metaclass=ABCMeta):
 # noinspection SpellCheckingInspection
 class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
     """
-    Callback for low-level processing of objects in the document tree being built by
-    Sphinx.
+    Callback for low-level processing of objects in the document tree.
+
+    The document tree is being built by Sphinx.
     """
 
     @property
     def event(self) -> str:
         """
-        ``"object-description-transform"``
+        The name of the Sphinx event, ``"object-description-transform"``.
         """
         return "object-description-transform"
 
@@ -158,7 +160,7 @@ class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
         app: Sphinx,
         domain: str,
         objtype: str,
-        contentnode: Any,
+        contentnode: object,
     ) -> None:
         """
         Process content of objects after their object description directive has run.
@@ -168,21 +170,21 @@ class ObjectDescriptionTransform(SphinxCallback, metaclass=ABCMeta):
         :param objtype: type of the object description
         :param contentnode: content for the object; can be modified in-place
         """
-        pass
 
     def __call__(
         self,
         app: Sphinx,
         domain: str,
         objtype: str,
-        contentnode: Any,
+        contentnode: object,
     ) -> None:
         try:
             self.process(
                 app=app, domain=domain, objtype=objtype, contentnode=contentnode
             )
-        except Exception as e:
-            log.error(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -194,7 +196,7 @@ class AutodocProcessDocstring(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``"autodoc-process-docstring"``
+        The name of the Sphinx event, ``"autodoc-process-docstring"``.
         """
         return "autodoc-process-docstring"
 
@@ -222,7 +224,6 @@ class AutodocProcessDocstring(SphinxCallback, metaclass=ABCMeta):
             the auto directive
         :param lines: the lines of the docstring
         """
-        pass
 
     def __call__(
         self,
@@ -237,8 +238,9 @@ class AutodocProcessDocstring(SphinxCallback, metaclass=ABCMeta):
             self.process(
                 app=app, what=what, name=name, obj=obj, options=options, lines=lines
             )
-        except Exception as e:
-            log.error(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -250,12 +252,12 @@ class AutodocBeforeProcessSignature(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``"autodoc-before-process-signature"``
+        The name of the Sphinx event, ``"autodoc-before-process-signature"``.
         """
         return "autodoc-before-process-signature"
 
     @abstractmethod
-    def process(self, app: Sphinx, obj: Any, bound_method: bool) -> None:
+    def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
         """
         Process an event.
 
@@ -263,15 +265,15 @@ class AutodocBeforeProcessSignature(SphinxCallback, metaclass=ABCMeta):
         :param obj: the object itself
         :param bound_method: indicates an object is bound method or not
         """
-        pass
 
     def __call__(
         self, app: Sphinx, obj: object, bound_method: bool
     ) -> tuple[str, str] | None:
         try:
             return self.process(app=app, obj=obj, bound_method=bound_method)
-        except Exception as e:
-            log.error(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -283,7 +285,7 @@ class AutodocProcessSignature(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``"autodoc-process-signature"``
+        The name of the Sphinx event, ``"autodoc-process-signature"``.
         """
         return "autodoc-process-signature"
 
@@ -317,7 +319,6 @@ class AutodocProcessSignature(SphinxCallback, metaclass=ABCMeta):
             `` -> <annotation>``, or ``None`` if there is no return annotation
         :return: a tuple with the revised signature and return annotation
         """
-        pass
 
     def __call__(
         self,
@@ -339,8 +340,9 @@ class AutodocProcessSignature(SphinxCallback, metaclass=ABCMeta):
                 signature=signature,
                 return_annotation=return_annotation,
             )
-        except Exception as e:
-            log.error(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -352,7 +354,7 @@ class AutodocSkipMember(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``"autodoc-skip-member"``
+        The name of the Sphinx event, ``"autodoc-skip-member"``.
         """
         return "autodoc-skip-member"
 
@@ -386,7 +388,6 @@ class AutodocSkipMember(SphinxCallback, metaclass=ABCMeta):
 
 
         """
-        pass
 
     def __call__(
         self,
@@ -401,8 +402,9 @@ class AutodocSkipMember(SphinxCallback, metaclass=ABCMeta):
             return self.process(
                 app=app, what=what, name=name, obj=obj, skip=skip, options=options
             )
-        except Exception as e:
-            log.error(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 
@@ -414,7 +416,7 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
     @property
     def event(self) -> str:
         """
-        ``autodoc-process-bases``
+        The name of the Sphinx event, ``autodoc-process-bases``.
         """
         return "autodoc-process-bases"
 
@@ -435,15 +437,15 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
         :param bases: list of classes that the event handler can modify in place to
             change what Sphinx puts into the output
         """
-        pass
 
     def __call__(
         self, app: Sphinx, name: str, obj: object, options: object, bases: list[type]
     ) -> None:
         try:
             self.process(app=app, name=name, obj=obj, options=options, bases=bases)
-        except Exception as e:
-            log.error(repr(e))
+        except Exception:
+            # the traceback is logged along with the message
+            log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
 
 

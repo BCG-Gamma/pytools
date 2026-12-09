@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of introspection functions.
 """
@@ -15,10 +17,11 @@ __all__ = [
 
 
 def get_init_params(
-    obj: Any, ignore_default: bool = True, ignore_missing: bool = False
+    obj: object, *, ignore_default: bool = True, ignore_missing: bool = False
 ) -> dict[str, Any]:
     """
     Get the attribute values for parameters of the ``__init__`` method of a class.
+
     Requires the class to define attributes matching the names of the ``__init__``
     parameters.
 
@@ -31,7 +34,8 @@ def get_init_params(
         ``ignore_missing`` is False
     """
     # get the signature of the __init__ method
-    init = getattr(obj, "__init__")
+    # (we deliberately access the bound method of the given instance, to exclude "self")
+    init = obj.__init__  # type: ignore[misc]
     # if this is the init method of object, skip it
     if init.__qualname__ == "object.__init__":
         return {}
@@ -51,14 +55,14 @@ def get_init_params(
         if value is _missing:
             if ignore_missing:
                 continue
-            else:
-                raise AttributeError(
-                    # We use the native __repr__ method to avoid infinite recursion
-                    # in case the object has overridden __repr__ and it calls
-                    # get_init_params
-                    f"Object {object.__repr__(obj)} has no attribute matching "
-                    f"parameter {p.name}"
-                )
+            # We use the native __repr__ method to avoid infinite recursion
+            # in case the object has overridden __repr__ and it calls
+            # get_init_params
+            msg = (
+                f"Object {object.__repr__(obj)} has no attribute matching "
+                f"parameter {p.name}"
+            )
+            raise AttributeError(msg)
         # we skip the parameter if ignore_default is True and its attribute value is
         # equal to the default value
         if not (ignore_default and p.default == value):

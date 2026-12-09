@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Data type for matrices.
 """
@@ -7,7 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 from copy import copy
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Self, TypeVar
 
 import numpy as np
 import numpy.typing as npt
@@ -46,7 +48,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Matrix(HasExpressionRepr, Generic[T_Number]):
     """
     A 2D matrix with optional names and weights for rows and columns.
@@ -75,7 +77,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
         values: npt.NDArray[T_Number],
         *,
         names: tuple[Iterable[Any] | None, Iterable[Any] | None] | None = None,
-        weights: None | (tuple[Iterable[float] | None, Iterable[float] | None]) = None,
+        weights: tuple[Iterable[float] | None, Iterable[float] | None] | None = None,
         value_label: str | None = None,
         name_labels: tuple[str | None, str | None] | None = None,
         weight_label: str | None = None,
@@ -89,86 +91,34 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
         :param value_label: the label for the value axis
         :param name_labels: the labels for the row and column axes as a pair of strings
         :param weight_label: the label for the weight axis
-        """
-        if not isinstance(values, np.ndarray):
-            raise TypeError(
-                "arg values expected to be a numpy array, "
-                f"but got a {type(values).__name__}"
-            )
-        if values.ndim != 2:
-            raise ValueError(
-                "arg values expected to be a 2d numpy array, "
-                f"but got a {values.ndim}d array"
-            )
+        """  # noqa: D205
+        _validate_values(values)
         self.values = values
 
-        args: list[tuple[Any, str]] = [
+        for arg, arg_name in (
             (names, "names"),
             (weights, "weights"),
             (name_labels, "name_labels"),
-        ]
+        ):
+            _validate_pair_arg(arg, arg_name)
 
-        for arg, arg_name in args:
-            if arg is None:
-                continue
-            if not isinstance(arg, tuple):
-                raise TypeError(
-                    f"arg {arg_name} expected to be tuple, but got a "
-                    f"{type(arg).__name__}"
-                )
-            if len(arg) != 2:
-                raise ValueError(
-                    f"optional arg {arg_name} expected to be 2-tuple, "
-                    f"but got a {len(arg)}-tuple"
-                )
-
-        def _arg_to_array(
-            axis: int, axis_arg: Iterable[Any] | None, arg_name_: str
-        ) -> npt.NDArray[Any] | None:
-            if axis_arg is None:
-                return None
-            else:
-                arr = np.asarray(axis_arg)
-                if arr.ndim != 1:
-                    raise ValueError(
-                        f"arg {arg_name_}[{axis}] must be a 1d array, but has "
-                        f"shape {arr.shape}"
-                    )
-                if arr.shape != (values.shape[axis],):
-                    raise ValueError(
-                        f"arg {arg_name_}[{axis}] must have same length as arg "
-                        f"values.shape[{axis}]={values.shape[axis]}, "
-                        f"but has length {len(arr)}"
-                    )
-                return arr
-
-        if names is None:
-            self.names = (None, None)
-        else:
-            self.names = (
-                _arg_to_array(0, names[0], "names"),
-                _arg_to_array(1, names[1], "names"),
+        self.names = (
+            (None, None)
+            if names is None
+            else (
+                _axis_array(values, 0, names[0], "names"),
+                _axis_array(values, 1, names[1], "names"),
             )
+        )
 
-        if weights is None:
-            self.weights = (None, None)
-        else:
-
-            def _ensure_positive(
-                w: npt.NDArray[np.float64] | None, axis: int
-            ) -> npt.NDArray[np.float64] | None:
-                if w is not None and (w < 0).any():
-                    raise ValueError(
-                        f"arg weights[{axis}] should be all positive, "
-                        "but contains negative weights"
-                    )
-                else:
-                    return w
-
-            self.weights = (
-                _ensure_positive(_arg_to_array(0, weights[0], "weights"), axis=0),
-                _ensure_positive(_arg_to_array(1, weights[1], "weights"), axis=1),
+        self.weights = (
+            (None, None)
+            if weights is None
+            else (
+                _ensure_positive(_axis_array(values, 0, weights[0], "weights"), axis=0),
+                _ensure_positive(_axis_array(values, 1, weights[1], "weights"), axis=1),
             )
+        )
 
         self.name_labels = (
             validate_element_types(
@@ -188,16 +138,17 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
 
     @classmethod
     def from_frame(
-        cls: type[T_Matrix],
+        cls,
         frame: pd.DataFrame,
         *,
-        weights: None | (tuple[Iterable[float] | None, Iterable[float] | None]) = None,
+        weights: tuple[Iterable[float] | None, Iterable[float] | None] | None = None,
         name_labels: tuple[str | None, str | None] | None = None,
         value_label: str | None = None,
-    ) -> T_Matrix:
+    ) -> Self:
         """
-        Create a :class:`.Matrix` from a data frame, using the indices
-        as the row and column names.
+        Create a :class:`.Matrix` from a data frame.
+
+        Uses the indices as the row and column names.
 
         :param frame: the data frame from which to create the matrix
         :param weights: the weights of the rows and columns
@@ -215,8 +166,9 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
 
     def to_frame(self) -> pd.DataFrame:
         """
-        Create a data frame from this matrix, using the row and column names as the
-        row and column indices.
+        Create a data frame from this matrix.
+
+        Uses the row and column names as the row and column indices.
 
         The resulting data frame does not include weight and label data.
 
@@ -226,7 +178,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
 
     def resize(
         self,
-        size: int | float | tuple[int | float | None, int | float | None] | None,
+        size: float | tuple[int | float | None, int | float | None] | None,
     ) -> Matrix[T_Number]:
         r"""
         Create a version of this matrix with fewer rows and/or columns.
@@ -247,20 +199,21 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
             column target sizes as a tuple (passing ``None`` to keep the current size)
         :return: a resized version of this matrix
         """
-
         if size is None or size == (None, None):
             return self
 
         if (
             isinstance(size, tuple)
-            and len(size) == 2
+            # a size is a (rows, columns) pair
+            and len(size) == 2  # noqa: PLR2004
             and all((x is None or isinstance(x, (int, float))) for x in size)
         ):
             rows, columns = size
         elif isinstance(size, (int, float)):
             rows = columns = size
         else:
-            raise ValueError(f"arg size={size!r} must be a number or a pair of numbers")
+            msg = f"arg size={size!r} must be a number or a pair of numbers"
+            raise ValueError(msg)
 
         n_rows_current, n_columns_current = self.values.shape
         weights_rows, weights_columns = self.weights
@@ -295,7 +248,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
         return resized
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return Id(type(self))(
             values=Id("…"),
             names=self.names,
@@ -304,23 +257,91 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
             weight_label=self.value_label,
         )
 
+    # matrices are mutable and compared by value, so they are not hashable
+    __hash__ = None  # type: ignore[assignment]
+
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Matrix):
             raise TypeError
-        else:
-            return (
-                np.array_equal(self.values, other.values)
-                and _arrays_equal_or_none(self.weights[0], other.weights[0])
-                and _arrays_equal_or_none(self.weights[1], other.weights[1])
-                and _arrays_equal_or_none(self.names[0], other.names[0])
-                and _arrays_equal_or_none(self.names[1], other.names[1])
-                and self.name_labels == other.name_labels
-                and self.value_label == other.value_label
-            )
+        return (
+            np.array_equal(self.values, other.values)
+            and _arrays_equal_or_none(self.weights[0], other.weights[0])
+            and _arrays_equal_or_none(self.weights[1], other.weights[1])
+            and _arrays_equal_or_none(self.names[0], other.names[0])
+            and _arrays_equal_or_none(self.names[1], other.names[1])
+            and self.name_labels == other.name_labels
+            and self.value_label == other.value_label
+        )
+
+
+def _validate_values(values: object) -> None:
+    if not isinstance(values, np.ndarray):
+        msg = (
+            "arg values expected to be a numpy array, "
+            f"but got a {type(values).__name__}"
+        )
+        raise TypeError(msg)
+    # a matrix is two-dimensional
+    if values.ndim != 2:  # noqa: PLR2004
+        msg = (
+            "arg values expected to be a 2d numpy array, "
+            f"but got a {values.ndim}d array"
+        )
+        raise ValueError(msg)
+
+
+def _validate_pair_arg(arg: object, arg_name: str) -> None:
+    # validate an optional argument that must be a pair of values
+    if arg is None:
+        return
+    if not isinstance(arg, tuple):
+        msg = f"arg {arg_name} expected to be tuple, but got a {type(arg).__name__}"
+        raise TypeError(msg)
+    # the argument is a pair, e.g., (rows, columns)
+    if len(arg) != 2:  # noqa: PLR2004
+        msg = (
+            f"optional arg {arg_name} expected to be 2-tuple, "
+            f"but got a {len(arg)}-tuple"
+        )
+        raise ValueError(msg)
+
+
+def _axis_array(
+    values: npt.NDArray[Any],
+    axis: int,
+    axis_arg: Iterable[Any] | None,
+    arg_name: str,
+) -> npt.NDArray[Any] | None:
+    # convert the names or weights of one axis to an array, and validate its shape
+    if axis_arg is None:
+        return None
+    arr = np.asarray(axis_arg)
+    if arr.ndim != 1:
+        msg = f"arg {arg_name}[{axis}] must be a 1d array, but has shape {arr.shape}"
+        raise ValueError(msg)
+    if arr.shape != (values.shape[axis],):
+        msg = (
+            f"arg {arg_name}[{axis}] must have same length as arg "
+            f"values.shape[{axis}]={values.shape[axis]}, "
+            f"but has length {len(arr)}"
+        )
+        raise ValueError(msg)
+    return arr
+
+
+def _ensure_positive(
+    w: npt.NDArray[np.float64] | None, axis: int
+) -> npt.NDArray[np.float64] | None:
+    if w is not None and (w < 0).any():
+        msg = (
+            f"arg weights[{axis}] should be all positive, but contains negative weights"
+        )
+        raise ValueError(msg)
+    return w
 
 
 def _validate_resize_arg(
-    size_new: int | float | None, size_current: int, axis_name: str
+    size_new: float | None, size_current: int, axis_name: str
 ) -> tuple[int | None, float | None]:
     def _message(error: str) -> str:
         return f"{axis_name} size {error}, but is {size_new!r}"
@@ -359,43 +380,68 @@ def _top_items_mask(
     target_n, target_ratio = target_size
 
     if target_n:
-        if current_size == target_n:
-            return np.ones(current_size, dtype=bool)
-        elif weights is None:
-            mask = np.ones(current_size, dtype=bool)
-            mask[target_n:] = False
-            return mask
+        return _top_n_items_mask(
+            weights=weights, current_size=current_size, target_n=target_n
+        )
 
-    elif not target_ratio:
-        assert target_ratio, "one of target size or target ratio is defined"
+    if target_ratio:
+        if weights is None:
+            msg = "weights are required to resize by a ratio of weights"
+            raise ValueError(msg)
+        return _top_ratio_items_mask(
+            weights=weights, current_size=current_size, target_ratio=target_ratio
+        )
 
-    assert weights is not None, "weights are defined"
-    mask = np.zeros(current_size, dtype=bool)
-    ix_weights_descending_stable = (current_size - 1) - weights[::-1].argsort(
+    msg = "one of target size or target ratio must be defined"
+    raise ValueError(msg)
+
+
+def _weights_descending_index(
+    weights: npt.NDArray[np.float64], current_size: int
+) -> npt.NDArray[np.intp]:
+    # indices of the weights in descending order of weight, in stable order
+    ix: npt.NDArray[np.intp] = (current_size - 1) - weights[::-1].argsort(
         kind="stable"
     )[::-1]
-    if target_n:
-        # pick the top n items with the highest weight
-        mask[ix_weights_descending_stable[:target_n]] = True
+    return ix
 
-    else:
-        # In descending order of item weight, pick the minimum set of items whose
-        # total weight is equal to or greater than the target weight.
-        #
-        # THe target weight is expressed as a ratio of total weight
-        # (0 < target_ratio <= 1).
 
-        weights_sorted_cumsum: npt.NDArray[np.float64] = weights[
-            ix_weights_descending_stable
-        ].cumsum()
-        mask[
-            : weights_sorted_cumsum.searchsorted(
-                weights_sorted_cumsum[-1] * target_ratio
-            )
-            + 1
-        ] = True
-        mask[ix_weights_descending_stable] = mask.copy()
+def _top_n_items_mask(
+    weights: npt.NDArray[np.float64] | None, current_size: int, target_n: int
+) -> npt.NDArray[np.bool_]:
+    if current_size == target_n:
+        return np.ones(current_size, dtype=bool)
 
+    if weights is None:
+        mask = np.ones(current_size, dtype=bool)
+        mask[target_n:] = False
+        return mask
+
+    # pick the top n items with the highest weight
+    mask = np.zeros(current_size, dtype=bool)
+    mask[_weights_descending_index(weights, current_size)[:target_n]] = True
+    return mask
+
+
+def _top_ratio_items_mask(
+    weights: npt.NDArray[np.float64], current_size: int, target_ratio: float
+) -> npt.NDArray[np.bool_]:
+    # In descending order of item weight, pick the minimum set of items whose
+    # total weight is equal to or greater than the target weight.
+    #
+    # The target weight is expressed as a ratio of total weight
+    # (0 < target_ratio <= 1).
+
+    mask = np.zeros(current_size, dtype=bool)
+    ix_weights_descending_stable = _weights_descending_index(weights, current_size)
+    weights_sorted_cumsum: npt.NDArray[np.float64] = weights[
+        ix_weights_descending_stable
+    ].cumsum()
+    mask[
+        : weights_sorted_cumsum.searchsorted(weights_sorted_cumsum[-1] * target_ratio)
+        + 1
+    ] = True
+    mask[ix_weights_descending_stable] = mask.copy()
     return mask
 
 
@@ -424,10 +470,9 @@ def _arrays_equal_or_none(
 ) -> bool:
     if a is None:
         return b is None
-    elif b is None:
+    if b is None:
         return False
-    else:
-        return np.array_equal(a, b)
+    return np.array_equal(a, b)
 
 
 __tracker.validate()

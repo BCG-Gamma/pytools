@@ -1,6 +1,9 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
-Basic tools for API development, supporting documentation, deprecation,
-and run-time validation.
+Basic tools for API development.
+
+Includes support for documentation, deprecation, and run-time validation.
 """
 
 from ._all import *

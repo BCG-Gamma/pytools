@@ -1,12 +1,13 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of introspection functions.
 """
 
 import logging
 from collections.abc import Collection
-from typing import Any
 
-from ..api import get_init_params
+from pytools.api import get_init_params
 from pytools.expression import Expression
 from pytools.expression.atomic import Id
 
@@ -18,7 +19,7 @@ __all__ = [
 
 
 def expression_from_init_params(
-    obj: Any,
+    obj: object,
     *,
     ignore_null: bool = False,
     ignore_empty: bool = False,
@@ -27,6 +28,7 @@ def expression_from_init_params(
 ) -> Expression:
     """
     Create an expression from the ``__init__`` parameters of the given object.
+
     Requires the object to have attributes with the same name as the parameters of its
     ``__init__`` method.
 

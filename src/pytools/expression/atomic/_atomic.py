@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of :mod:`pytools.expression` and subpackages.
 """
@@ -7,12 +9,12 @@ from __future__ import annotations
 import logging
 from abc import ABCMeta
 from collections.abc import MutableMapping
-from typing import Any, Generic, TypeVar
+from typing import ClassVar, Generic, TypeVar
 from weakref import WeakValueDictionary
 
-from ...api import AllTracker, inheritdoc
-from ...meta import SingletonMeta
-from ..base import AtomicExpression
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression.base import AtomicExpression
+from pytools.meta import SingletonMeta
 
 log = logging.getLogger(__name__)
 
@@ -22,9 +24,9 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "Lit",
-    "Id",
     "Epsilon",
+    "Id",
+    "Lit",
 ]
 
 #
@@ -46,7 +48,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Lit(AtomicExpression[T_Literal], Generic[T_Literal]):
     """
     A literal value (usually a number or string).
@@ -61,19 +63,19 @@ class Lit(AtomicExpression[T_Literal], Generic[T_Literal]):
 
     @property
     def value_(self) -> T_Literal:
-        """[see superclass]"""
+        """See superclass."""
         return self._value
 
     @property
     def text_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return repr(self.value_)
 
 
 class _IdentifierMeta(ABCMeta):
-    _identifiers: MutableMapping[str, Id] = WeakValueDictionary()
+    _identifiers: ClassVar[MutableMapping[str, Id]] = WeakValueDictionary()
 
-    def __getattr__(self, name: str) -> Id:
+    def __getattr__(cls, name: str) -> Id:
         if name.startswith("_") or name.endswith("_") or name == "Id":
             # we do not allow creating identifiers with leading or trailing underscores
             # we also disallow "Id" to avoid a compatibility issue with sphinx
@@ -86,7 +88,7 @@ class _IdentifierMeta(ABCMeta):
         return identifier
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
     """
     An identifier.
@@ -109,7 +111,7 @@ class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
     # the name of this identifier
     _name: str
 
-    def __init__(self, name: Any) -> None:
+    def __init__(self, name: object) -> None:
         """
         :param name: the name of the identifier
         """
@@ -117,19 +119,18 @@ class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
         if not isinstance(name, str):
             name = getattr(name, "__name__", None)
             if not name:
-                raise TypeError(
-                    "arg name must be a string, or must have attribute __name__"
-                )
+                msg = "arg name must be a string, or must have attribute __name__"
+                raise TypeError(msg)
         self._name = name
 
     @property
     def value_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self._name
 
     @property
     def text_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self._name
 
 
@@ -137,7 +138,7 @@ class _EpsilonMeta(SingletonMeta, ABCMeta):
     pass
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Epsilon(AtomicExpression[None], metaclass=_EpsilonMeta):
     """
     A singleton class representing the empty expression.
@@ -145,12 +146,12 @@ class Epsilon(AtomicExpression[None], metaclass=_EpsilonMeta):
 
     @property
     def value_(self) -> None:
-        """[see superclass]"""
+        """See superclass."""
         return None
 
     @property
     def text_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return ""
 
 

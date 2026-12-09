@@ -1,6 +1,10 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
-Test module defining a string type alias before the AllTracker is created, in a module
-using postponed evaluation of annotations; used in test_alltracker_str_alias.py.
+Test module defining a string type alias before the AllTracker is created.
+
+It uses postponed evaluation of annotations, and is used in
+test_alltracker_str_alias.py.
 """
 
 from __future__ import annotations

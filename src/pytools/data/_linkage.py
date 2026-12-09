@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Linkage Tree.
 
@@ -16,10 +18,10 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
-from ..api import AllTracker, inheritdoc
-from ..expression import Expression, HasExpressionRepr
-from ..expression.atomic import Id
 from .linkage import LeafNode, LinkageNode, Node
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression import Expression, HasExpressionRepr
+from pytools.expression.atomic import Id
 
 #
 # Exported names
@@ -36,13 +38,6 @@ LinkageMatrix = npt.NDArray[np.float64]
 
 
 #
-# Constants
-#
-
-ASSERTION_CURRENT_NODE_NOT_A_LEAF = "current node must not be a leaf"
-
-
-#
 # Ensure all symbols introduced below are included in __all__
 #
 
@@ -54,7 +49,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class LinkageTree(HasExpressionRepr):
     """
     A traversable tree derived from a SciPy linkage matrix.
@@ -119,14 +114,14 @@ class LinkageTree(HasExpressionRepr):
             passed in arg `leaf_names` (optional)
         :param weight_label: a label describing the type and/or unit of weights
             passed in arg `leaf_weights` (optional)
-        """
-
+        """  # noqa: D205
         n_branches = len(scipy_linkage_matrix)
         n_leaves = n_branches + 1
 
         def _validate_leaves(var: Sequence[Any], var_name: str) -> None:
             if len(var) != n_leaves:
-                raise ValueError(f"expected {n_leaves} values for arg {var_name}")
+                msg = f"expected {n_leaves} values for arg {var_name}"
+                raise ValueError(msg)
 
         self.scipy_linkage_matrix = scipy_linkage_matrix
 
@@ -137,15 +132,18 @@ class LinkageTree(HasExpressionRepr):
         _validate_leaves(leaf_weights, "leaf_weights")
 
         if any(not (0.0 <= weight <= 1.0) for weight in leaf_weights):
-            raise ValueError(
+            msg = (
                 "all values in arg leaf_weights are required to be in the range "
                 "from 0.0 to 1.0"
             )
+            raise ValueError(msg)
 
         self._nodes: list[Node] = [
             *[
                 LeafNode(index=index, name=label, weight=weight)
-                for index, (label, weight) in enumerate(zip(leaf_names, leaf_weights))
+                for index, (label, weight) in enumerate(
+                    zip(leaf_names, leaf_weights, strict=False)
+                )
             ],
             *[
                 LinkageNode(
@@ -162,10 +160,11 @@ class LinkageTree(HasExpressionRepr):
         if max_distance is None:
             max_distance = root_children_distance
         elif max_distance < root_children_distance:
-            raise ValueError(
+            msg = (
                 f"arg max_distance={max_distance} must be equal to or greater than "
                 f"the maximum distance (= {root_children_distance}) in the linkage tree"
             )
+            raise ValueError(msg)
 
         self.max_distance = max_distance
         self.leaf_label = leaf_label
@@ -186,23 +185,22 @@ class LinkageTree(HasExpressionRepr):
         :param node: the node for which to get the children
         :return: ``None`` if the node is a leaf, otherwise the pair of children
         """
-
         node_index = node.index
         nodes = self._nodes
 
         # check that the node is included in this tree
         if node_index >= len(nodes) or node is not nodes[node_index]:
-            raise ValueError("arg node is not a node in this linkage tree")
+            msg = "arg node is not a node in this linkage tree"
+            raise ValueError(msg)
 
         if node.is_leaf:
             return None
-        else:
-            # noinspection PyProtectedMember
-            node_linkage = self.scipy_linkage_matrix[node_index - self.n_leaves]
-            ix_c1, ix_c2 = node_linkage[
-                [LinkageTree.__F_CHILD_LEFT, LinkageTree.__F_CHILD_RIGHT]
-            ].astype(int)
-            return nodes[ix_c1], nodes[ix_c2]
+        # noinspection PyProtectedMember
+        node_linkage = self.scipy_linkage_matrix[node_index - self.n_leaves]
+        ix_c1, ix_c2 = node_linkage[
+            [LinkageTree.__F_CHILD_LEFT, LinkageTree.__F_CHILD_RIGHT]
+        ].astype(int)
+        return nodes[ix_c1], nodes[ix_c2]
 
     @property
     def n_leaves(self) -> int:
@@ -213,26 +211,26 @@ class LinkageTree(HasExpressionRepr):
 
     def sort_by_weight(self) -> LinkageTree:
         """
-        Create a copy of this linkage trees, switching the left and right nodes of
-        branches such that the mean leaf weight or any left node is always greater
-        than the mean leaf weight in the right node.
+        Create a copy of this linkage tree with sorted branches.
+
+        Switches the left and right nodes of branches such that the mean leaf weight of
+        any left node is always greater than the mean leaf weight in the right node.
 
         :return: a copy of this linkage tree with sorting applied
         """
-
         linkage: LinkageMatrix = self.scipy_linkage_matrix.copy()
 
         def _sort_node(n: Node) -> tuple[float, int]:
             # sort a linkage node and return its total weight and leaf count
 
-            if n.is_leaf:
+            children = self.children(n)
+            if children is None:
+                # n is a leaf
                 return n.weight, 1
 
-            children = self.children(n)
-            assert children is not None, ASSERTION_CURRENT_NODE_NOT_A_LEAF
-            l, r = children
+            left, r = children
 
-            weight_left, leaves_left = _sort_node(l)
+            weight_left, leaves_left = _sort_node(left)
             weight_right, leaves_right = _sort_node(r)
 
             if weight_left / leaves_left < weight_right / leaves_right:
@@ -250,7 +248,7 @@ class LinkageTree(HasExpressionRepr):
         linkage_sorted.scipy_linkage_matrix = linkage
         return linkage_sorted
 
-    def iter_nodes(self, inner: bool = True) -> Iterator[Node]:
+    def iter_nodes(self, *, inner: bool = True) -> Iterator[Node]:
         """
         Traverse this linkage tree depth-first and return all nodes.
 
@@ -260,15 +258,15 @@ class LinkageTree(HasExpressionRepr):
         """
 
         def _iter(n: Node) -> Iterator[Node]:
-            if n.is_leaf:
+            children = self.children(n)
+            if children is None:
+                # n is a leaf
                 yield n
             else:
                 if inner:
                     yield n
-                children = self.children(n)
-                assert children is not None, ASSERTION_CURRENT_NODE_NOT_A_LEAF
-                l, r = children
-                yield from _iter(l)
+                left, r = children
+                yield from _iter(left)
                 yield from _iter(r)
 
         yield from _iter(self.root)
@@ -280,16 +278,15 @@ class LinkageTree(HasExpressionRepr):
         return self._nodes[item]
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
 
         def _expr(n: Node) -> Expression:
-            if n.is_leaf:
+            children = self.children(n)
+            if children is None:
+                # n is a leaf
                 return n.to_expression()
-            else:
-                children = self.children(n)
-                assert children is not None, ASSERTION_CURRENT_NODE_NOT_A_LEAF
-                l, r = children
-                return n.to_expression()[_expr(l), _expr(r)]
+            left, r = children
+            return n.to_expression()[_expr(left), _expr(r)]
 
         return Id(type(self))(
             _expr(self.root),

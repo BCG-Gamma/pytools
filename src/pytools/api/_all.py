@@ -1,11 +1,13 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of ``validate__all__declarations``.
 """
 
 import logging
-import os
 from collections.abc import Iterator
 from importlib import import_module
+from pathlib import Path
 from types import ModuleType
 from typing import ParamSpec, TypeVar
 
@@ -18,22 +20,23 @@ __all__ = [
 
 def validate__all__declarations(root_module: ModuleType) -> None:  # pragma: no cover
     """
-    Validate that the ``__all__`` declarations include all publicly defined functions
-    and classes in the given module and its submodules.
+    Validate the ``__all__`` declarations of a module and its submodules.
+
+    Verifies that ``__all__`` includes all publicly defined functions and classes.
 
     :param root_module: the root module to validate
     """
-
     # get the path to the root module in the file system; check that it is not None
     root_file = root_module.__file__
     if root_file is None:
-        raise ValueError(f"root module {root_module} does not have a file path")
+        msg = f"root module {root_module} does not have a file path"
+        raise ValueError(msg)
 
     # get the path to the root module in the file system
-    root_dir = os.path.dirname(root_file)
+    root_dir = Path(root_file).parent
 
     # recursively get all Python files in the root directory
-    log.debug(f"scanning .py files in path: {root_dir}")
+    log.debug("scanning .py files in path: %s", root_dir)
     module_names = _iter_module_names(root_dir)
 
     # validate the __all__ declaration for each module
@@ -100,26 +103,20 @@ def _get_public_constants(module: ModuleType) -> Iterator[str]:  # pragma: no co
             yield name
 
 
-def _iter_module_names(root_dir: str) -> Iterator[str]:  # pragma: no cover
+def _iter_module_names(root_dir: Path) -> Iterator[str]:  # pragma: no cover
 
     # recursively get all module names in the root directory, including
     # private modules and submodules
 
-    for dir_path, dir_names, filenames in os.walk(root_dir):
-        # iterate over the filenames in the current directory
-        for filename in filenames:
-            # check if the file is a Python file
-            if filename.endswith(".py"):
-                # yield the file path that's relative to the root directory
-                yield (
-                    os.path.relpath(
-                        path=(
-                            dir_path
-                            if filename == "__init__.py"
-                            else os.path.join(dir_path, filename[:-3])
-                        ),
-                        start=os.path.dirname(root_dir),
-                    )
-                    # replace the file separator with a dot to get the module name
-                    .replace(os.sep, ".")
-                )
+    start = root_dir.parent
+
+    for file in root_dir.rglob("*.py"):
+        # the module path is the file path without the suffix; or the directory
+        # path in case of an __init__.py file
+        module_path = (
+            file.parent if file.name == "__init__.py" else file.with_suffix("")
+        )
+
+        # join the parts of the path that's relative to the root directory's parent
+        # with dots to get the module name
+        yield ".".join(module_path.relative_to(start).parts)

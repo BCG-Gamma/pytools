@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of decorators in :mod:`pytools.api`.
 """
@@ -48,10 +50,10 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
           \"""Some documentation\"""
           # …
 
-      @inheritdoc(match=\"""[see superclass]\""")
+      @inheritdoc(match=\"""See superclass.\""")
       class B(A):
           def my_function(self) -> None:
-          \"""[see superclass]\"""
+          \"""See superclass.\"""
           # …
 
           def my_other_function(self) -> None:
@@ -65,14 +67,15 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
     :param match: the exact text a docstring has to match in order to be replaced
         by the parent's docstring
     :return: the parameterized decorator
-    """
+    """  # noqa: D300 (the examples contain escaped triple quotes)
 
     def _inheritdoc_inner(_cls: T_Type) -> T_Type:
         if not type(_cls):
-            raise TypeError(
+            msg = (
                 f"@{inheritdoc.__name__} can only decorate classes, "
                 f"not a {type(_cls).__name__}"
             )
+            raise TypeError(msg)
 
         match_found = False
 
@@ -88,8 +91,10 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
 
         if not match_found:
             log.warning(
-                f"{inheritdoc.__name__}:"
-                f"no match found for docstring {repr(match)} in class {_cls.__name__}"
+                "%s: no match found for docstring %r in class %s",
+                inheritdoc.__name__,
+                match,
+                _cls.__name__,
             )
 
         return _cls
@@ -98,10 +103,10 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
 
 
 def subsdoc(
-    *, pattern: str, replacement: str, using: Any | None = None
+    *, pattern: str, replacement: str, using: object = None
 ) -> Callable[[T], T]:
     """
-    Decorator for substituting parts of an object's docstring.
+    Substitute parts of an object's docstring.
 
     Matches the given pattern in the docstring, and substitutes it with the given
     replacement string (analogous to :func:`re.sub`).
@@ -122,23 +127,25 @@ def subsdoc(
         origin = _obj if using is None else using
         docstring_original = _get_docstring(origin)
         if not isinstance(docstring_original, str):
-            raise ValueError(
-                f"docstring of {origin!r} is not a string: {docstring_original!r}"
-            )
+            msg = f"docstring of {origin!r} is not a string: {docstring_original!r}"
+            raise TypeError(msg)
         docstring_dedented = textwrap.dedent(docstring_original)
         docstring_substituted, n = re.subn(pattern, replacement, docstring_dedented)
         if not n:
-            raise ValueError(
+            msg = (
                 f"subsdoc: pattern {pattern!r} "
                 f"not found in docstring {docstring_dedented!r}"
             )
+            raise ValueError(msg)
         _set_docstring(_obj, docstring_substituted)
         return _obj
 
     if not (isinstance(pattern, str)):
-        raise ValueError("arg pattern must be a string")
+        msg = "arg pattern must be a string"
+        raise TypeError(msg)
     if not (isinstance(replacement, str)):
-        raise ValueError("arg replacement must be a string")
+        msg = "arg replacement must be a string"
+        raise TypeError(msg)
     return _decorate
 
 
@@ -146,8 +153,7 @@ def appenddoc(
     *, to: Callable[..., Any], prepend: bool = False
 ) -> Callable[[T_Method], T_Method]:
     """
-    A decorator that appends the docstring of the decorated method to the docstring of
-    another method.
+    Append the docstring of the decorated method to the docstring of another method.
 
     Useful especially if an ``__init__`` method is defined in a base class, and the
     docstring of the derived class's ``__init__`` method defines additional parameters.
@@ -168,8 +174,9 @@ def appenddoc(
         # do not change the docstring if the other method has no docstring
         if not other_doc:
             log.warning(
-                f"@appenddoc: {to.__qualname__} has no docstring, nothing to append to "
-                f"{method.__qualname__}"
+                "@appenddoc: %s has no docstring, nothing to append to %s",
+                to.__qualname__,
+                method.__qualname__,
             )
             return method
 
@@ -197,24 +204,24 @@ __tracker.validate()
 #
 
 
-def _get_docstring(obj: Any) -> str:
+def _get_docstring(obj: object) -> str | None:
     # get the docstring of the given object
 
-    docstring: str
+    docstring: str | None
 
     try:
-        docstring = obj.__func__.__doc__
+        docstring = obj.__func__.__doc__  # type: ignore[attr-defined]
     except AttributeError:
         docstring = obj.__doc__
 
     return docstring
 
 
-def _set_docstring(obj: Any, docstring: str | None) -> None:
+def _set_docstring(obj: object, docstring: str | None) -> None:
     # set the docstring of the given object
 
     try:
-        obj.__func__.__doc__ = docstring
+        obj.__func__.__doc__ = docstring  # type: ignore[attr-defined]
     except AttributeError:
         obj.__doc__ = docstring
 

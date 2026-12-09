@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of ``is_running_in_notebook``.
 """
@@ -26,16 +28,16 @@ def is_running_in_notebook() -> bool:
         # get the shell
         # noinspection PyUnresolvedReferences
         shell: str = get_ipython().__class__.__name__  # type: ignore[name-defined]
-
-        # check if we're in a notebook
-        return shell == "ZMQInteractiveShell"
     except NameError:
         # check for the presence of the "google.colab" module
         try:
             # noinspection PyUnresolvedReferences
-            import google.colab  # noqa: F401
-
-            return True
+            import google.colab  # noqa: F401, PLC0415
         except ImportError:
             # we're not in a notebook
             return False
+        else:
+            return True
+    else:
+        # check if we're in a notebook
+        return shell == "ZMQInteractiveShell"

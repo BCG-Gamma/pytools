@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
-Sphinx documentation build script
+Sphinx documentation build script.
 """
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -22,9 +25,9 @@ from make_util import get_package_version as _get_package_version
 from packaging import version as pkg_version
 
 DIR_SPHINX_ROOT = os.path.dirname(os.path.dirname(__file__))
-assert (
-    os.path.basename(DIR_SPHINX_ROOT) == "sphinx"
-), f"Sphinx root dir {DIR_SPHINX_ROOT!r} is named 'sphinx'"
+if os.path.basename(DIR_SPHINX_ROOT) != "sphinx":
+    msg = f"Sphinx root dir {DIR_SPHINX_ROOT!r} must be named 'sphinx'"
+    raise RuntimeError(msg)
 
 # Sphinx commands
 CMD_SPHINX_BUILD = "sphinx-build"
@@ -41,7 +44,9 @@ PACKAGE_NAMES = [
     for package in os.listdir(DIR_PACKAGE_SRC)
     if os.path.isdir(os.path.join(DIR_PACKAGE_SRC, package))
 ]
-assert len(PACKAGE_NAMES) == 1, "only one package per Sphinx build is supported"
+if len(PACKAGE_NAMES) != 1:
+    msg = f"only one package per Sphinx build is supported, but found: {PACKAGE_NAMES}"
+    raise RuntimeError(msg)
 PROJECT_NAME = PACKAGE_NAMES[0]
 DIR_DOCS = os.path.join(DIR_REPO_ROOT, "docs")
 DIR_DOCS_VERSION = os.path.join(DIR_DOCS, "docs-version")
@@ -77,6 +82,11 @@ class CommandMeta(ABCMeta):
     """
 
     def __init__(cls, *args: Any, **kwargs: Any) -> None:
+        """
+        :param args: arguments to be passed on to the initializer of the base metaclass
+        :param kwargs: keyword arguments to be passed on to the initializer of the
+            base metaclass
+        """  # noqa: D205
         super().__init__(*args, **kwargs)
         cls.__instance_ref: ReferenceType[Command] | None = None
 
@@ -87,7 +97,8 @@ class CommandMeta(ABCMeta):
         :return: the command instance
         """
         if args or kwargs:
-            raise ValueError("command classes may not take any arguments")
+            msg = "command classes may not take any arguments"
+            raise ValueError(msg)
 
         if cls.__instance_ref:
             obj = cls.__instance_ref()
@@ -105,25 +116,43 @@ class Command(metaclass=CommandMeta):
     __RE_CAMEL_TO_SNAKE = re.compile(r"(?<!^)(?=[A-Z])")
 
     def __init__(self) -> None:
+        """
+        Set the name of this command to the snake-case form of its class name.
+        """
         self.name = self.__RE_CAMEL_TO_SNAKE.sub("_", type(self).__name__).lower()
 
     @abstractmethod
     def get_description(self) -> str:
-        pass
+        """
+        Get a short description of this command, shown in the usage message and the log.
+
+        :return: the description of this command
+        """
 
     @abstractmethod
     def get_dependencies(self) -> tuple[Command, ...]:
-        pass
+        """
+        Get the commands that must run before this command.
+
+        :return: the commands this command directly depends on
+        """
 
     def get_prerequisites(self) -> Iterable[Command]:
+        """
+        Get all commands that must run before this command, in order of execution.
+
+        Each direct dependency is preceded by its own dependencies.
+
+        :return: the commands to run before this command
+        :raise ValueError: if a direct dependency depends on this command
+        """
         dependencies_extended: list[Command] = []
 
         for dependency in self.get_dependencies():
             dependencies_inherited = dependency.get_dependencies()
             if self in dependencies_inherited:
-                raise ValueError(
-                    f"circular dependency: {dependency.name} depends on {self.name}"
-                )
+                msg = f"circular dependency: {dependency.name} depends on {self.name}"
+                raise ValueError(msg)
             dependencies_extended.extend(
                 dependency
                 for dependency in dependencies_inherited
@@ -134,9 +163,12 @@ class Command(metaclass=CommandMeta):
         return dependencies_extended
 
     def run(self) -> None:
+        """
+        Log a banner announcing this command, then run it.
+        """
         command_message = f"Running command {self.name} – {self.get_description()}"
         separator = "=" * len(command_message)
-        log("\n".join(["", separator, command_message, separator]))
+        log(f"\n{separator}\n{command_message}\n{separator}")
         self._run()
 
     @abstractmethod
@@ -150,10 +182,24 @@ class Command(metaclass=CommandMeta):
 
 
 class Clean(Command):
+    """
+    Command that removes the Sphinx build output and the generated API documentation.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: removes the Sphinx build output.
+
+        :return: the description of this command
+        """
         return "remove Sphinx build output"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: none.
+
+        :return: an empty tuple
+        """
         return ()
 
     def _run(self) -> None:
@@ -166,10 +212,24 @@ class Clean(Command):
 
 
 class ApiDoc(Command):
+    """
+    Command that generates the Sphinx API documentation from the package sources.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: generate the Sphinx API docs.
+
+        :return: the description of this command
+        """
         return "generate Sphinx API documentation from sources"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: :class:`Clean`.
+
+        :return: the commands this command directly depends on
+        """
         # noinspection PyRedundantParentheses
         return (Clean(),)
 
@@ -192,30 +252,43 @@ class ApiDoc(Command):
         os.makedirs(os.path.dirname(FILE_AUTOSUMMARY_TEMPLATE), exist_ok=True)
         with open(FILE_AUTOSUMMARY_TEMPLATE, "w") as f:
             f.writelines(autosummary_rst)
-        autogen_options = " ".join(
-            [
+        # the command and its arguments are our own constants, not external input
+        subprocess.run(  # noqa: S603
+            args=[
+                CMD_SPHINX_AUTOGEN,
                 # template path
                 "-t",
-                quote_path(DIR_SPHINX_TEMPLATES),
+                DIR_SPHINX_TEMPLATES,
                 # include imports
                 "-i",
                 # the autosummary source file
-                quote_path(FILE_AUTOSUMMARY_TEMPLATE),
-            ]
-        )
-
-        subprocess.run(
-            args=f"{CMD_SPHINX_AUTOGEN} {autogen_options}",
-            shell=True,
+                FILE_AUTOSUMMARY_TEMPLATE,
+            ],
             check=True,
         )
 
 
 class GettingStartedDoc(Command):
+    """
+    Command that generates the getting started page and the release notes.
+
+    Both are generated from ``README.rst`` and ``RELEASE_NOTES.rst``.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: generate the getting started docs.
+
+        :return: the description of this command
+        """
         return "generate getting started documentation from sources"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: :class:`Clean`.
+
+        :return: the commands this command directly depends on
+        """
         # noinspection PyRedundantParentheses
         return (Clean(),)
 
@@ -231,7 +304,7 @@ class GettingStartedDoc(Command):
         # modify links (step back needed as build will add subdirectory to paths)
         readme_data = readme_data.replace("sphinx/source/", "/")
         readme_data = re.sub(
-            r"\.\. Begin-Badges.*?\.\. End-Badges", "", readme_data, flags=re.S
+            r"\.\. Begin-Badges.*?\.\. End-Badges", "", readme_data, flags=re.DOTALL
         )
 
         with open(os.path.join(DIR_SPHINX_GENERATED, "release_notes.rst"), "w") as dst:
@@ -255,10 +328,27 @@ class GettingStartedDoc(Command):
 
 
 class FetchPkgVersions(Command):
+    """
+    Command that writes the released package versions to ``versions.js``.
+
+    The file lists the versions that have documentation, and is used by the
+    documentation theme.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: fetch the versions with docs.
+
+        :return: the description of this command
+        """
         return "fetch available package versions with docs"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: none.
+
+        :return: an empty tuple
+        """
         return ()
 
     def _run(self) -> None:
@@ -270,7 +360,7 @@ class FetchPkgVersions(Command):
         }
 
         version_data_as_js = (
-            f"const DOCS_VERSIONS = {json.dumps(version_data, indent=4,)}"
+            f"const DOCS_VERSIONS = {json.dumps(version_data, indent=4)}"
         )
 
         with open(FILE_JS_VERSIONS, "w") as f:
@@ -280,17 +370,34 @@ class FetchPkgVersions(Command):
 
 
 class PrepareDocsDeployment(Command):
+    """
+    Command that integrates the new documentation with that of previous versions.
+
+    The result is ready for deployment. Only supported in Azure Pipelines builds.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: integrate previous docs versions.
+
+        :return: the description of this command
+        """
         return "integrate documentation of previous versions"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: none.
+
+        :return: an empty tuple
+        """
         return ()
 
     def _run(self) -> None:
         # we expect to find all previous documentation in docs/
         # and the newly built documentation in sphinx/build/
         if not is_azure_build():
-            raise RuntimeError("only implemented for Azure Pipelines")
+            msg = "only implemented for Azure Pipelines"
+            raise RuntimeError(msg)
 
         # copy the new docs version to the deployment path
         self._copy_new_documentation()
@@ -372,10 +479,27 @@ class PrepareDocsDeployment(Command):
 
 
 class Html(Command):
+    """
+    Command that builds the Sphinx documentation as HTML.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: builds the Sphinx docs as HTML.
+
+        :return: the description of this command
+        """
         return "build Sphinx docs as HTML"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command.
+
+        These are :class:`Clean`, :class:`FetchPkgVersions`, :class:`ApiDoc` and
+        :class:`GettingStartedDoc`.
+
+        :return: the commands this command directly depends on
+        """
         return Clean(), FetchPkgVersions(), ApiDoc(), GettingStartedDoc()
 
     def _run(self) -> None:
@@ -384,24 +508,38 @@ class Html(Command):
 
         os.makedirs(DIR_SPHINX_BUILD, exist_ok=True)
 
-        sphinx_html_opts = [
-            "-M html",
-            quote_path(DIR_SPHINX_SOURCE),
-            quote_path(DIR_SPHINX_BUILD),
-        ]
-
-        subprocess.run(
-            args=f"{CMD_SPHINX_BUILD} {' '.join(sphinx_html_opts)}",
-            shell=True,
+        # the command and its arguments are our own constants, not external input
+        subprocess.run(  # noqa: S603
+            args=[
+                CMD_SPHINX_BUILD,
+                "-M",
+                "html",
+                DIR_SPHINX_SOURCE,
+                DIR_SPHINX_BUILD,
+            ],
             check=True,
         )
 
 
 class Help(Command):
+    """
+    Command that prints the usage message, listing all available commands.
+    """
+
     def get_description(self) -> str:
+        """
+        Get a short description of this command: prints the usage message.
+
+        :return: the description of this command
+        """
         return "print this help message"
 
     def get_dependencies(self) -> tuple[Command, ...]:
+        """
+        Get the commands that must run before this command: none.
+
+        :return: an empty tuple
+        """
         return ()
 
     def _run(self) -> None:
@@ -414,22 +552,29 @@ class Versions:
     """
 
     def __init__(self, version_tags: Iterable[pkg_version.Version]) -> None:
+        """
+        :param version_tags: the versions that have been released
+        """
         self.version_tags = sorted(version_tags, reverse=True)
 
     @property
     def latest_version(self) -> pkg_version.Version:
+        """
+        The latest released version.
+        """
         return self.version_tags[0]
 
 
-_versions: Versions | None = None
-
-
+@functools.cache
 def get_versions() -> Versions:
-    global _versions
+    """
+    Get the released versions of the package, one per minor version.
 
-    if _versions is not None:
-        return _versions
+    Determined from the git version tags and the version being built, and cached
+    after the first call.
 
+    :return: the released versions
+    """
     os.makedirs(DIR_SPHINX_BUILD, exist_ok=True)
     start_from_version_tag: pkg_version.Version = pkg_version.Version("1.0")
 
@@ -437,8 +582,8 @@ def get_versions() -> Versions:
         pkg_version.parse(s)
         for s in (
             subprocess.run(
-                args='git tag -l "*.*.*"',
-                shell=True,
+                # git is looked up on the PATH; there is no portable absolute path to it
+                args=["git", "tag", "-l", "*.*.*"],  # noqa: S607
                 check=True,
                 stdout=subprocess.PIPE,
             )
@@ -463,16 +608,20 @@ def get_versions() -> Versions:
 
     log(f"Found minor versions: {', '.join(map(str, minor_versions))}")
 
-    _versions = Versions(minor_versions)
-    return _versions
+    return Versions(minor_versions)
+
+
+# the command line holds the script name and at least one make command
+MIN_ARGS = 2
 
 
 def make() -> None:
     """
     Run this make script with the given arguments.
     """
-    if len(sys.argv) < 2:
+    if len(sys.argv) < MIN_ARGS:
         print_usage()
+        sys.exit(1)
 
     commands_passed = sys.argv[1:]
 
@@ -481,7 +630,7 @@ def make() -> None:
     if unknown_commands:
         log(f"Unknown build commands: {' '.join(unknown_commands)}\n")
         print_usage()
-        exit(1)
+        sys.exit(1)
 
     # set up the Python path
     module_paths = [os.path.abspath(os.path.join(DIR_REPO_ROOT, "src"))]
@@ -493,11 +642,9 @@ def make() -> None:
     executed_commands: set[Command] = set()
 
     for next_command_name in commands_passed:
-
         next_command: Command = available_commands[next_command_name]
 
         for prerequisite_command in next_command.get_prerequisites():
-
             if prerequisite_command not in executed_commands:
                 prerequisite_command.run()
                 executed_commands.add(prerequisite_command)
@@ -506,7 +653,7 @@ def make() -> None:
         executed_commands.add(next_command)
 
 
-def log(message: Any) -> None:
+def log(message: object) -> None:
     """
     Write a message to `stderr`.
 
@@ -515,19 +662,9 @@ def log(message: Any) -> None:
     print(str(message), file=sys.stderr)
 
 
-def quote_path(path: str) -> str:
-    """
-    Quote a file path if it contains whitespace.
-    """
-    if " " in path or "\t" in path:
-        return f'"{path}"'
-    else:
-        return path
-
-
 def is_azure_build() -> bool:
     """
-    Check if this is an Azure DevOps pipelines build
+    Check if this is an Azure DevOps pipelines build.
     """
     is_azure = "BUILD_REASON" in os.environ
 
@@ -547,14 +684,25 @@ def version_string_to_url(version: pkg_version.Version) -> str:
 
 
 def check_sphinx_version() -> None:
-    import sphinx
+    """
+    Check that the installed version of Sphinx is 4.5 or newer.
+
+    :raise RuntimeError: if the installed Sphinx version is older than 4.5
+    """
+    # Sphinx is only needed, and only required to be installed, for building the
+    # docs, not for the other make commands
+    import sphinx  # noqa: PLC0415
 
     sphinx_version = pkg_version.parse(sphinx.__version__)  # type: ignore[attr-defined]
     if sphinx_version < pkg_version.parse("4.5"):
-        raise RuntimeError("please upgrade sphinx to version 4.5 or newer")
+        msg = "please upgrade sphinx to version 4.5 or newer"
+        raise RuntimeError(msg)
 
 
 def print_usage() -> None:
+    """
+    Print the usage message, listing all available commands with their descriptions.
+    """
     usage = """Sphinx documentation build script
 =================================
 

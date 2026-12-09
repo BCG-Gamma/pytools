@@ -5,11 +5,162 @@ Release Notes
 .. |nbsp| unicode:: 0xA0
    :trim:
 
+*pytools* 3.1
+-------------
+
+*pytools* 3.1 drops support for Python 3.10; the minimum supported version is now
+Python |nbsp| 3.11.
+
+*pytools* 3.1.0
+~~~~~~~~~~~~~~~
+
+- API: drop support for Python 3.10; *pytools* now requires Python |nbsp| 3.11 or
+  later
+- BUILD: the minimum dependency build now uses Python |nbsp| 3.11
+- BUILD: require :mod:`joblib` |nbsp| 1.2 or later; earlier versions cannot start
+  worker processes on Python |nbsp| 3.11
+- BUILD: require :mod:`typing_extensions` |nbsp| 4.4 or later, which provides
+  :func:`~typing_extensions.override`
+- BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
+  import sorting and formatting, and run all pre-commit hooks in the CI code quality
+  stage
+- FIX: the Sphinx extension no longer mistakes the first annotated parameter of a
+  method for ``self`` if ``self`` has no annotation; type variables in such
+  signatures are now resolved against the class hierarchy instead of being replaced
+  by the class being documented
+- FIX: the Sphinx extension now renders the parameter list of a callable type, such
+  as the ``[int]`` in ``Callable[[int], str]``, as a list of classes instead of as a
+  single mangled class reference
+- FIX: the Sphinx extension now restores the original names of private (``__x``)
+  method arguments in classes whose names start with an underscore
+- FIX: :func:`.issubclass_generic` and :func:`.isinstance_generic` now compare the
+  type arguments of built-in containers (``list``, ``tuple``, ``set``, ``frozenset``,
+  ``dict``) with those of the abstract base classes in :mod:`collections.abc`.
+  Previously, the type arguments were ignored, so ``list[int]`` was accepted as a
+  subclass of ``Iterable[str]``; such checks now return ``False``.
+  Likewise, :func:`.get_generic_instance` now returns the generic instances of these
+  abstract bases for built-in containers, e.g., ``Iterable[int]`` for ``list[int]``
+  instead of an empty list.
+  Note that built-in containers without type arguments count as containers of ``Any``,
+  so ``issubclass_generic(list, Iterable[int])`` is now ``False``, consistent with
+  user-defined generic classes
+- FIX: :func:`.issubclass_generic`, :func:`.isinstance_generic` and
+  :func:`.get_generic_instance` now treat :class:`str`, :class:`bytes`,
+  :class:`bytearray` and :class:`range` as sequences of their element types
+  (:class:`str`, :class:`int`, :class:`int` and :class:`int`, respectively).
+  Previously, their element types were ignored, so ``issubclass_generic(str,
+  Sequence[int])`` returned ``True``; it now returns ``False``
+- FIX: the Python expression formatter now renders a tuple with a single element with
+  a trailing comma, e.g., ``(1,)`` instead of ``(1)``, so that the output is a tuple
+  rather than a parenthesized expression; this also affects ``make_expression((1,))``
+  and :class:`.TupleWithExpressionRepr`
+- FIX: :class:`.MatrixMatplotStyle` now scales the colors to the range of the matrix
+  values if no ``colormap_normalize`` is specified; previously, the limits of the
+  default ``Normalize`` object were set to 0 and 1 by the color bar, so all values
+  above 1 were drawn in the same color; a specified ``colormap_normalize`` is used as
+  it is
+- API: :meth:`.MatrixStyle.start_drawing` accepts a new optional argument
+  ``value_range``, which :class:`.MatrixDrawer` sets to the minimum and maximum of the
+  defined matrix values
+- API: invalid arguments and invalid object states now raise descriptive exceptions
+  instead of failing an ``assert`` statement, so they are also detected when Python
+  runs with optimizations enabled (``-O``):
+
+  - :class:`.XYSeries` raises a :class:`ValueError` if arguments ``x`` and ``y`` have
+    different lengths
+  - :meth:`.Matrix.resize` raises a :class:`ValueError` if rows or columns are
+    selected by a ratio of weights, but the matrix has no weights
+  - :func:`.issubclass_generic` raises a :class:`TypeError` if the type arguments of
+    a generic type do not match the type parameters of its base class
+  - the dendrogram styles raise a :class:`RuntimeError` if drawing methods are called
+    before :meth:`~.DrawingStyle.start_drawing`
+  - constructing an ``InfixForm`` with an unknown ``infix_padding`` now raises a
+    :class:`ValueError` instead of a :class:`KeyError`
+  - the Sphinx utilities in :mod:`pytools.sphinx.util` raise a :class:`RuntimeError`
+    or :class:`TypeError` when they encounter inconsistent states or arguments
+- API: arguments of the wrong type now raise a :class:`TypeError` instead of a
+  :class:`ValueError` in :func:`.deprecated` (non-callable objects, or a message not
+  passed as a keyword argument), :func:`.subsdoc` (a non-string ``pattern`` or
+  ``replacement``, or a docstring that is not a string) and the ``colormap``
+  argument of the colour scheme classes in :mod:`pytools.viz.color`
+- API: boolean flags are now keyword-only parameters, so that call sites state what
+  the flag means; this breaks calls that passed them positionally:
+  ``ignore_default`` and ``ignore_missing`` of :func:`.get_init_params`, ``inner`` of
+  :meth:`.LinkageTree.iter_nodes`, ``single_line`` of
+  :meth:`.ExpressionFormatter.default` and :class:`.PythonExpressionFormatter`,
+  ``collapse_private_modules`` of :class:`.CollapseModulePaths` and its subclasses,
+  and ``hide_far_outliers`` of :class:`.ECDFDrawer`
+- API: all parameters of :func:`.sim_data` except ``n`` are now keyword-only; this
+  breaks calls that passed them positionally
+- API: :func:`.make_expression` has a new keyword-only argument ``strict``; if
+  ``True``, it raises a :class:`TypeError` for values that have no expression
+  representation, e.g., instances of arbitrary classes, including such values that are
+  elements of containers. By default (``strict=False``), these values are converted to
+  :class:`.Lit` expressions that are rendered using :func:`repr`, as before.
+  ``None`` is now converted to ``Id("None")`` instead of ``Lit(None)``, which renders
+  identically but is a different expression, so it no longer compares equal to
+  ``Lit(None)``, and numpy scalars are converted to the equivalent Python literals, so
+  that numpy arrays render as ``array([1, 2])`` instead of
+  ``array([np.int64(1), np.int64(2)])``
+- API: the type hints of parameters that accept arbitrary objects, e.g., the operands
+  of :class:`.Expression` operators and the arguments of :func:`.is_list_like` and
+  :func:`.issubclass_generic`, now use ``object`` instead of ``Any``; the accepted
+  arguments are unchanged
+- API: :class:`.AllTracker` no longer substitutes exported type aliases with their
+  definitions when resolving forward references in annotations, so that generated
+  documentation refers to them by name; this permits exporting recursive type aliases.
+  Private type aliases are still substituted, except for recursive ones, for which
+  the tracker issues a warning. :func:`.update_forward_references` has a new
+  parameter ``keep_unresolved`` to support this
+- API: new type alias :class:`.JsonLike` in :mod:`pytools.repr` for recursive
+  JSON-like objects; :meth:`.HasDictRepr.to_dict` is now annotated as returning
+  ``dict[str, JsonLike]`` instead of ``dict[str, Any]``
+- API: :meth:`.HasDictRepr.to_dict` now raises a :class:`TypeError` for mappings with
+  keys that are not strings, and for bytes-like objects, instead of passing them
+  through, as neither can be represented in JSON; likewise, it now raises a
+  :class:`TypeError` instead of a :class:`ValueError` for objects that do not
+  implement :class:`.HasDictRepr`; :meth:`.HasDictRepr.from_dict` raises a
+  :class:`ValueError` for such malformed data in a dictionary representation;
+  previously, a mapping with a tuple or frozenset key raised a :class:`TypeError`,
+  and bytes-like objects were passed through or converted to lists of integers
+- API: new functions :func:`.get_public_alias_name` and :func:`.get_public_aliases`
+  look up the type aliases exported by modules that use an :class:`.AllTracker`
+- API: new function :func:`pytools.sphinx.util.format_type_alias` and class
+  :class:`pytools.sphinx.util.DocumentTypeAliases` let Sphinx documentation refer
+  to exported type aliases by name, and list them in the module pages; the shared
+  ``conf_base.py`` enables both
+- FIX: :class:`.MatrixMatplotStyle` can now draw matrices that have no row and column
+  names, and no axis labels; previously this failed with an ``AssertionError``
+- FIX: the error message for an invalid foreground color in :class:`.ColorScheme` now
+  reads ``arg foreground`` instead of ``arg p``
+- API: parameter ``data`` of :func:`.format_table` now accepts any iterable of rows,
+  e.g., a generator, in addition to data frames and numpy arrays; :func:`.format_table`
+  reads the data only once. Previously, an iterator was accepted at run time, but gave
+  columns that were too narrow for their items
+- DOC: fix typos in the documentation of :class:`.ColorScheme`, :class:`.MatplotStyle`
+  and :class:`.LinkageTree`, and rework many docstrings so that they have a one-line
+  summary in the imperative mood, followed by a description
+- DOC: the documentation of parameter ``alignment`` of :func:`.format_table` now names
+  ``"^"`` as the option for centered columns; ``"="``, which it named before, was
+  never accepted
+- API: the type hint of parameter ``alignment`` of :func:`.format_table` no longer
+  includes ``None`` as an item; ``None`` items were never accepted, so this only
+  affects static type checking
+- DOC: the placeholder docstring ``[see superclass]`` used with :func:`.inheritdoc`
+  inside *pytools* is now ``See superclass.``; code that uses :func:`.inheritdoc` with
+  its own ``match`` argument is not affected
+
+
 *pytools* 3.0
 -------------
 
 *pytools* 3.0 adds support for language features introduced up to and including
 Python 3.10, and drops support for Python versions.
+
+*pytools* 3.0.4
+~~~~~~~~~~~~~~~
+
+- BUILD: the conda package now declares its dependency on :mod:`typing_extensions`
 
 *pytools* 3.0.3
 ~~~~~~~~~~~~~~~

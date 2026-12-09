@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of ``MyClass``.
 """
@@ -8,9 +10,7 @@ import functools
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable
-from typing import Any, cast, final
-
-from typing_extensions import Self
+from typing import Self, cast, final
 
 from pytools.api import as_tuple
 
@@ -57,7 +57,7 @@ class Category(metaclass=ABCMeta):
         """
         The subcategories of this category.
         """
-        return cast(tuple[Self, ...], self._children)
+        return cast("tuple[Self, ...]", self._children)
 
     @property
     @final
@@ -77,7 +77,7 @@ class Category(metaclass=ABCMeta):
         for child in self.children:
             yield from child.traverse()
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         return (
             type(self) is type(other)
             and self.name == other.name

@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of :mod:`pytools.meta`.
 """
@@ -9,7 +11,7 @@ from abc import ABCMeta
 from typing import Any
 from weakref import ReferenceType
 
-from ..api import AllTracker
+from pytools.api import AllTracker
 
 log = logging.getLogger(__name__)
 
@@ -44,18 +46,20 @@ class SingletonMeta(type):
     Singleton classes must not accept any parameters upon instantiation.
     """
 
-    __instance_ref: ReferenceType | None  # type: ignore
+    __instance_ref: ReferenceType[SingletonMeta] | None
 
     def __init__(cls: SingletonMeta, *args: Any, **kwargs: Any) -> None:
         """
         :param args: arguments to be passed on to the initializer of the base metaclass
         :param kwargs: keyword arguments to be passed on to the initializer of the
             base metaclass
-        """
+        """  # noqa: D205
         super().__init__(*args, **kwargs)
         cls.__instance_ref = None
 
-    def __call__(cls: SingletonMeta, *args: Any, **kwargs: Any) -> Any:
+    # the return type must be Any (and not object), as type checkers infer the type
+    # of the instantiated class from this annotation
+    def __call__(cls: SingletonMeta, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
         """
         Return the existing singleton instance, or create a new one if none exists yet.
 
@@ -68,14 +72,16 @@ class SingletonMeta(type):
         :raises ValueError: if called with parameters
         """
         if args or kwargs:
-            raise ValueError("singleton classes may not take any arguments")
+            msg = "singleton classes may not take any arguments"
+            raise ValueError(msg)
 
-        if cls.__instance_ref:
-            obj: Any | None = cls.__instance_ref()
+        instance_ref = cls.__instance_ref
+        if instance_ref is not None:
+            obj = instance_ref()
             if obj is not None:
                 return obj
 
-        instance: Any = super().__call__()
+        instance = super().__call__()
         cls.__instance_ref = ReferenceType(instance)
         return instance
 

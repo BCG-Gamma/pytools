@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
-Make sphinx documentation using the makefile in pytools
+Make sphinx documentation using the makefile in pytools.
 """
 
 import os

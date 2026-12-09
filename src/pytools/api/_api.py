@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of :mod:`pytools.api`.
 """
@@ -17,13 +19,13 @@ from ._decorators import subsdoc
 log = logging.getLogger(__name__)
 
 __all__ = [
-    "deprecated",
-    "deprecation_warning",
-    "is_list_like",
     "as_collection",
     "as_list",
     "as_set",
     "as_tuple",
+    "deprecated",
+    "deprecation_warning",
+    "is_list_like",
     "validate_element_types",
     "validate_type",
 ]
@@ -51,7 +53,7 @@ __tracker = AllTracker(globals())
 #
 
 
-def is_list_like(obj: Any) -> bool:
+def is_list_like(obj: object) -> bool:
     """
     Check if the object is list-like.
 
@@ -71,7 +73,6 @@ def is_list_like(obj: Any) -> bool:
     :param obj: The object to check
     :return: ``True`` if ``obj`` has list-like properties, ``False`` otherwise
     """
-
     return (
         hasattr(obj, "__len__")
         and hasattr(obj, "__getitem__")
@@ -89,9 +90,7 @@ def as_tuple(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> tuple[T, ...]:
-    """see below for implementation"""
-    pass
+) -> tuple[T, ...]: ...
 
 
 @overload
@@ -101,9 +100,7 @@ def as_tuple(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> tuple[T, ...]:
-    """see below for implementation"""
-    pass
+) -> tuple[T, ...]: ...
 
 
 def as_tuple(
@@ -114,7 +111,9 @@ def as_tuple(
     arg_name: str | None = None,
 ) -> tuple[T, ...]:
     """
-    Return the given values as a tuple:
+    Return the given values as a tuple.
+
+    The returned tuple is determined as follows:
 
     - If arg `values` is a tuple, return arg `values` unchanged.
     - If arg `values` is an iterable other than a tuple, return a tuple of its elements.
@@ -132,7 +131,6 @@ def as_tuple(
     :return: the values as a tuple
     :raise TypeError: one or more values did not match the expected type(s)
     """
-
     return _as_collection(
         values=values,
         collection_type=tuple,
@@ -150,9 +148,7 @@ def as_list(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> list[T]:
-    """see below for implementation"""
-    pass
+) -> list[T]: ...
 
 
 @overload
@@ -162,9 +158,7 @@ def as_list(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> list[T]:
-    """see below for implementation"""
-    pass
+) -> list[T]: ...
 
 
 @subsdoc(pattern="tuple", replacement="list", using=as_tuple)
@@ -175,8 +169,7 @@ def as_list(
     optional: bool = False,
     arg_name: str | None = None,
 ) -> list[T]:
-    """[will be substituted]"""
-
+    """To be substituted."""
     return _as_collection(
         values=values,
         collection_type=list,
@@ -194,9 +187,7 @@ def as_set(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> set[T]:
-    """see below for implementation"""
-    pass
+) -> set[T]: ...
 
 
 @overload
@@ -206,9 +197,7 @@ def as_set(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> set[T]:
-    """see below for implementation"""
-    pass
+) -> set[T]: ...
 
 
 @subsdoc(pattern="tuple", replacement="set", using=as_tuple)
@@ -219,8 +208,7 @@ def as_set(
     optional: bool = False,
     arg_name: str | None = None,
 ) -> set[T]:
-    """[will be substituted]"""
-
+    """To be substituted."""
     return _as_collection(
         values=values,
         collection_type=set,
@@ -238,9 +226,7 @@ def as_collection(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> Collection[T]:
-    """see below for implementation"""
-    pass
+) -> Collection[T]: ...
 
 
 @overload
@@ -250,9 +236,7 @@ def as_collection(
     element_type: type[T] | tuple[type[T], ...] | None = None,
     optional: bool = False,
     arg_name: str | None = None,
-) -> Collection[T]:
-    """see below for implementation"""
-    pass
+) -> Collection[T]: ...
 
 
 @subsdoc(pattern="iterable other than a collection", replacement="iterable")
@@ -269,11 +253,11 @@ def as_collection(
     optional: bool = False,
     arg_name: str | None = None,
 ) -> Collection[T]:
-    """[will be substituted]"""
+    """To be substituted."""
     return _as_collection(
         values=values,
         collection_type=None,
-        new_collection_type=cast(type[tuple[Any, ...]], tuple),
+        new_collection_type=cast("type[tuple[Any, ...]]", tuple),
         element_type=element_type,
         optional=optional,
         arg_name=arg_name,
@@ -293,14 +277,14 @@ def _as_collection(
 
     if optional and values is None:
         return new_collection_type()
-    elif (
+    if (
         isinstance(values, Iterable)
         and not isinstance(values, str)
         and not isinstance(values, bytes)
     ):
         if isinstance(values, collection_type or Collection):
             # no change needed, values already is the collection we need
-            elements = cast(T_Collection, values)
+            elements = cast("T_Collection", values)
         elif element_type and isinstance(values, element_type):
             # create a single-element collection
             elements = new_collection_type((values,))
@@ -408,10 +392,8 @@ def _as_optional_type(
     if is_optional:
         if isinstance(type_, tuple):
             return (*type_, type(None))
-        else:
-            return (type_, type(None))
-    else:
-        return type_
+        return (type_, type(None))
+    return type_
 
 
 def _raise_type_mismatch(
@@ -421,10 +403,7 @@ def _raise_type_mismatch(
     mismatched_type: type,
     is_single: bool,
 ) -> None:
-    if name:
-        message_head = f"{name} requires"
-    else:
-        message_head = "expected"
+    message_head = f"{name} requires" if name else "expected"
 
     if isinstance(expected_type, type):
         expected_type_str = expected_type.__name__
@@ -433,10 +412,11 @@ def _raise_type_mismatch(
 
     instance = "an instance" if is_single else "instances"
 
-    raise TypeError(
+    msg = (
         f"{message_head} {instance} of {expected_type_str} "
         f"but got: {mismatched_type.__name__}"
     )
+    raise TypeError(msg)
 
 
 #
@@ -445,22 +425,18 @@ def _raise_type_mismatch(
 
 
 @overload
-def deprecated(function: T_Callable) -> T_Callable:
-    """[overload]"""
-    pass
+def deprecated(function: T_Callable) -> T_Callable: ...
 
 
 @overload
-def deprecated(*, message: str) -> Callable[[T_Callable], T_Callable]:
-    """[overload]"""
-    pass
+def deprecated(*, message: str) -> Callable[[T_Callable], T_Callable]: ...
 
 
 def deprecated(
     function: T_Callable | None = None, *, message: str | None = None
 ) -> T_Callable | Callable[[T_Callable], T_Callable]:
     """
-    Decorator to mark a function as deprecated.
+    Mark a function as deprecated.
 
     Issues a warning when the decorated function is called.
 
@@ -485,15 +461,16 @@ def deprecated(
 
     def _validate_function(func: T_Callable) -> None:
         if not callable(func):
-            raise ValueError("Deprecated object must be callable")
+            msg = "Deprecated object must be callable"
+            raise TypeError(msg)
 
     def _deprecated_inner(func: T_Callable) -> T_Callable:
         _validate_function(func)
 
         @wraps(func)
-        def new_func(*args: Any, **kwargs: Any) -> Any:
+        def new_func(*args: Any, **kwargs: Any) -> object:
             """
-            Function wrapper
+            Issue a deprecation warning, then call the wrapped function.
             """
             message_header = (
                 f"Call to deprecated {type(func).__name__} {func.__qualname__}"
@@ -506,18 +483,18 @@ def deprecated(
                 )
             return func(*args, **kwargs)
 
-        return cast(T_Callable, new_func)
+        return cast("T_Callable", new_func)
 
     if function is None:
         return _deprecated_inner
-    elif isinstance(function, str):
-        raise ValueError(
+    if isinstance(function, str):
+        msg = (
             "Deprecation message not provided as a keyword argument. "
             f'Usage: @{deprecated.__name__}(message="...")'
         )
-    else:
-        _validate_function(function)
-        return _deprecated_inner(function)
+        raise TypeError(msg)
+    _validate_function(function)
+    return _deprecated_inner(function)
 
 
 def deprecation_warning(message: str, stacklevel: int = 1) -> None:
@@ -529,7 +506,8 @@ def deprecation_warning(message: str, stacklevel: int = 1) -> None:
         warning (default: 1)
     """
     if stacklevel < 1:
-        raise ValueError(f"arg stacklevel={stacklevel} must be a positive integer")
+        msg = f"arg stacklevel={stacklevel} must be a positive integer"
+        raise ValueError(msg)
     warnings.warn(message, FutureWarning, stacklevel=stacklevel + 1)
 
 

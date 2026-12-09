@@ -1,5 +1,7 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
-Core implementation of :mod:`pytools.viz.color`
+Core implementation of :mod:`pytools.viz.color`.
 """
 
 from __future__ import annotations
@@ -12,11 +14,11 @@ from typing import TypeVar, cast
 from matplotlib import cm
 from matplotlib.colors import Colormap, LinearSegmentedColormap
 
-from ...api import AllTracker, inheritdoc, validate_element_types, validate_type
-from ...expression import Expression, HasExpressionRepr
-from ...expression.atomic import Id
-from ...meta import SingletonABCMeta
-from ._rgb import RgbColor, RgbaColor
+from ._rgb import _RGBA_CHANNELS, _RGB_CHANNELS, RgbColor, RgbaColor
+from pytools.api import AllTracker, inheritdoc, validate_element_types, validate_type
+from pytools.expression import Expression, HasExpressionRepr
+from pytools.expression.atomic import Id
+from pytools.meta import SingletonABCMeta
 
 log = logging.getLogger(__name__)
 
@@ -26,9 +28,9 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "ColorScheme",
-    "MatplotColorScheme",
-    "FacetLightColorScheme",
     "FacetDarkColorScheme",
+    "FacetLightColorScheme",
+    "MatplotColorScheme",
 ]
 
 #
@@ -108,14 +110,15 @@ def _get_property_name(
     p: Callable[[ColorScheme], RgbColor] | property,
 ) -> str:
     # helper function used while setting class attributes of class ColorScheme (below)
-    return cast(FunctionType, cast(property, p).fget).__name__
+    return cast("FunctionType", cast("property", p).fget).__name__
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class ColorScheme(HasExpressionRepr):
     """
-    A color scheme mapping semantic color designations to RGB colors,
-    allowing code to refer to colors by usage rather than specific RGB values.
+    A color scheme mapping semantic color designations to RGB colors.
+
+    This allows code to refer to colors by usage rather than specific RGB values.
     """
 
     #: The default color scheme.
@@ -131,15 +134,16 @@ class ColorScheme(HasExpressionRepr):
         self, foreground: RgbColor, background: RgbColor, **colors: RgbColor
     ) -> None:
         """
-        :param foreground: the p color
+        :param foreground: the foreground color
         :param background: the background color
         :param colors: additional colors as keyword arguments; one or more of %COLORS%
-        """
-        validate_type(foreground, expected_type=tuple, name="arg p")
+        """  # noqa: D205
+        validate_type(foreground, expected_type=tuple, name="arg foreground")
         validate_type(background, expected_type=tuple, name="arg background")
         unsupported_colors = colors.keys() - ColorScheme._SUPPORTED_COLORS
         if unsupported_colors:
-            raise ValueError(f"unsupported color arguments: {unsupported_colors}")
+            msg = f"unsupported color arguments: {unsupported_colors}"
+            raise ValueError(msg)
         validate_element_types(colors.values(), expected_type=tuple, name="**colors")
         self._colors = {
             ColorScheme._COLOR_FOREGROUND: foreground,
@@ -150,7 +154,7 @@ class ColorScheme(HasExpressionRepr):
     @property
     def foreground(self) -> RgbColor:
         """
-        The p color.
+        The foreground color.
         """
         return self._colors[ColorScheme._COLOR_FOREGROUND]
 
@@ -170,7 +174,10 @@ class ColorScheme(HasExpressionRepr):
         if not defined explicitly.
         """
         return self._colors.get(ColorScheme._COLOR_FILL_1) or RgbColor(
-            *((f + b) / 2 for f, b in zip(self.foreground, self.background))
+            *(
+                (f + b) / 2
+                for f, b in zip(self.foreground, self.background, strict=True)
+            )
         )
 
     @property
@@ -196,7 +203,7 @@ class ColorScheme(HasExpressionRepr):
         """
         The primary accent color.
 
-        Defaults to the p color if not defined explicitly.
+        Defaults to the foreground color if not defined explicitly.
         """
         return self._colors.get(ColorScheme._COLOR_ACCENT_1) or self.foreground
 
@@ -247,8 +254,9 @@ class ColorScheme(HasExpressionRepr):
 
     def contrast_color(self, fill_color: RgbColor | RgbaColor) -> RgbColor | RgbaColor:
         """
-        Return the p color or background color of this color schema,
-        depending on which maximises contrast with the given fill color.
+        Return the foreground or background color of this color scheme.
+
+        Returns whichever maximises contrast with the given fill color.
 
         If the fill colour includes an alpha channel, this will be included unchanged
         with the resulting contrast colour.
@@ -256,12 +264,12 @@ class ColorScheme(HasExpressionRepr):
         :param fill_color: RGB or RGBA encoded fill color to maximise contrast with
         :return: the matching contrast color
         """
-
-        if not 3 <= len(fill_color) <= 4:
-            raise ValueError(f"arg fill_color={fill_color!r} must be an RGB(A) color")
+        if not _RGB_CHANNELS <= len(fill_color) <= _RGBA_CHANNELS:
+            msg = f"arg fill_color={fill_color!r} must be an RGB(A) color"
+            raise ValueError(msg)
 
         def _luminance(c: RgbColor | RgbaColor) -> float:
-            return cast(float, sum(c[:3]))
+            return cast("float", sum(c[:_RGB_CHANNELS]))
 
         # find the color that maximises contrast
         fill_luminance = _luminance(fill_color)
@@ -275,13 +283,14 @@ class ColorScheme(HasExpressionRepr):
         )
 
         # preserve alpha channel of the fill color, if present
-        if len(fill_color) > 3:
-            return RgbaColor(*(contrast_color + (cast(RgbaColor, fill_color)[3],)))
-        else:
-            return contrast_color
+        if len(fill_color) > _RGB_CHANNELS:
+            return RgbaColor(
+                *(*contrast_color, cast("RgbaColor", fill_color)[_RGB_CHANNELS])
+            )
+        return contrast_color
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return Id(type(self))(**self._colors)
 
     _COLOR_FOREGROUND = _get_property_name(foreground)
@@ -299,31 +308,40 @@ class ColorScheme(HasExpressionRepr):
     _SUPPORTED_COLORS: set[str]
 
 
-ColorScheme._SUPPORTED_COLORS = {
+# SLF001: the supported colors can only be determined once the class body is complete,
+# so this class setup happens at module level, after the class definition
+ColorScheme._SUPPORTED_COLORS = {  # noqa: SLF001
     v
     for k, v in vars(ColorScheme).items()
     if k.startswith("_COLOR_")
     and (
         k
         not in {
-            ColorScheme._COLOR_FOREGROUND,
-            ColorScheme._COLOR_BACKGROUND,
+            # the class setup above runs at module level, so it accesses private members
+            ColorScheme._COLOR_FOREGROUND,  # noqa: SLF001
+            # see above
+            ColorScheme._COLOR_BACKGROUND,  # noqa: SLF001
         }
     )
 }
 
 # noinspection PyProtectedMember
-ColorScheme.__init__.__doc__ = ColorScheme.__init__.__doc__.replace(  # type: ignore
+ColorScheme.__init__.__doc__ = ColorScheme.__init__.__doc__.replace(  # type: ignore[union-attr]
     "%COLORS%",
-    ", ".join(sorted(f"``{code}``" for code in ColorScheme._SUPPORTED_COLORS)),
+    ", ".join(
+        # see above: private members are accessed at module level
+        sorted(f"``{code}``" for code in ColorScheme._SUPPORTED_COLORS)  # noqa: SLF001
+    ),
 )
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class MatplotColorScheme(ColorScheme):
     """
-    A color scheme for use with `matplotlib`, based on *semantic* color designations
-    and a default color bar, preventing code from referring to colors.
+    A color scheme for use with `matplotlib`.
+
+    It is based on *semantic* color designations and a default color bar, preventing
+    code from referring to colors.
 
     For an overview of matplotlib's named color maps, see
     `here <https://matplotlib.org/tutorials/colors/colormaps.html>`_.
@@ -341,7 +359,7 @@ class MatplotColorScheme(ColorScheme):
         """
         :param colormap: the colormap for this style (see `Colormap reference
             <https://matplotlib.org/stable/gallery/color/colormap_reference.html>`__)
-        """
+        """  # noqa: D205
         super().__init__(foreground=foreground, background=background, **colors)
 
         if isinstance(colormap, Colormap):
@@ -349,10 +367,11 @@ class MatplotColorScheme(ColorScheme):
         elif isinstance(colormap, str):
             self._colormap = cm.get_cmap(name=colormap)
         else:
-            raise ValueError("arg colormap must be a Colormap or a string")
+            msg = "arg colormap must be a Colormap or a string"
+            raise TypeError(msg)
 
-    __doc_lines = cast(str, ColorScheme.__init__.__doc__).split("\n")
-    __doc_lines.insert(-2, cast(str, __init__.__doc__)[1:])
+    __doc_lines = cast("str", ColorScheme.__init__.__doc__).split("\n")
+    __doc_lines.insert(-2, cast("str", __init__.__doc__)[1:])
     __init__.__doc__ = "\n".join(__doc_lines)
     del __doc_lines
 
@@ -364,7 +383,7 @@ class MatplotColorScheme(ColorScheme):
         return self._colormap
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return Id(type(self))(**self._colors, colormap=self.colormap)
 
 
@@ -372,7 +391,7 @@ class _FacetColorSchemeMeta(SingletonABCMeta):
     pass
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class _FacetColorScheme(MatplotColorScheme, metaclass=_FacetColorSchemeMeta):
     def __init__(self, foreground: RgbColor, background: RgbColor) -> None:
         super().__init__(
@@ -380,20 +399,20 @@ class _FacetColorScheme(MatplotColorScheme, metaclass=_FacetColorSchemeMeta):
             background=background,
             colormap=_COLORMAP_FACET,
             **{
-                ColorScheme._COLOR_FILL_1: _RGB_LIGHT_GREY,
-                ColorScheme._COLOR_FILL_2: _RGB_GREY,
-                ColorScheme._COLOR_FILL_3: _RGB_DARK_GREY,
-                ColorScheme._COLOR_ACCENT_1: _RGB_LIGHT_GREEN,
-                ColorScheme._COLOR_ACCENT_2: _RGB_LIGHT_BLUE,
-                ColorScheme._COLOR_ACCENT_3: _RGB_DARK_BLUE,
-                ColorScheme._COLOR_STATUS_OK: _RGB_GREEN,
-                ColorScheme._COLOR_STATUS_WARNING: _RGB_AMBER,
-                ColorScheme._COLOR_STATUS_CRITICAL: _RGB_RED,
+                self._COLOR_FILL_1: _RGB_LIGHT_GREY,
+                self._COLOR_FILL_2: _RGB_GREY,
+                self._COLOR_FILL_3: _RGB_DARK_GREY,
+                self._COLOR_ACCENT_1: _RGB_LIGHT_GREEN,
+                self._COLOR_ACCENT_2: _RGB_LIGHT_BLUE,
+                self._COLOR_ACCENT_3: _RGB_DARK_BLUE,
+                self._COLOR_STATUS_OK: _RGB_GREEN,
+                self._COLOR_STATUS_WARNING: _RGB_AMBER,
+                self._COLOR_STATUS_CRITICAL: _RGB_RED,
             },
         )
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return Id(type(self))()
 
 

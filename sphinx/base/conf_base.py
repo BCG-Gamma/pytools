@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Configuration file for the Sphinx documentation builder.
 
@@ -5,12 +7,14 @@ For a full list of options see the documentation:
 https://www.sphinx-doc.org/en/master/usage/configuration.html
 """
 
+import functools
 import logging
 import os
 import shutil
 import sys
 from typing import Any
 
+from make_util import get_package_version
 from sphinx.application import Sphinx
 
 logging.basicConfig(level=logging.INFO)
@@ -31,11 +35,8 @@ def set_config(
     intersphinx_mapping: dict[str, tuple[str, str | None]] | None = None,
 ) -> None:
     """
-    Add required modules to the python path, and set custom configuration options
+    Add required modules to the python path, and set custom configuration options.
     """
-
-    from make_util import get_package_version
-
     globals_["project"] = project
     globals_["version"] = str(
         get_package_version(package_path=os.path.join(_dir_src, project))
@@ -54,6 +55,8 @@ def set_config(
         sys.path.insert(0, module_path)
         _log.info(f"added `{module_path}` to python paths")
 
+    _document_type_aliases(globals_)
+
     # Update global variables
     globals_.update(
         (k, v) for k, v in globals().items() if not (k.startswith("_") or k in globals_)
@@ -64,12 +67,29 @@ def _update_intersphinx_mapping(mapping: dict[str, tuple[str, str | None]]) -> N
     intersphinx_mapping.update(mapping)
 
 
+def _document_type_aliases(globals_: dict[str, Any]) -> None:
+    # Refer to the type aliases exported by the package by name in type hints, instead
+    # of expanding them. This requires a version of pytools that supports exported type
+    # aliases; otherwise, aliases are expanded in type hints.
+    try:
+        # pytools is only importable after set_config() has added the package
+        # sources to the python path
+        from pytools.sphinx.util import format_type_alias  # noqa: PLC0415
+    except ImportError:
+        _log.info("type aliases will not be named: pytools version is too old")
+        return
+
+    # Sphinx cannot cache configuration values that are functions, so we wrap the
+    # formatter in a partial object
+    globals_["typehints_formatter"] = functools.partial(format_type_alias)
+
+
 _log.info(f"sys.path = {sys.path}")
 
 # -- Project information -----------------------------------------------------
 
-# noinspection PyShadowingBuiltins
-copyright = "2022, Boston Consulting Group (BCG)"
+# Sphinx requires this exact variable name, so we must shadow the builtin
+copyright = "2026, Boston Consulting Group (BCG)"  # noqa: A001
 author = "FACET Team"
 
 # -- General configuration ---------------------------------------------------
@@ -192,18 +212,20 @@ def setup(app: Sphinx) -> None:
 
     :param app: the Sphinx application object
     """
-
     _connect_callbacks(app=app)
 
     _add_custom_css_and_js(app=app)
 
 
 def _connect_callbacks(app: Sphinx) -> None:
-    from pytools.sphinx.util import (
+    # pytools is only importable after set_config() has added the package sources
+    # to the python path
+    from pytools.sphinx.util import (  # noqa: PLC0415
         AddInheritance,
         CollapseModulePathsInDocstring,
         CollapseModulePathsInSignature,
         CollapseModulePathsInXRef,
+        DocumentTypeAliases,
         RenamePrivateArguments,
         Replace3rdPartyDoc,
         ResolveTypeVariables,
@@ -236,6 +258,8 @@ def _connect_callbacks(app: Sphinx) -> None:
     ).connect(app=app)
 
     RenamePrivateArguments().connect(app=app)
+
+    DocumentTypeAliases().connect(app=app)
 
 
 def _add_custom_css_and_js(app: Sphinx) -> None:

@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Text styles for the visualization library.
 """
@@ -7,8 +9,8 @@ import sys
 from abc import ABCMeta
 from typing import Any, TextIO
 
-from ..api import AllTracker, inheritdoc
 from ._viz import DrawingStyle
+from pytools.api import AllTracker, inheritdoc
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +34,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class TextStyle(DrawingStyle, metaclass=ABCMeta):
     """
     Base class of drawing styles producing plain text output.
@@ -49,20 +51,18 @@ class TextStyle(DrawingStyle, metaclass=ABCMeta):
         :param out: the output stream this style instance writes to
             (defaults to :obj:`sys.stdout`)
         :param width: the maximum width available to render the text, defaults to 80
-        """
-
+        """  # noqa: D205
         super().__init__()
 
         if width <= 0:
-            raise ValueError(
-                f"arg width expected to be positive integer but is {width}"
-            )
+            msg = f"arg width expected to be positive integer but is {width}"
+            raise ValueError(msg)
         self.out = sys.stdout if out is None else out
         self.width = width
 
     @classmethod
     def get_default_style_name(cls) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return "text"
 
     def start_drawing(self, *, title: str, **kwargs: Any) -> None:
@@ -82,7 +82,6 @@ class TextStyle(DrawingStyle, metaclass=ABCMeta):
 
         :param kwargs: additional drawer-specific arguments
         """
-
         try:
             print(file=self.out)
 

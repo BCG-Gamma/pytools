@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Utility functions for sphinx and package builds.
 """
@@ -13,7 +15,7 @@ RE_VERSION_DECLARATION = re.compile(r"\b__version__\s*=\s*(?:\"([^\"]*)\"|'([^']
 
 def get_package_version(package_path: str) -> pkg_version.Version:
     """
-    Retrieve the package version for the project from __init__
+    Retrieve the package version for the project from ``__init__.py``.
 
     :param package_path: the root directory of the package
     """
@@ -31,15 +33,16 @@ def get_package_version(package_path: str) -> pkg_version.Version:
     }
 
     if len(matches) == 0:
-        raise RuntimeError(f"No valid __version__ declaration found in {init_path}")
+        msg = f"No valid __version__ declaration found in {init_path}"
+        raise RuntimeError(msg)
 
-    elif len(matches) > 1:
-        raise RuntimeError(
+    if len(matches) > 1:
+        msg = (
             f"Multiple conflicting __version__ declarations found in {init_path}: "
             f"{matches}"
         )
+        raise RuntimeError(msg)
 
-    else:
-        package_version = next(iter(matches))
+    package_version = next(iter(matches))
 
     return pkg_version.parse(package_version)

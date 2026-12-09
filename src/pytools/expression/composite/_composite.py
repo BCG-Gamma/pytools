@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of :mod:`pytools.expression` and subpackages.
 """
@@ -9,10 +11,15 @@ import logging
 from abc import ABCMeta
 from typing import Any, TypeVar, cast
 
-from ...api import AllTracker, inheritdoc
-from .. import Expression, ExpressionAlias, make_expression
-from ..atomic import Epsilon, Id
-from ..base import (
+from .base import (
+    DictEntry,
+    KeywordArgument,
+    LambdaDefinition,
+)
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression import Expression, ExpressionAlias, make_expression
+from pytools.expression.atomic import Epsilon, Id
+from pytools.expression.base import (
     BracketPair,
     CollectionLiteral,
     InfixExpression,
@@ -20,8 +27,7 @@ from ..base import (
     Operation,
     SimplePrefixExpression,
 )
-from ..operator import BinaryOperator, UnaryOperator
-from .base import DictEntry, KeywordArgument, LambdaDefinition
+from pytools.expression.operator import BinaryOperator, UnaryOperator
 
 log = logging.getLogger(__name__)
 
@@ -31,16 +37,16 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "ListLiteral",
-    "TupleLiteral",
-    "SetLiteral",
-    "DictLiteral",
-    "UnaryOperation",
+    "Attr",
     "BinaryOperation",
     "Call",
+    "DictLiteral",
     "Index",
     "Lambda",
-    "Attr",
+    "ListLiteral",
+    "SetLiteral",
+    "TupleLiteral",
+    "UnaryOperation",
 ]
 
 #
@@ -102,7 +108,8 @@ class SetLiteral(CollectionLiteral):
         :param elements: the set elements
         """
         if not elements:
-            raise TypeError("set literals must have at least one element")
+            msg = "set literals must have at least one element"
+            raise TypeError(msg)
         super().__init__(brackets=BracketPair.CURLY, elements=elements)
 
 
@@ -115,7 +122,7 @@ class DictLiteral(CollectionLiteral):
         """
         :param args: dictionary entries as tuples ``(key, value)``
         :param kwargs: dictionary entries as keyword arguments
-        """
+        """  # noqa: D205
         super().__init__(
             brackets=BracketPair.CURLY,
             elements=(
@@ -130,42 +137,42 @@ class DictLiteral(CollectionLiteral):
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class UnaryOperation(SimplePrefixExpression, Operation, metaclass=ABCMeta):
     """
     A unary operation.
     """
 
-    def __init__(self, operator: UnaryOperator, operand: Any) -> None:
+    def __init__(self, operator: UnaryOperator, operand: object) -> None:
         """
         :param operator: the unary operator
         :param operand: the operand
-        """
+        """  # noqa: D205
         super().__init__(prefix=Epsilon(), body=operand)
         self._operator = operator
 
     @property
     def separator_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return self._operator.symbol
 
     @property
     def operator_(self) -> UnaryOperator:
-        """[see superclass]"""
+        """See superclass."""
         return self._operator
 
     @property
     def operands_(self) -> tuple[Expression, ...]:
-        """[see superclass]"""
+        """See superclass."""
         return self.subexpressions_
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return self._operator.precedence
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class BinaryOperation(InfixExpression, Operation):
     """
     A operation with two or more operands.
@@ -175,13 +182,16 @@ class BinaryOperation(InfixExpression, Operation):
         """
         :param operator: the binary operator applied by this operation
         :param operands: the operands applied to the binary operator
-        """
+        """  # noqa: D205
         super().__init__()
         if not isinstance(operator, BinaryOperator):
-            raise TypeError(f"arg operator={operator} must be an BinaryOperator")
+            msg = f"arg operator={operator} must be an BinaryOperator"
+            raise TypeError(msg)
 
-        if len(operands) < 2:
-            raise ValueError("operation requires at least two operands")
+        # a binary operation needs at least two operands
+        if len(operands) < 2:  # noqa: PLR2004
+            msg = "operation requires at least two operands"
+            raise ValueError(msg)
 
         operands_expr: tuple[Expression, ...] = tuple(
             make_expression(operand) for operand in operands
@@ -202,22 +212,22 @@ class BinaryOperation(InfixExpression, Operation):
 
     @property
     def operator_(self) -> BinaryOperator:
-        """[see superclass]"""
+        """See superclass."""
         return self._operator
 
     @property
     def operands_(self) -> tuple[Expression, ...]:
-        """[see superclass]"""
+        """See superclass."""
         return self._operands
 
     @property
     def infix_(self) -> BinaryOperator:
-        """[see superclass]"""
+        """See superclass."""
         return self._operator
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return self.infix_.precedence
 
     def _flattened_operands(self) -> tuple[Expression, ...]:
@@ -231,7 +241,13 @@ class BinaryOperation(InfixExpression, Operation):
                 isinstance(first_operand, BinaryOperation)
                 and first_operand.operator_ == self.operator_
             ):
-                return (*first_operand._flattened_operands(), *operands[1:])
+                # the operand is a BinaryOperation too, so this accesses a private
+                # method of the same class
+                return (
+                    # see the comment above: the operand is a BinaryOperation
+                    *first_operand._flattened_operands(),  # noqa: SLF001
+                    *operands[1:],
+                )
 
         return operands
 
@@ -240,10 +256,9 @@ class BinaryOperation(InfixExpression, Operation):
             self_operands_ = self._flattened_operands()
             other_operands_ = other._flattened_operands()
             return len(self_operands_) == len(other_operands_) and all(
-                a.eq_(b) for a, b in zip(self_operands_, other_operands_)
+                a.eq_(b) for a, b in zip(self_operands_, other_operands_, strict=True)
             )
-        else:
-            return False
+        return False
 
 
 #
@@ -256,12 +271,12 @@ class Call(Invocation):
     A call expression.
     """
 
-    def __init__(self, callee: Any, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, callee: object, *args: Any, **kwargs: Any) -> None:
         """
         :param callee: the expression representing the object being called
         :param args: the positional argument(s) of the call
         :param kwargs: the keyword arguments of the call
-        """
+        """  # noqa: D205
         super().__init__(
             prefix=callee,
             brackets=BracketPair.ROUND,
@@ -284,11 +299,11 @@ class Index(Invocation):
     An indexing operation.
     """
 
-    def __init__(self, collection: Any, key: Any) -> None:
+    def __init__(self, collection: object, key: object) -> None:
         """
         :param collection: the collection to be indexed
         :param key: the index key
-        """
+        """  # noqa: D205
         keys = key if isinstance(key, tuple) else (key,)
         super().__init__(prefix=collection, brackets=BracketPair.SQUARE, args=keys)
 
@@ -305,7 +320,7 @@ class Index(Invocation):
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Lambda(SimplePrefixExpression):
     """
     A lambda expression.
@@ -313,26 +328,25 @@ class Lambda(SimplePrefixExpression):
 
     _PRECEDENCE = UnaryOperator.LAMBDA.precedence
 
-    def __init__(self, *params: Id, body: Any) -> None:
+    def __init__(self, *params: Id, body: object) -> None:
         """
         :param params: the parameters of the lambda expression
         :param body: the body of the lambda expression
-        """
+        """  # noqa: D205
         super().__init__(prefix=Epsilon(), body=LambdaDefinition(*params, body=body))
         self._has_params = len(params) > 0
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return Lambda._PRECEDENCE
 
     @property
     def separator_(self) -> str:
-        """[see superclass]"""
+        """See superclass."""
         if self._has_params:
             return f"{UnaryOperator.LAMBDA.symbol} "
-        else:
-            return UnaryOperator.LAMBDA.symbol
+        return UnaryOperator.LAMBDA.symbol
 
 
 #
@@ -345,15 +359,16 @@ class Attr(BinaryOperation):
     The ``….…`` ("dot") operation to reference an attribute of an object.
     """
 
-    def __init__(self, obj: Any, attribute: Id | str) -> None:
+    def __init__(self, obj: object, attribute: Id | str) -> None:
         """
         :param obj: the object whose attribute is referenced
         :param attribute: the name of the attribute being referenced
-        """
+        """  # noqa: D205
         if isinstance(attribute, str):
             attribute = Id(attribute)
-        elif not isinstance(attribute, cast(type, Id)):
-            raise TypeError("arg attribute must be a string or an Identifier")
+        elif not isinstance(attribute, cast("type", Id)):
+            msg = "arg attribute must be a string or an Identifier"
+            raise TypeError(msg)
 
         if isinstance(obj, Attr):
             sub = obj.subexpressions_

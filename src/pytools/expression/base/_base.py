@@ -1,6 +1,15 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of :mod:`pytools.expression` and subpackages.
 """
+
+# PLC0415 (import-outside-top-level) is disabled for this module: the subpackages
+# pytools.expression.atomic and .composite import their base classes from this module,
+# so the atomic and composite expressions it needs (Id, Epsilon, BinaryOperation)
+# cannot be imported at the top of this module without creating a circular import; the
+# imports are therefore deferred to the point of use.
+# ruff: noqa: PLC0415
 
 from __future__ import annotations
 
@@ -9,9 +18,9 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable
 from typing import Any, Generic, TypeVar
 
-from ...api import AllTracker, inheritdoc
-from .. import Expression, HasExpressionRepr, make_expression
-from ..operator import BinaryOperator, Operator
+from pytools.api import AllTracker, inheritdoc
+from pytools.expression import Expression, HasExpressionRepr, make_expression
+from pytools.expression.operator import BinaryOperator, Operator
 
 log = logging.getLogger(__name__)
 
@@ -22,15 +31,15 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "AtomicExpression",
-    "SingletonExpression",
     "BracketPair",
     "BracketedExpression",
     "CollectionLiteral",
+    "InfixExpression",
+    "Invocation",
     "Operation",
     "PrefixExpression",
     "SimplePrefixExpression",
-    "Invocation",
-    "InfixExpression",
+    "SingletonExpression",
 ]
 
 #
@@ -57,7 +66,7 @@ __tracker = AllTracker(globals())
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class AtomicExpression(Expression, Generic[T], metaclass=ABCMeta):
     """
     An atomic expression.
@@ -68,8 +77,9 @@ class AtomicExpression(Expression, Generic[T], metaclass=ABCMeta):
     @property
     def subexpressions_(self) -> tuple[Expression, ...]:
         """
-        The subexpressions of this expression
-        (an empty tuple, as this expression is atomic).
+        The subexpressions of this expression.
+
+        An empty tuple, as this expression is atomic.
         """
         return ()
 
@@ -79,7 +89,6 @@ class AtomicExpression(Expression, Generic[T], metaclass=ABCMeta):
         """
         The text representing this atomic expression.
         """
-        pass
 
     @property
     @abstractmethod
@@ -87,19 +96,18 @@ class AtomicExpression(Expression, Generic[T], metaclass=ABCMeta):
         """
         The underlying value of this atomic expression.
         """
-        pass
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return BinaryOperator.MAX_PRECEDENCE
 
     def _eq_same_type(self, other: AtomicExpression[Any]) -> bool:
         # mypy considers the type of this expression Any, not bool
-        return self.value_ == other.value_  # type: ignore
+        return self.value_ == other.value_  # type: ignore[no-any-return]
 
     def hash_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return hash((type(self), self.value_))
 
 
@@ -133,7 +141,7 @@ class SingletonExpression(Expression, metaclass=ABCMeta):
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class BracketPair(HasExpressionRepr):
     """
     A pair of brackets.
@@ -157,13 +165,13 @@ class BracketPair(HasExpressionRepr):
         """
         :param opening: the opening bracket
         :param closing: the closing bracket
-        """
+        """  # noqa: D205
         self.opening = opening
         self.closing = closing
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
-        from ..atomic import Id
+        """See superclass."""
+        from pytools.expression.atomic import Id
 
         return Id(BracketPair.__name__)(opening=self.opening, closing=self.closing)
 
@@ -174,17 +182,17 @@ BracketPair.CURLY = BracketPair("{", "}")
 BracketPair.ANGLED = BracketPair("<", ">")
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class BracketedExpression(SingletonExpression, metaclass=ABCMeta):
     """
     An expression surrounded by brackets.
     """
 
-    def __init__(self, brackets: BracketPair, subexpression: Any) -> None:
+    def __init__(self, brackets: BracketPair, subexpression: object) -> None:
         """
         :param brackets: the brackets enclosing this expression's subexpressions
         :param subexpression: the subexpression enclosed by brackets
-        """
+        """  # noqa: D205
         super().__init__()
         self._brackets = brackets
         self._subexpression = make_expression(subexpression)
@@ -205,11 +213,11 @@ class BracketedExpression(SingletonExpression, metaclass=ABCMeta):
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return Operator.MAX_PRECEDENCE
 
     def hash_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return hash((type(self), self.brackets_, self.subexpression_.hash_()))
 
     def _eq_same_type(self, other: BracketedExpression) -> bool:
@@ -229,10 +237,9 @@ class CollectionLiteral(BracketedExpression):
         """
         :param brackets: the brackets enclosing the collection
         :param elements: the elements of the collection
-        """
-
-        from ..atomic import Epsilon
-        from ..composite import BinaryOperation
+        """  # noqa: D205
+        from pytools.expression.atomic import Epsilon
+        from pytools.expression.composite import BinaryOperation
 
         elements_tuple: tuple[Expression, ...] = tuple(map(make_expression, elements))
 
@@ -251,7 +258,9 @@ class CollectionLiteral(BracketedExpression):
     @property
     def subexpression_(self) -> Expression:
         """
-        The subexpression representing the element(s) of this collection literal
+        The subexpression representing the element(s) of this collection literal.
+
+        The subexpression is one of the following:
 
         - an :class:`.Epsilon` expression for an empty collection
         - an arbitrary expression for a collection with a single element
@@ -273,7 +282,7 @@ class CollectionLiteral(BracketedExpression):
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Operation(Expression, metaclass=ABCMeta):
     """
     Abstract base class for operation expressions.
@@ -281,7 +290,7 @@ class Operation(Expression, metaclass=ABCMeta):
 
     @property
     def subexpressions_(self) -> tuple[Expression, ...]:
-        """[see superclass]"""
+        """See superclass."""
         return self.operands_
 
     @property
@@ -290,7 +299,6 @@ class Operation(Expression, metaclass=ABCMeta):
         """
         The operator of this operation.
         """
-        pass
 
     @property
     @abstractmethod
@@ -298,7 +306,6 @@ class Operation(Expression, metaclass=ABCMeta):
         """
         The operands of this operation; same as :attr:`subexpressions_`.
         """
-        pass
 
 
 #
@@ -306,7 +313,7 @@ class Operation(Expression, metaclass=ABCMeta):
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class PrefixExpression(Expression, metaclass=ABCMeta):
     """
     A prefix expression.
@@ -321,7 +328,6 @@ class PrefixExpression(Expression, metaclass=ABCMeta):
         """
         The prefix of this expression.
         """
-        pass
 
     @property
     def separator_(self) -> str:
@@ -336,7 +342,6 @@ class PrefixExpression(Expression, metaclass=ABCMeta):
         """
         The body of this expression.
         """
-        pass
 
     @property
     def subexpressions_(self) -> tuple[Expression, ...]:
@@ -349,60 +354,63 @@ class PrefixExpression(Expression, metaclass=ABCMeta):
         return self.prefix_.eq_(other.prefix_) and self.body_.eq_(other.body_)
 
     def hash_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return hash(
             (type(self), self.prefix_.hash_(), self.separator_, self.body_.hash_())
         )
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class SimplePrefixExpression(PrefixExpression, metaclass=ABCMeta):
     """
     An abstract base implementation of simple prefix expressions.
     """
 
-    def __init__(self, prefix: Any, body: Any) -> None:
+    def __init__(self, prefix: object, body: object) -> None:
         """
         :param prefix: the prefix of the expression
         :param body: the body of the expression
-        """
+        """  # noqa: D205
         super().__init__()
         self._prefix = make_expression(prefix)
         self._body = make_expression(body)
 
     @property
     def prefix_(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return self._prefix
 
     @property
     def body_(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return self._body
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Invocation(PrefixExpression):
     """
-    An invocation in the shape of ``<expression>(<expression>)`` or
-    ``<expression>[<expression>]``.
+    An invocation of one expression on another.
+
+    Has the shape ``<expression>(<expression>)`` or ``<expression>[<expression>]``.
     """
 
     _PRECEDENCE = BinaryOperator.DOT.precedence
 
-    def __init__(self, prefix: Any, brackets: BracketPair, args: Iterable[Any]) -> None:
+    def __init__(
+        self, prefix: object, brackets: BracketPair, args: Iterable[Any]
+    ) -> None:
         """
         :param prefix: the expression representing the object being invoked
         :param brackets: the brackets surrounding the invocation argument(s)
         :param args: the invocation argument(s); can also be an empty iterable
-        """
+        """  # noqa: D205
         super().__init__()
         self._prefix = make_expression(prefix)
         self._invocation = CollectionLiteral(brackets=brackets, elements=args)
 
     @property
     def prefix_(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return self._prefix
 
     @property
@@ -414,7 +422,7 @@ class Invocation(PrefixExpression):
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return Invocation._PRECEDENCE
 
 
@@ -423,7 +431,7 @@ class Invocation(PrefixExpression):
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class InfixExpression(Expression, metaclass=ABCMeta):
     """
     An infix expression, separating any number of subexpressions with an infix symbol.
@@ -435,10 +443,9 @@ class InfixExpression(Expression, metaclass=ABCMeta):
         """
         The infix used to separate this expression's subexpressions.
         """
-        pass
 
     def hash_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return hash(
             (
                 type(self),

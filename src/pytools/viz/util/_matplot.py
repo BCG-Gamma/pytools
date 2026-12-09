@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Utilities related to matplotlib.
 """
@@ -8,6 +10,7 @@ from typing import Any
 from matplotlib.backend_bases import RendererBase
 from matplotlib.text import Text
 from matplotlib.ticker import Formatter
+from typing_extensions import override
 
 from pytools.api import AllTracker
 from pytools.meta import SingletonMeta
@@ -38,7 +41,7 @@ __tracker = AllTracker(globals())
 
 
 class PercentageFormatter(
-    Formatter,  # type: ignore
+    Formatter,  # type: ignore[misc]
     metaclass=SingletonMeta,
 ):
     """
@@ -60,29 +63,30 @@ class PercentageFormatter(
     - ``1555`` is formatted as ``1.6e+05%``
     """
 
+    @override
     def __call__(self, x: float, pos: int | None = None) -> str:
         if x < 1.0:
             return f"{x * 100.0:.3g}%"
-        else:
-            return f"{round(x * 100.0):.5g}%"
+        return f"{round(x * 100.0):.5g}%"
 
 
 class FittedText(
-    Text,  # type: ignore
+    Text,  # type: ignore[misc]
 ):
     """
-    Handle storing and drawing of text in window or data coordinates;
-    only render text that does not exceed the given width and height in data
+    Handle storing and drawing of text in window or data coordinates.
+
+    Only renders text that does not exceed the given width and height in data
     coordinates.
     """
 
     def __init__(
         self,
         *,
-        x: int | float = 0,
-        y: int | float = 0,
-        width: int | float | None = None,
-        height: int | float | None = None,
+        x: float = 0,
+        y: float = 0,
+        width: float | None = None,
+        height: float | None = None,
         text: str = "",
         **kwargs: Any,
     ) -> None:
@@ -96,12 +100,12 @@ class FittedText(
         :param text: the text to be rendered
         :param kwargs: additional keyword arguments of class
             :class:`matplotlib.text.Text`
-        """
+        """  # noqa: D205
         super().__init__(x=x, y=y, text=text, **kwargs)
         self._width = width
         self._height = height
 
-    def set_width(self, width: int | float | None) -> None:
+    def set_width(self, width: float | None) -> None:
         """
         Set the maximum allowed width for this text, in data coordinates.
 
@@ -118,7 +122,7 @@ class FittedText(
         """
         return self._width
 
-    def set_height(self, height: int | float | None) -> None:
+    def set_height(self, height: float | None) -> None:
         """
         Set the maximum allowed height for this text, in data coordinates.
 
@@ -137,8 +141,7 @@ class FittedText(
 
     def draw(self, renderer: RendererBase) -> None:
         """
-        Draw the text if it is visible, and if it does not exceed the maximum
-        width and height.
+        Draw the text if it is visible and does not exceed the maximum size.
 
         See also :meth:`~matplotlib.artist.Artist.draw`.
 
@@ -165,7 +168,6 @@ class FittedText(
 
         :param kwargs: the properties to set
         """
-
         if "width" in kwargs:
             self.set_width(kwargs.pop("width"))
         if "height" in kwargs:

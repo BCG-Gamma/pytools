@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of :mod:`pytools.viz.distribution`.
 """
@@ -9,14 +11,14 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 
-from ...api import AllTracker, inheritdoc
-from .. import Drawer, MatplotStyle
 from .base import ECDF, ECDFStyle, XYSeries
+from pytools.api import AllTracker, inheritdoc
+from pytools.viz import Drawer, MatplotStyle
 
 try:
     from numpy.typing import ArrayLike
 except ImportError:
-    ArrayLike = Any  # type: ignore
+    ArrayLike = Any  # type: ignore[assignment,misc]
 
 log = logging.getLogger(__name__)
 
@@ -26,8 +28,8 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "ECDFMatplotStyle",
     "ECDFDrawer",
+    "ECDFMatplotStyle",
 ]
 
 
@@ -91,11 +93,12 @@ class ECDFMatplotStyle(ECDFStyle, MatplotStyle):
         ax.legend()
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
     r"""
-    Drawer for empirical cumulative density functions (ECDFs), highlighting
-    outliers using Tukey's outlier test.
+    Drawer for empirical cumulative density functions (ECDFs).
+
+    Highlights outliers using Tukey's outlier test.
 
     The drawer highlights samples as `outliers` or `far outliers`.
 
@@ -129,6 +132,7 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
         style: ECDFStyle | str | None = None,
         iqr_multiple: float | None = 1.5,
         iqr_multiple_far: float | None = 3.0,
+        *,
         hide_far_outliers: bool = False,
     ) -> None:
         """
@@ -139,26 +143,30 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
             `iqr_multiple`.
         :param hide_far_outliers: if ``True``, do not plot far outliers
             (default: ``False``)
-        """
+        """  # noqa: D205
         super().__init__(style=style)
 
         if iqr_multiple_far:
             if not iqr_multiple:
-                raise ValueError(
+                msg = (
                     "arg iqr_multiple must be defined if arg iqr_multiple_far is "
                     "defined"
                 )
+                raise ValueError(msg)
             if iqr_multiple_far <= iqr_multiple:
-                raise ValueError(
+                msg = (
                     f"arg iqr_multiple={iqr_multiple} must be smaller than "
                     f"arg iqr_multiple_far={iqr_multiple_far}"
                 )
+                raise ValueError(msg)
 
         self.iqr_multiple = iqr_multiple
         self.iqr_multiple_far = iqr_multiple_far
         self.hide_far_outliers = hide_far_outliers
 
-    __init__.__doc__ = cast(str, Drawer.__init__.__doc__) + cast(str, __init__.__doc__)
+    __init__.__doc__ = cast("str", Drawer.__init__.__doc__) + cast(
+        "str", __init__.__doc__
+    )
 
     def draw(self, data: ArrayLike, *, title: str | None = None) -> None:
         """
@@ -171,29 +179,26 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
         """
         if title is None:
             name = getattr(data, "name", None)
-            if name:
-                title = f"ECDF: {name}"
-            else:
-                title = "ECDF"
+            title = f"ECDF: {name}" if name else "ECDF"
         super().draw(data=data, title=title)
 
     @classmethod
     def get_style_classes(cls) -> Iterable[type[ECDFStyle]]:
-        """[see superclass]"""
+        """See superclass."""
         return [
             ECDFMatplotStyle,
         ]
 
     @classmethod
     def get_default_style(cls) -> ECDFStyle:
-        """[see superclass]"""
+        """See superclass."""
         return ECDFMatplotStyle()
 
     def _draw(self, data: Sequence[float] | ArrayLike) -> None:
         ecdf = self._ecdf(data=data)
         x_label = getattr(data, "name", "value")
-        # noinspection PyProtectedMember
-        self.style._draw_ecdf(
+        # _draw_ecdf is the protected hook of the style that this drawer calls
+        self.style._draw_ecdf(  # noqa: SLF001
             ecdf=ecdf,
             x_label=x_label,
             iqr_multiple=self.iqr_multiple,
@@ -214,10 +219,9 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
             lists of x and y coordinates for the ecdf plot for the inlier, outlier and
             far outlier points.
         """
-
         # x-data for the ECDF: x
         if isinstance(data, pd.Series):
-            data = data.values
+            data = data.to_numpy()
         if not isinstance(data, np.ndarray):
             data = np.array(data)
         x = np.sort(data[~np.isnan(data)])

@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of ``HTMLStyle``.
 """
@@ -10,10 +12,12 @@ from abc import ABCMeta
 from io import StringIO
 from typing import Any, Generic, TextIO, TypeVar, cast
 
-from ..api import appenddoc, inheritdoc
+from typing_extensions import override
+
 from ._notebook import is_running_in_notebook
 from ._viz import ColoredStyle
 from .color import ColorScheme, RgbColor
+from pytools.api import appenddoc, inheritdoc
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +36,7 @@ T_ColorScheme = TypeVar("T_ColorScheme", bound=ColorScheme)
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=ABCMeta):
     """
     Abstract base class for styles for rendering output as HTML.
@@ -56,7 +60,7 @@ class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=A
         :param out: the output stream this style instance writes to; if ``None`` and
             running in a Jupyter notebook, output will be displayed in the notebook,
             otherwise it will be written to ``stdout``
-        """
+        """  # noqa: D205
         super().__init__(colors=colors)
 
         if out is None:  # pragma: no cover
@@ -72,14 +76,16 @@ class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=A
 
     @classmethod
     def get_default_style_name(cls) -> str:
-        """[see superclass]"""
+        """See superclass."""
         return "html"
 
     @staticmethod
     def rgb_to_css(rgb: RgbColor) -> str:
         """
-        Convert an RGB color to its CSS representation in the form ``rgb(r,g,b)``,
-        where ``r``, ``g``, and ``b`` are integers in the range 0-255.
+        Convert an RGB color to its CSS representation.
+
+        The CSS representation has the form ``rgb(r,g,b)``, where ``r``, ``g``, and
+        ``b`` are integers in the range 0-255.
 
         :param rgb: the RGB color
         :return: the CSS representation of the color
@@ -88,15 +94,15 @@ class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=A
         return f"rgb({rgb_0_to_255})"
 
     def start_drawing(self, *, title: str, **kwargs: Any) -> None:
-        """[see superclass]"""
+        """See superclass."""
         super().start_drawing(title=title, **kwargs)
 
         # we start a section, setting the colors
         print(
             '<style type="text/css"></style>'
             f'<div style="'
-            f"color:{self.rgb_to_css(self.colors.foreground)};"  # noqa: E702
-            f"background-color:{self.rgb_to_css(self.colors.background)};"  # noqa: E702
+            f"color:{self.rgb_to_css(self.colors.foreground)};"
+            f"background-color:{self.rgb_to_css(self.colors.background)};"
             "display:inline-block;"
             f'">',
             file=self.out,
@@ -105,17 +111,19 @@ class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=A
         # print the title
         print(self.render_title(title=title), file=self.out)
 
+    @override
     def finalize_drawing(self, **kwargs: Any) -> None:
-        """[see superclass]"""
+        """See superclass."""
         super().finalize_drawing()
         # we close the section
         print("</div>", file=self.out)
 
         # if we are in a notebook, display the HTML
         if self._send_to_notebook:
-            from IPython.display import HTML, display
+            # IPython is an optional dependency, only needed in a notebook
+            from IPython.display import HTML, display  # noqa: PLC0415
 
-            display(HTML(cast(StringIO, self.out).getvalue()))
+            display(HTML(cast("StringIO", self.out).getvalue()))
 
     # noinspection PyMethodMayBeStatic
     def render_title(self, title: str) -> str:

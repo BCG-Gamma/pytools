@@ -1,3 +1,5 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of ``fetch_url``.
 """
@@ -32,10 +34,11 @@ def fetch_url(url: str) -> bytes:
     elif parsed_url.scheme == "https":
         conn = http.client.HTTPSConnection(parsed_url.netloc)
     else:
-        raise ValueError("Unsupported URL scheme")
+        msg = "Unsupported URL scheme"
+        raise ValueError(msg)
 
     # Send a GET request
-    path = parsed_url.path if parsed_url.path else "/"
+    path = parsed_url.path or "/"
     conn.request("GET", path)
 
     # Get the response
@@ -49,9 +52,8 @@ def fetch_url(url: str) -> bytes:
 
     # If the response code is not OK, raise an error
     if status_code != http.client.OK:
-        raise http.client.HTTPException(
-            f"Request failed with status code {status_code}: {url}"
-        )
+        msg = f"Request failed with status code {status_code}: {url}"
+        raise http.client.HTTPException(msg)
 
     # Close the connection
     conn.close()

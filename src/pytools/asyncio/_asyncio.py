@@ -1,13 +1,14 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
-Implementation of asyncio-related utilities
+Implementation of asyncio-related utilities.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import sys
-from asyncio import Queue
+from asyncio import Queue, TaskGroup
 from collections.abc import (
     AsyncIterable,
     AsyncIterator,
@@ -36,34 +37,6 @@ __all__ = [
 
 T = TypeVar("T")
 
-
-#
-# Python 3.10 compatibility
-#
-
-if sys.version_info < (3, 11):
-    from typing import Generic
-
-    class ExceptionGroup(Exception, Generic[T]):
-        """
-        Placeholder for the ExceptionGroup class, which is available from Python 3.11.
-        """
-
-        exceptions: list[Exception] = []
-
-    class TaskGroup:
-        """
-        Placeholder for the TaskGroup class, which is available from Python 3.11.
-        """
-
-        def __aenter__(self) -> Any:
-            pass
-
-        def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> Any:
-            pass
-
-else:
-    from asyncio import TaskGroup
 
 #
 # Constants
@@ -119,13 +92,13 @@ def async_flatten(
     async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
 ) -> AsyncIterator[T]:
     """
-    Flatten an asynchronous iterator of asynchronous iterators into a single
-    asynchronous iterator, returning the elements in the order they are produced.
+    Flatten an asynchronous iterator of asynchronous iterators into a single one.
+
+    The elements are returned in the order they are produced.
 
     :param async_iter_of_iters: an asynchronous iterator of asynchronous iterators
     :return: an asynchronous iterator
     """
-
     return _async_flatten_310(async_iter_of_iters)
 
 
@@ -140,7 +113,6 @@ async def _async_flatten_310(
 
     async def _producer() -> None:
         try:
-
             # Wait for all tasks to complete, propagating any exceptions.
             await asyncio.gather(
                 *[
@@ -150,7 +122,7 @@ async def _async_flatten_310(
             )
         finally:
             # Signal the end of processing by putting a sentinel value in the queue.
-            await queue.put(cast(T, _END))
+            await queue.put(cast("T", _END))
 
     # start a new producer task to process the nested iterators
     producer_task = asyncio.create_task(_producer())
@@ -185,7 +157,7 @@ async def _async_flatten_311(
 
         # The task group will complete when all nested iterators have been processed.
         # We then signal the end of processing by putting a sentinel value in the queue.
-        await queue.put(cast(T, _END))
+        await queue.put(cast("T", _END))
 
     # start a new producer task to process the nested iterators
     async with TaskGroup() as tg:
@@ -202,7 +174,7 @@ async def _async_flatten_311(
 
 def arun(coroutine: Coroutine[Any, Any, T]) -> T:
     """
-    Runs a coroutine and returns the result once ready.
+    Run a coroutine and return the result once ready.
 
     If there is no event loop running, creates a new event loop in the current thread.
     If there is an event loop running, creates a new event loop in a new thread.
@@ -212,7 +184,6 @@ def arun(coroutine: Coroutine[Any, Any, T]) -> T:
     :raises Exception: if the coroutine raises a single exception
     :raises ExceptionGroup: if the coroutine raises multiple exceptions
     """
-
     # for logging only; not all coroutine-like objects define __qualname__
     coroutine_name = getattr(coroutine, "__qualname__", repr(coroutine))
 
@@ -229,7 +200,8 @@ def arun(coroutine: Coroutine[Any, Any, T]) -> T:
         # There is no running loop. Run the coroutine in the current thread.
         log.debug(
             "arun: creating a new event loop in the current thread to run "
-            f"coroutine {coroutine_name}()"
+            "coroutine %s()",
+            coroutine_name,
         )
         try:
             return asyncio.run(coroutine)
@@ -242,8 +214,8 @@ def arun(coroutine: Coroutine[Any, Any, T]) -> T:
     else:
         # Create a new event loop to run the coroutine in a new thread
         log.debug(
-            "arun: creating a new event loop in a new thread to run coroutine "
-            f"{coroutine_name}()"
+            "arun: creating a new event loop in a new thread to run coroutine %s()",
+            coroutine_name,
         )
         new_loop = asyncio.new_event_loop()
 
@@ -264,9 +236,8 @@ def arun(coroutine: Coroutine[Any, Any, T]) -> T:
     if len(list(atomic_exceptions)) == 1:
         # If there is only one atomic exception, raise it directly
         raise atomic_exceptions[0]
-    else:
-        # If there are multiple atomic exceptions, raise the exception group
-        raise exception_group
+    # If there are multiple atomic exceptions, raise the exception group
+    raise exception_group
 
 
 def unpack_exception_group(exception_group: ExceptionGroup[Any]) -> Iterator[Exception]:

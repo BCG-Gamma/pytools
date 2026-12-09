@@ -1,13 +1,14 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Core implementation of :class:`pytools.api.DocValidator`.
 """
 
 import importlib
 import logging
-import os
 import re
 from collections.abc import Collection, Iterable
-from glob import glob
+from pathlib import Path
 from re import Pattern
 from types import FunctionType, ModuleType
 from typing import Any, TypeVar
@@ -108,7 +109,7 @@ class DocValidator:
             name (including the module prefix) matches the given regular expression
         :param additional_tests: additional documentation tests to run on each API
             element
-        """
+        """  # noqa: D205
         self.root_dir = root_dir
         self.validate_protected = as_tuple(
             validate_protected or self.DEFAULT_VALIDATE_PROTECTED,
@@ -124,7 +125,8 @@ class DocValidator:
         )
 
         if not all(name.startswith("_") for name in self.validate_protected):
-            raise ValueError("all names in arg validate_protected must start with'_'")
+            msg = "all names in arg validate_protected must start with'_'"
+            raise ValueError(msg)
 
         self.validation_errors = {}
         self.validation_tests = (
@@ -133,7 +135,7 @@ class DocValidator:
             else self.DEFAULT_VALIDATION_TESTS
         )
 
-    __init__.__doc__ = __init__.__doc__.replace(  # type: ignore
+    __init__.__doc__ = __init__.__doc__.replace(  # type: ignore[union-attr]
         "%VALIDATE_PROTECTED%", repr(DEFAULT_VALIDATE_PROTECTED)
     )
 
@@ -144,11 +146,11 @@ class DocValidator:
         :return: ``True`` if the validation was successful; ``False`` if the validation
             failed
         """
-
         modules = self._load_modules()
 
         if not modules:
-            raise ValueError("no Python modules found")
+            msg = "no Python modules found"
+            raise ValueError(msg)
 
         self._run_tests(definitions=map(ModuleDefinition, modules))
 
@@ -168,7 +170,7 @@ class DocValidator:
 
     def _run_tests(self, definitions: Iterable[APIDefinition]) -> None:
         """
-        Run all validation tests on the given definitions, and store errors
+        Run all validation tests on the given definitions, and store errors.
 
         :param definitions: the definitions to run validation tests on
         """
@@ -202,8 +204,7 @@ class DocValidator:
                     lambda definition: not _pattern.match(definition.full_name),
                     definitions,
                 )
-            else:
-                return definitions
+            return definitions
 
         classes: list[NamedElementDefinition[type[Any]]] = list(
             _filter_excluded(kind=type, definition_type=NamedElementDefinition)
@@ -234,30 +235,25 @@ class DocValidator:
     def _log_validation_errors(self) -> None:
         if self.validation_errors:
             log.error(
-                "\n"
-                + "\n".join(
+                "\n%s",
+                "\n".join(
                     f"{full_name}: {error}"
                     for full_name, errors in self.validation_errors.items()
                     for error in errors
-                )
+                ),
             )
 
     def _load_modules(self) -> list[ModuleType]:
         # list paths to all python files
-        suffix = ".py"
-        root_dir = self.root_dir
-        prefix_len = len(root_dir) + len(os.sep)
-        suffix_len = len(suffix)
+        root_dir = Path(self.root_dir)
 
         return [
             importlib.import_module(module_path)
             for module_path in (
-                path[prefix_len:-suffix_len]
-                .replace(os.sep, ".")
-                .replace(".__init__", "")
-                for path in glob(
-                    os.path.join(root_dir, "**", f"*{suffix}"), recursive=True
+                ".".join(path.relative_to(root_dir).with_suffix("").parts).replace(
+                    ".__init__", ""
                 )
+                for path in root_dir.rglob("*.py")
             )
             if not module_path[module_path.rfind(".") + 1 :].startswith("_")
         ]

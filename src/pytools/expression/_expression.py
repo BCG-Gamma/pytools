@@ -1,18 +1,32 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
 """
 Implementation of :mod:`pytools.expression` and subpackages.
 """
 
+
+# PLC0415 (import-outside-top-level) is disabled for this module: it defines the base
+# class Expression, whose operator overloads and make_expression() must create instances
+# of the subclasses in pytools.expression.atomic and .composite (and the default
+# formatter in .formatter). Those subpackages import Expression from
+# pytools.expression, so importing them at the top of this module would be circular;
+# the imports are therefore deferred to the point of use.
+# ruff: noqa: PLC0415
+
 from __future__ import annotations
 
+import functools
 import logging
 from abc import ABCMeta, abstractmethod
-from typing import Any, TypeVar
+from collections.abc import Callable, Iterable
+from types import EllipsisType
+from typing import Any, TypeAlias, TypeVar
 
 import numpy as np
 import numpy.typing as npt
 
-from ..api import AllTracker, as_list, inheritdoc
 from .operator import BinaryOperator, UnaryOperator
+from pytools.api import AllTracker, as_list, inheritdoc
 
 log = logging.getLogger(__name__)
 
@@ -21,13 +35,13 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = [
-    "ExpressionFormatter",
-    "HasExpressionRepr",
     "Expression",
-    "FrozenExpression",
-    "make_expression",
-    "freeze",
     "ExpressionAlias",
+    "ExpressionFormatter",
+    "FrozenExpression",
+    "HasExpressionRepr",
+    "freeze",
+    "make_expression",
 ]
 
 #
@@ -65,13 +79,14 @@ class ExpressionFormatter(metaclass=ABCMeta):
         :param expression: the expression to represent as text
         :return: a text representation of the expression
         """
-        pass
 
     @staticmethod
-    def default(single_line: bool) -> ExpressionFormatter:
+    def default(*, single_line: bool) -> ExpressionFormatter:
         """
-        Get the default expression formatter, formatting expression objects as
-        `Python` expressions with correct spacing and formatting.
+        Get the default expression formatter.
+
+        Formats expression objects as `Python` expressions with correct spacing and
+        formatting.
 
         :param single_line: if ``True``, return a formatter that does not generate line
             breaks
@@ -85,8 +100,9 @@ class ExpressionFormatter(metaclass=ABCMeta):
 
 class HasExpressionRepr(metaclass=ABCMeta):
     """
-    Mix-in class for arbitrary classes, rendering :func:`repr` and :class:`str`
-    representations using expression objects.
+    Mix-in class for arbitrary classes, rendering their string representations.
+
+    Renders :func:`repr` and :class:`str` representations using expression objects.
     """
 
     @abstractmethod
@@ -96,7 +112,6 @@ class HasExpressionRepr(metaclass=ABCMeta):
 
         :return: the expression representing this object
         """
-        pass
 
     def __repr__(self) -> str:
         # get the expression representing this object, and use the default formatter
@@ -114,7 +129,7 @@ class HasExpressionRepr(metaclass=ABCMeta):
         return f"<pre>{self}\n</pre>\n"
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class Expression(HasExpressionRepr, metaclass=ABCMeta):
     """
     A representation of an expression.
@@ -126,7 +141,6 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         """
         The precedence of this expression, used to determine the need for parentheses.
         """
-        pass
 
     @property
     @abstractmethod
@@ -183,11 +197,10 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
         if self_type is ExpressionAlias:
             return other.eq_(self.expression_)
-        elif other_type is ExpressionAlias:
+        if other_type is ExpressionAlias:
             return self.eq_(other.expression_)
-        else:
-            # noinspection PyProtectedMember
-            return self_type is other_type and self._eq_same_type(other)
+        # noinspection PyProtectedMember
+        return self_type is other_type and self._eq_same_type(other)
 
     @abstractmethod
     def hash_(self) -> int:
@@ -198,10 +211,9 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
         :return: the hash code for this expression
         """
-        pass
 
     def to_expression(self) -> Expression:
-        """[see superclass]"""
+        """See superclass."""
         return self
 
     @abstractmethod
@@ -209,136 +221,136 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         # assuming other is the same type as self, check if self and other are equal
         pass
 
-    def __add__(self, other: Any) -> Expression:
+    def __add__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.ADD, self, other)
 
-    def __sub__(self, other: Any) -> Expression:
+    def __sub__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.SUB, self, other)
 
-    def __mul__(self, other: Any) -> Expression:
+    def __mul__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MUL, self, other)
 
-    def __matmul__(self, other: Any) -> Expression:
+    def __matmul__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MATMUL, self, other)
 
-    def __truediv__(self, other: Any) -> Expression:
+    def __truediv__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.DIV, self, other)
 
-    def __floordiv__(self, other: Any) -> Expression:
+    def __floordiv__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.FLOOR_DIV, self, other)
 
-    def __mod__(self, other: Any) -> Expression:
+    def __mod__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MOD, self, other)
 
-    def __pow__(self, power: Any, modulo: Any = None) -> Expression:
+    def __pow__(self, power: object, modulo: object = None) -> Expression:
         if modulo is not None:
             return NotImplemented
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.POW, self, power)
 
-    def __lshift__(self, other: Any) -> Expression:
+    def __lshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.LSHIFT, self, other)
 
-    def __rshift__(self, other: Any) -> Expression:
+    def __rshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.RSHIFT, self, other)
 
-    def __and__(self, other: Any) -> Expression:
+    def __and__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.AND_BITWISE, self, other)
 
-    def __xor__(self, other: Any) -> Expression:
+    def __xor__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.XOR_BITWISE, self, other)
 
-    def __or__(self, other: Any) -> Expression:
+    def __or__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.OR_BITWISE, self, other)
 
-    def __radd__(self, other: Any) -> Expression:
+    def __radd__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.ADD, other, self)
 
-    def __rsub__(self, other: Any) -> Expression:
+    def __rsub__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.SUB, other, self)
 
-    def __rmul__(self, other: Any) -> Expression:
+    def __rmul__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MUL, other, self)
 
-    def __rmatmul__(self, other: Any) -> Expression:
+    def __rmatmul__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MATMUL, other, self)
 
-    def __rtruediv__(self, other: Any) -> Expression:
+    def __rtruediv__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.DIV, other, self)
 
-    def __rfloordiv__(self, other: Any) -> Expression:
+    def __rfloordiv__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.FLOOR_DIV, other, self)
 
-    def __rmod__(self, other: Any) -> Expression:
+    def __rmod__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.MOD, other, self)
 
-    def __rpow__(self, power: Any, modulo: Any = None) -> Expression:
+    def __rpow__(self, power: object, modulo: object = None) -> Expression:
         if modulo is not None:
             return NotImplemented
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.POW, (power, self))
 
-    def __rlshift__(self, other: Any) -> Expression:
+    def __rlshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.LSHIFT, other, self)
 
-    def __rrshift__(self, other: Any) -> Expression:
+    def __rrshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.RSHIFT, other, self)
 
-    def __rand__(self, other: Any) -> Expression:
+    def __rand__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.AND_BITWISE, other, self)
 
-    def __rxor__(self, other: Any) -> Expression:
+    def __rxor__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.XOR_BITWISE, other, self)
 
-    def __ror__(self, other: Any) -> Expression:
+    def __ror__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.OR_BITWISE, other, self)
@@ -359,33 +371,33 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         return UnaryOperation(UnaryOperator.INVERT, self)
 
     # we are returning an expression, not a bool so we need to disable type checks
-    def __eq__(self, other: Any) -> Expression:  # type: ignore
+    def __eq__(self, other: object) -> Expression:  # type: ignore[override]
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.EQ, self, other)
 
     # we are returning an expression, not a bool so we need to disable type checks
-    def __ne__(self, other: Any) -> Expression:  # type: ignore
+    def __ne__(self, other: object) -> Expression:  # type: ignore[override]
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.NEQ, self, other)
 
-    def __gt__(self, other: Any) -> Expression:
+    def __gt__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.GT, self, other)
 
-    def __ge__(self, other: Any) -> Expression:
+    def __ge__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.GE, self, other)
 
-    def __lt__(self, other: Any) -> Expression:
+    def __lt__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.LT, self, other)
 
-    def __le__(self, other: Any) -> Expression:
+    def __le__(self, other: object) -> Expression:
         from .composite import BinaryOperation
 
         return BinaryOperation(BinaryOperator.LE, self, other)
@@ -400,38 +412,42 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
         return Call(self, *args, **kwargs)
 
-    def __getitem__(self, key: Any) -> Expression:
+    def __getitem__(self, key: object) -> Expression:
         from .composite import Index
 
         return Index(self, key)
 
-    def __setitem__(self, key: Any, value: Any) -> None:
-        raise TypeError(f"cannot set indexed item of Expression: {as_list(key)}")
+    def __setitem__(self, key: object, value: object) -> None:
+        msg = f"cannot set indexed item of Expression: {as_list(key)}"
+        raise TypeError(msg)
 
-    def __delitem__(self, key: Any) -> None:
-        raise TypeError(f"cannot delete indexed item of Expression: {as_list(key)}")
+    def __delitem__(self, key: object) -> None:
+        msg = f"cannot delete indexed item of Expression: {as_list(key)}"
+        raise TypeError(msg)
 
     def __getattr__(self, key: str) -> Expression:
         if key.startswith("_") or key.endswith("_"):
             raise AttributeError(key)
-        else:
-            from .composite import Attr
+        from .composite import Attr
 
-            return Attr(obj=self, attribute=key)
+        return Attr(obj=self, attribute=key)
 
-    def __setattr__(self, key: str, value: Any) -> None:
+    def __setattr__(self, key: str, value: object) -> None:
         if key.startswith("_") or key.endswith("_"):
             super().__setattr__(key, value)
         else:
-            raise TypeError(f"cannot set public field of Expression: {key}")
+            msg = f"cannot set public field of Expression: {key}"
+            raise TypeError(msg)
 
     def __iter__(self) -> None:
         # we need to rule iteration out explicitly, otherwise we'd get infinite 'for'
         # loops through iterating via __getitem__
-        raise TypeError(f"'{type(self).__name__}' object is not iterable: {repr(self)}")
+        msg = f"'{type(self).__name__}' object is not iterable: {self!r}"
+        raise TypeError(msg)
 
     def __bool__(self) -> bool:
-        raise TypeError(f"{Expression.__name__} does not permit casting to bool type")
+        msg = f"{Expression.__name__} does not permit casting to bool type"
+        raise TypeError(msg)
 
     def __repr__(self) -> str:
         # get a textual representation of the expression using the default formatter
@@ -443,7 +459,7 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
 
     # mypy rejects this assignment as incompatible with object.__hash__,
     # but setting __hash__ to None is a documented way to disable hashing
-    __hash__ = None  # type: ignore
+    __hash__ = None  # type: ignore[assignment]
 
 
 class FrozenExpression(HasExpressionRepr):
@@ -468,7 +484,7 @@ class FrozenExpression(HasExpressionRepr):
         """
         return self._expression
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         # noinspection PyProtectedMember
         return type(self) is type(other) and self._expression.eq_(other._expression)
 
@@ -476,7 +492,11 @@ class FrozenExpression(HasExpressionRepr):
         return self._expression.hash_()
 
 
-def make_expression(value: Any) -> Expression:
+#: A function that converts an object to an expression.
+_ElementConverter: TypeAlias = Callable[[object], Expression]
+
+
+def make_expression(value: object, *, strict: bool = False) -> Expression:
     """
     Convert a Python :class:`object` into an expression.
 
@@ -484,92 +504,183 @@ def make_expression(value: Any) -> Expression:
 
     - Instances of :class:`HasExpressionRepr` are converted by calling method
       :meth:`~.HasExpressionRepr.to_expression`
-    - Python literals (strings, numbers) are converted to :class:`Lit` expressions
+    - Python literals (:class:`bool`, :class:`int`, :class:`float`, :class:`complex`,
+      :class:`str`, :class:`bytes`) are converted to :class:`Lit` expressions; numpy
+      scalars are first converted to the equivalent Python literals
+    - ``None`` and ``...`` are converted to :class:`Id` expressions
     - Python tuples, lists, sets, and dictionaries are converted to equivalent
       expressions, and all elements are converted to expressions recursively
     - Numpy arrays are converted to ``array(…)`` expressions, and all elements
       are converted to expressions recursively
     - Other objects implementing the ``__name__`` attribute are converted to an
       :class:`Id` expression with the same name
-    - All other values are converted to a :class:`Lit` expression
+    - All other values are converted to a :class:`Lit` expression, which is rendered
+      using :func:`repr`, unless ``strict`` is ``True``
 
     :param value: value to convert to an expression
+    :param strict: if ``True``, raise a :class:`TypeError` for values that have no
+        expression representation, instead of converting them to a :class:`Lit`
+        expression; this applies to all values that are converted recursively,
+        i.e., the elements of containers (default: ``False``)
     :return: the resulting expression
+    :raises TypeError: if ``strict`` is ``True`` and the value cannot be converted to
+        an expression
     """
+    # the elements of containers are converted with the same strictness
+    element: _ElementConverter = functools.partial(make_expression, strict=strict)
 
-    if isinstance(value, HasExpressionRepr):
-        return value.to_expression()
-    elif isinstance(value, str):
-        from .atomic import Lit
+    for value_type, convert in _EXPRESSION_CONVERTERS:
+        if isinstance(value, value_type):
+            return convert(value, element)
 
-        return Lit(value)
-    elif isinstance(value, list):
-        from .composite import ListLiteral
-
-        return ListLiteral(*value)
-    elif isinstance(value, tuple):
-        from .composite import TupleLiteral
-
-        return TupleLiteral(*value)
-    elif isinstance(value, set):
-        from .atomic import Id
-        from .composite import SetLiteral
-
-        return SetLiteral(*value) if value else Id(set)()
-    elif isinstance(value, frozenset):
+    name: str | None = getattr(value, "__name__", None)
+    if name:
         from .atomic import Id
 
-        return Id.frozenset(*value)
-    elif isinstance(value, dict):
-        from .composite import DictLiteral
+        return Id(value)
 
-        return DictLiteral(*value.items())
-    elif value is Ellipsis:
-        from .atomic import Id
+    if strict:
+        msg = (
+            f"cannot convert an object of type {type(value).__name__} to an expression"
+        )
+        raise TypeError(msg)
 
-        return Id("...")
-    elif isinstance(value, np.ndarray):
-        from .atomic import Id
-        from .composite import ListLiteral
+    from .atomic import Lit
 
-        def _ndarray_to_expression(array: npt.NDArray[Any]) -> Expression:
-            if array.ndim == 1:
-                return ListLiteral(*array)
-            else:
-                return ListLiteral(*map(_ndarray_to_expression, array))
+    # any other object is rendered using its repr; Lit does not validate the type
+    return Lit(value)  # type: ignore[type-var]
 
-        if value.ndim == 0:
-            return Id.array(value[()])
-        else:
-            return Id.array(_ndarray_to_expression(value))
 
-    elif isinstance(value, slice):
-        from .atomic import Epsilon
-        from .composite import BinaryOperation
+def _elements(values: Iterable[Any], element: _ElementConverter) -> list[Expression]:
+    # convert the elements of a container
+    return [element(value) for value in values]
 
-        args = [
-            Epsilon() if value is None else value
-            for value in (value.start, value.stop, value.step)
-        ]
-        if value.step is not None:
-            return BinaryOperation(BinaryOperator.SLICE, *args)
-        else:
-            return BinaryOperation(BinaryOperator.SLICE, args[0], args[1])
-    else:
-        name: str | None = getattr(value, "__name__", None)
-        if name:
-            from .atomic import Id
 
-            return Id(value)
-        else:
-            from .atomic import Lit
+def _from_expression_repr(
+    value: HasExpressionRepr, _element: _ElementConverter
+) -> Expression:
+    return value.to_expression()
 
-            return Lit(value)
+
+def _from_numpy_scalar(value: np.generic, element: _ElementConverter) -> Expression:
+    # numpy scalars are not necessarily instances of the Python types they resemble,
+    # e.g., np.int64 is not an int; convert them to the equivalent Python literals
+    return element(value.item())
+
+
+def _from_literal(
+    value: complex | str | bytes, _element: _ElementConverter
+) -> Expression:
+    # complex also covers bool, int and float for the type checker
+    from .atomic import Lit
+
+    # mypy cannot match a union of the literal types to the constrained type variable
+    return Lit(value)  # type: ignore[type-var]
+
+
+def _from_none(_value: None, _element: _ElementConverter) -> Expression:
+    from .atomic import Id
+
+    return Id("None")
+
+
+def _from_list(value: list[Any], element: _ElementConverter) -> Expression:
+    from .composite import ListLiteral
+
+    return ListLiteral(*_elements(value, element))
+
+
+def _from_tuple(value: tuple[Any, ...], element: _ElementConverter) -> Expression:
+    from .composite import TupleLiteral
+
+    return TupleLiteral(*_elements(value, element))
+
+
+def _from_set(value: set[Any], element: _ElementConverter) -> Expression:
+    from .atomic import Id
+    from .composite import SetLiteral
+
+    # an empty set has no literal form
+    return SetLiteral(*_elements(value, element)) if value else Id(set)()
+
+
+def _from_frozenset(value: frozenset[Any], element: _ElementConverter) -> Expression:
+    from .atomic import Id
+
+    return Id.frozenset(*_elements(value, element))
+
+
+def _from_dict(value: dict[Any, Any], element: _ElementConverter) -> Expression:
+    from .composite import DictLiteral
+
+    return DictLiteral(*((element(key), element(val)) for key, val in value.items()))
+
+
+def _from_ellipsis(_value: EllipsisType, _element: _ElementConverter) -> Expression:
+    from .atomic import Id
+
+    return Id("...")
+
+
+def _from_ndarray(value: npt.NDArray[Any], element: _ElementConverter) -> Expression:
+    from .atomic import Id
+
+    if value.ndim == 0:
+        return Id.array(element(value[()]))
+    return Id.array(_ndarray_to_list_literal(value, element))
+
+
+def _ndarray_to_list_literal(
+    array: npt.NDArray[Any], element: _ElementConverter
+) -> Expression:
+    # convert an array with at least one dimension to nested lists, one per dimension
+    from .composite import ListLiteral
+
+    if array.ndim == 1:
+        return ListLiteral(*_elements(array, element))
+    return ListLiteral(
+        *(_ndarray_to_list_literal(subarray, element) for subarray in array)
+    )
+
+
+def _from_slice(value: slice, element: _ElementConverter) -> Expression:
+    from .atomic import Epsilon
+    from .composite import BinaryOperation
+
+    # missing bounds are left empty
+    args = [
+        Epsilon() if bound is None else element(bound)
+        for bound in (value.start, value.stop, value.step)
+    ]
+    if value.step is not None:
+        return BinaryOperation(BinaryOperator.SLICE, *args)
+    return BinaryOperation(BinaryOperator.SLICE, args[0], args[1])
+
+
+# The converters of make_expression, tried in this order: the first entry whose type
+# matches the value is used. Each converter accepts the value and a function that
+# converts the elements of containers.
+_EXPRESSION_CONVERTERS: tuple[
+    tuple[type | tuple[type, ...], Callable[[Any, _ElementConverter], Expression]], ...
+] = (
+    (HasExpressionRepr, _from_expression_repr),
+    (np.generic, _from_numpy_scalar),
+    ((bool, int, float, complex, str, bytes), _from_literal),
+    (type(None), _from_none),
+    (list, _from_list),
+    (tuple, _from_tuple),
+    (set, _from_set),
+    (frozenset, _from_frozenset),
+    (dict, _from_dict),
+    (EllipsisType, _from_ellipsis),
+    (np.ndarray, _from_ndarray),
+    (slice, _from_slice),
+)
 
 
 def freeze(expression: Expression) -> FrozenExpression:
     """
-    Convenience function to freeze an expression.
+    Freeze an expression.
 
     Equivalent to ``FrozenExpression(expression)``.
 
@@ -584,7 +695,7 @@ def freeze(expression: Expression) -> FrozenExpression:
 #
 
 
-@inheritdoc(match="[see superclass]")
+@inheritdoc(match="See superclass.")
 class ExpressionAlias(Expression):
     """
     An alias pointing to another expression, and representing that expression.
@@ -622,16 +733,16 @@ class ExpressionAlias(Expression):
 
     @property
     def precedence_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return self.expression_.precedence_
 
     @property
     def subexpressions_(self) -> tuple[Expression, ...]:
-        """[see superclass]"""
+        """See superclass."""
         return (self._expression,)
 
     def hash_(self) -> int:
-        """[see superclass]"""
+        """See superclass."""
         return self.expression_.hash_()
 
     def _eq_same_type(self, other: ExpressionAlias) -> bool:
